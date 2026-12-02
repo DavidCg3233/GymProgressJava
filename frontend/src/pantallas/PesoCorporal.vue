@@ -3,7 +3,9 @@
 // Todo pide conexión: si falta, se dice y lo escrito se queda en su campo.
 import { computed, onMounted, ref } from 'vue'
 
+import Esqueleto from '../componentes/Esqueleto.vue'
 import GraficaDeLinea from '../componentes/GraficaDeLinea.vue'
+import Icono from '../componentes/Icono.vue'
 import { cargarPeso, eliminarPeso, fijarEstatura, fijarObjetivo, mensajeDePeso, registrarPeso } from '../estado/cuerpo.js'
 import { fechaLocal } from '../reglas/progreso.js'
 
@@ -136,11 +138,11 @@ onMounted(cargar)
     <button class="boton boton--ancho" type="button" @click="cargar">Reintentar</button>
   </template>
 
-  <p v-else-if="!datos" class="suave">Cargando…</p>
+  <Esqueleto v-else-if="!datos" forma="peso" />
 
   <template v-else>
     <!-- RF-003-01 y RNF-003-01: la fecha de hoy ya viene puesta. -->
-    <form class="tarjeta" @submit.prevent="guardar()">
+    <form class="tarjeta al-llegar" @submit.prevent="guardar()">
       <div class="registro">
         <label class="campo">
           <span>Peso (kg)</span>
@@ -168,14 +170,14 @@ onMounted(cargar)
     <p v-if="error" class="mensaje mensaje--error" role="alert">{{ error }}</p>
 
     <!-- Sin registros: una invitación, sin ceros ni guiones. -->
-    <section v-if="!datos.resumen" class="tarjeta">
+    <section v-if="!datos.resumen" class="tarjeta al-llegar">
       <h2>Tu primer registro</h2>
       <p>Pésate y escribe tu peso arriba. Desde ahí verás tu cambio, tu IMC y tu avance.</p>
     </section>
 
     <template v-else>
       <!-- RF-003-03, 04, 05: tres datos sin desplazarse. -->
-      <section class="tarjeta">
+      <section class="tarjeta al-llegar">
         <div class="datos">
           <div>
             <span class="suave">Actual</span>
@@ -209,7 +211,7 @@ onMounted(cargar)
       </section>
 
       <!-- RF-003-08, 09 -->
-      <section class="tarjeta">
+      <section class="tarjeta al-llegar">
         <h2>Peso objetivo</h2>
         <p v-if="datos.objetivo !== null" class="cifra">{{ textoDelObjetivo }}</p>
         <form class="fila" @submit.prevent="guardarObjetivo(objetivoNuevo)">
@@ -225,7 +227,7 @@ onMounted(cargar)
       </section>
 
       <!-- RF-003-07 -->
-      <section class="tarjeta">
+      <section class="tarjeta al-llegar">
         <h2>Tu peso en el tiempo</h2>
         <GraficaDeLinea
           :valores="valores"
@@ -238,7 +240,7 @@ onMounted(cargar)
       </section>
 
       <!-- RF-003-06, 10, 11 -->
-      <section class="tarjeta">
+      <section class="tarjeta al-llegar">
         <h2>Historial</h2>
         <ul class="historial">
           <li v-for="registro in datos.registros" :key="registro.fecha">
@@ -274,8 +276,13 @@ onMounted(cargar)
                 >
                   Corregir
                 </button>
-                <button class="boton boton--texto" type="button" :aria-label="`Eliminar el peso del ${fecha(registro.fecha)}`" @click="eliminando = registro.fecha">
-                  ✕
+                <button
+                  class="boton boton--texto historial__quitar"
+                  type="button"
+                  :aria-label="`Eliminar el peso del ${fecha(registro.fecha)}`"
+                  @click="eliminando = registro.fecha"
+                >
+                  <Icono nombre="cerrar" :tamano="18" />
                 </button>
               </span>
             </div>
@@ -310,7 +317,12 @@ onMounted(cargar)
 }
 
 .datos strong {
-  font-size: 1.25rem;
+  /* T-007-30: las cifras grandes van en la letra de la marca. */
+  font-family: var(--fuente-marca);
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .aclaracion {
@@ -320,8 +332,13 @@ onMounted(cargar)
 
 .cifra {
   margin: 0;
-  font-size: 1.25rem;
+  /* T-007-30: las cifras grandes van en la letra de la marca. */
+  font-family: var(--fuente-marca);
+  font-size: 22px;
+  line-height: 28px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .fila {
@@ -343,7 +360,19 @@ onMounted(cargar)
 }
 
 .historial li {
-  border-top: 1px solid var(--linea);
+  border-top: var(--grueso-linea) solid var(--linea);
   padding-top: var(--espacio-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* El peso y sus botones, en la misma línea (con "end" el texto quedaba más abajo). */
+.historial .fila--separada {
+  align-items: center;
+}
+
+.historial__quitar {
+  display: inline-grid;
+  place-items: center;
+  color: var(--tinta-suave);
 }
 </style>

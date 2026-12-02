@@ -16,7 +16,8 @@ export default defineConfig({
     // RNF-PLA-03 y RNF-006-05: app instalable en la pantalla de inicio que abre sin señal.
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png'],
+      // T-007-29: los íconos salen del logo con `node scripts/iconos.mjs`.
+      includeAssets: ['apple-touch-icon.png', 'favicon.svg'],
       manifest: {
         name: 'GymProgress',
         short_name: 'GymProgress',
@@ -27,18 +28,20 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         // Fondo de la pantalla de carga al abrir la app instalada (fichas.css, tema claro).
-        background_color: '#F7F6F2',
-        theme_color: '#F7F6F2',
+        background_color: '#F4F4F6',
+        theme_color: '#F4F4F6',
         icons: [
           { src: 'icono-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icono-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icono-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          // Android recorta este en círculo o en gota: el monograma va más chico, con aire.
+          { src: 'icono-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
         // Se guarda la app completa (pantallas, estilos, íconos), nunca los datos:
         // los datos viven en IndexedDB y en el servidor.
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
+        // woff2: la letra de la marca (T-007-30) también se ve sin señal.
+        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: RUTAS_DEL_SERVIDOR,
         cleanupOutdatedCaches: true,

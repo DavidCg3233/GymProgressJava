@@ -270,7 +270,7 @@ async function guardar() {
   margin-top: 2px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--dorado);
+  color: var(--plata);
 }
 
 .previsto__valores {

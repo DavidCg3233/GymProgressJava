@@ -4,7 +4,9 @@
 import { computed, onMounted, ref } from 'vue'
 
 import Encabezado from '../componentes/Encabezado.vue'
+import Esqueleto from '../componentes/Esqueleto.vue'
 import Explicacion from '../componentes/Explicacion.vue'
+import Icono from '../componentes/Icono.vue'
 import { cargarProgreso, fijarMeta, mensajeDeProgreso } from '../estado/progreso.js'
 import { EXPLICACIONES } from '../progreso/explicaciones.js'
 import { META_MAXIMA, META_MINIMA } from '../reglas/progreso.js'
@@ -81,7 +83,9 @@ onMounted(cargar)
     <!-- T-007-12: sin botón "Inicio": la barra de abajo lleva a todas partes. -->
     <Encabezado titulo="Progreso" />
 
-    <div class="pestanas" role="tablist" aria-label="Qué progreso ver">
+    <!-- T-007-23: control segmentado como el del iPhone; la marca se desliza a la pestaña elegida. -->
+    <div class="pestanas" :class="{ 'pestanas--segunda': pestana === 'peso' }" role="tablist" aria-label="Qué progreso ver">
+      <span class="pestanas__marca" aria-hidden="true" />
       <button
         v-for="opcion in [
           { valor: 'entrenamiento', texto: 'Entrenamiento' },
@@ -107,10 +111,10 @@ onMounted(cargar)
       <button class="boton boton--ancho" type="button" @click="cargar">Reintentar</button>
     </template>
 
-    <p v-else-if="!datos" class="suave">Cargando…</p>
+    <Esqueleto v-else-if="!datos" forma="progreso" />
 
     <!-- RF-004-12: sin sesiones, una invitación y nada más. -->
-    <section v-else-if="datos.vacio" class="tarjeta">
+    <section v-else-if="datos.vacio" class="tarjeta al-llegar">
       <h2>Aún no hay nada que medir</h2>
       <p>Registra tu primera sesión y aquí verás tus récords, tus semanas y tus grupos musculares.</p>
       <button class="boton boton--principal boton--ancho" type="button" @click="emit('volver')">Ir a entrenar</button>
@@ -118,7 +122,7 @@ onMounted(cargar)
 
     <template v-else>
       <!-- RF-004-05 y 11 -->
-      <section class="tarjeta">
+      <section class="tarjeta al-llegar">
         <header class="fila fila--separada">
           <h2>Esta semana</h2>
           <Explicacion :texto="EXPLICACIONES.semana" />
@@ -144,9 +148,10 @@ onMounted(cargar)
 
         <ol class="semanas" aria-label="Sesiones de las últimas 12 semanas">
           <li
-            v-for="semana in datos.semanas"
+            v-for="(semana, indice) in datos.semanas"
             :key="semana.inicio"
             class="semanas__semana"
+            :style="{ '--orden': indice }"
             :class="{ 'semanas__semana--cumple': semana.cumple }"
             :aria-label="`Semana del ${fecha(semana.inicio)}: ${semana.sesiones}${semana.cumple ? ', cumplió la meta' : ''}`"
           >
@@ -156,19 +161,19 @@ onMounted(cargar)
         </ol>
         <p class="fila fila--separada suave semanas__pie">
           <span>{{ fecha(datos.semanas[0].inicio) }}</span>
-          <span v-if="datos.meta"><span class="leyenda" aria-hidden="true">■</span> cumplió la meta</span>
+          <span v-if="datos.meta" class="leyenda"><span class="leyenda__muestra" aria-hidden="true" /> cumplió la meta</span>
           <span>esta semana</span>
         </p>
       </section>
 
       <!-- RF-004-06 -->
-      <section class="tarjeta">
+      <section class="tarjeta al-llegar">
         <header class="fila fila--separada">
           <h2>Series por grupo esta semana</h2>
           <Explicacion :texto="EXPLICACIONES.grupos" />
         </header>
         <ul class="grupos">
-          <li v-for="grupo in datos.grupos" :key="grupo.nombre" class="grupos__grupo">
+          <li v-for="(grupo, indice) in datos.grupos" :key="grupo.nombre" class="grupos__grupo" :style="{ '--orden': indice }">
             <span>{{ grupo.nombre }}</span>
             <span class="grupos__barra"><span :style="{ width: `${(grupo.series / mayorGrupo) * 100}%` }" /></span>
             <strong>{{ grupo.series }}</strong>
@@ -177,7 +182,7 @@ onMounted(cargar)
       </section>
 
       <!-- RF-004-04: tocar un récord abre su gráfica (RF-004-09). -->
-      <section class="tarjeta">
+      <section class="tarjeta al-llegar">
         <header class="fila fila--separada">
           <h2>Récords</h2>
           <Explicacion :texto="EXPLICACIONES.records" />
@@ -188,7 +193,7 @@ onMounted(cargar)
             <strong>{{ record.peso_corporal ? 'peso corporal' : kg(record.peso) }} × {{ record.reps }}</strong>
             <span class="suave"> · {{ fecha(record.fecha) }}</span>
           </span>
-          <span class="record__ir" aria-hidden="true">›</span>
+          <Icono class="record__ir" nombre="derecha" :tamano="18" />
         </button>
       </section>
     </template>
@@ -197,25 +202,48 @@ onMounted(cargar)
 
 <style scoped>
 .pestanas {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border: 1px solid var(--linea);
+  padding: 2px;
   border-radius: var(--radio);
-  overflow: hidden;
+  background: var(--superficie-2);
+}
+
+/* La marca de la pestaña elegida: se desliza en vez de saltar (DESIGN.md, sección 7). */
+.pestanas__marca {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border-radius: calc(var(--radio) - 2px);
+  background: var(--elegido);
+  box-shadow: var(--sombra-elegida);
+  transition: transform 280ms var(--curva-deslizar);
+}
+
+.pestanas--segunda .pestanas__marca {
+  transform: translateX(100%);
 }
 
 .pestanas__pestana {
+  position: relative;
+  /* 44 de alto cada pestaña (RNF-007-02); el riel mide 48 con su aire. */
   min-height: var(--tamano-toque);
   border: 0;
-  background: var(--superficie);
-  color: var(--tinta);
+  background: none;
+  color: var(--tinta-suave);
   font: inherit;
+  font-size: 15px;
+  font-weight: 500;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--duracion) ease;
 }
 
 .pestanas__pestana--activa {
-  background: var(--acento);
-  color: var(--sobre-acento);
+  color: var(--tinta);
   font-weight: 600;
 }
 
@@ -226,13 +254,27 @@ onMounted(cargar)
 }
 
 .leyenda {
-  color: var(--dorado);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.leyenda__muestra {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--plata-alto), var(--plata));
 }
 
 .cifra {
   margin: 0;
-  font-size: 1.5rem;
+  /* T-007-30: las cifras grandes van en la letra de la marca. */
+  font-family: var(--fuente-marca);
+  font-size: 28px;
+  line-height: 32px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .meta {
@@ -262,6 +304,9 @@ onMounted(cargar)
 .semanas__cifra {
   font-size: 0.75rem;
   color: var(--tinta-suave);
+  /* El número aparece cuando su barra ya llegó: nunca flota sobre una barra vacía. */
+  animation: al-llegar 240ms ease backwards;
+  animation-delay: calc(380ms + var(--orden) * 28ms);
 }
 
 .semanas__barra {
@@ -269,10 +314,22 @@ onMounted(cargar)
   min-height: 2px;
   border-radius: 4px 4px 0 0;
   background: var(--linea);
+  /* T-007-27 · El momento de Progreso: las 12 semanas crecen desde la base, una tras
+   * otra, de la más vieja a esta semana. Solo al llegar los datos; cambiar la meta no lo repite. */
+  transform-origin: bottom;
+  animation: crecer-barra 560ms var(--curva) backwards;
+  animation-delay: calc(var(--orden) * 28ms);
 }
 
+@keyframes crecer-barra {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* T-007-28: la semana cumplida es de metal, iluminada desde arriba. */
 .semanas__semana--cumple .semanas__barra {
-  background: var(--dorado);
+  background: linear-gradient(180deg, var(--plata-alto), var(--plata));
 }
 
 .semanas__semana:last-child .semanas__cifra {
@@ -302,19 +359,32 @@ onMounted(cargar)
 
 .grupos__grupo strong {
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
+/* Barras finas y en tinta suave: el número de la derecha es lo que se lee. */
 .grupos__barra {
-  height: 0.6rem;
-  border-radius: 999px;
-  background: var(--fondo);
+  height: 6px;
+  border-radius: 3px;
+  background: var(--superficie-2);
   overflow: hidden;
 }
 
 .grupos__barra span {
   display: block;
   height: 100%;
-  background: var(--acento);
+  border-radius: 3px;
+  background: var(--tinta-suave);
+  /* T-007-27: crecen desde la izquierda, después de las semanas. */
+  transform-origin: left;
+  animation: crecer-grupo 560ms var(--curva) backwards;
+  animation-delay: calc(200ms + var(--orden) * 40ms);
+}
+
+@keyframes crecer-grupo {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 .record {
@@ -325,7 +395,7 @@ onMounted(cargar)
   min-height: var(--tamano-toque);
   padding: var(--espacio-2) 0;
   border: 0;
-  border-top: 1px solid var(--linea);
+  border-top: var(--grueso-linea) solid var(--linea);
   background: none;
   color: var(--tinta);
   text-align: left;
@@ -341,7 +411,10 @@ onMounted(cargar)
 .record__ir {
   grid-column: 2;
   grid-row: 1 / span 2;
-  font-size: 1.5rem;
   color: var(--tinta-suave);
+}
+
+.record__valor strong {
+  font-variant-numeric: tabular-nums;
 }
 </style>

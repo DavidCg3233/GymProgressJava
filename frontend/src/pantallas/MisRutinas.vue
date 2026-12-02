@@ -68,37 +68,41 @@ function eliminar(rutina) {
       Aún no tienes rutinas. Crea la primera para empezar tus sesiones con los ejercicios ya listos.
     </p>
 
-    <section v-for="rutina in estado.rutinas" :key="rutina.id" class="tarjeta">
-      <header>
-        <h2>{{ rutina.nombre }}</h2>
-        <p class="suave">
-          {{ dias(rutina) }} · {{ rutina.ejercicios.length }} {{ rutina.ejercicios.length === 1 ? 'ejercicio' : 'ejercicios' }}
-        </p>
+    <!-- T-007-22: nombre y "Empezar" en una línea; las acciones de la rutina debajo, separadas
+         por una línea fina. Tres botones negros grandes competían entre sí: ahora "Empezar" es
+         secundario y "Eliminar" va en rojo, como pide DESIGN.md para el peligro. -->
+    <section v-for="rutina in estado.rutinas" :key="rutina.id" class="tarjeta rutina">
+      <header class="rutina__cabeza">
+        <div class="rutina__textos">
+          <h2>{{ rutina.nombre }}</h2>
+          <p class="suave">
+            {{ dias(rutina) }} · {{ rutina.ejercicios.length }} {{ rutina.ejercicios.length === 1 ? 'ejercicio' : 'ejercicios' }}
+          </p>
+        </div>
+        <button
+          class="boton boton--secundario rutina__empezar"
+          type="button"
+          :disabled="Boolean(estado.sesion)"
+          @click="empezar(rutina)"
+        >
+          Empezar
+        </button>
       </header>
 
-      <button
-        class="boton boton--principal boton--ancho"
-        type="button"
-        :disabled="Boolean(estado.sesion)"
-        @click="empezar(rutina)"
-      >
-        Empezar
-      </button>
-
       <!-- RNF-USA-04: eliminar no se puede deshacer. -->
-      <div v-if="confirmandoEliminar === rutina.id" class="tarjeta">
+      <div v-if="confirmandoEliminar === rutina.id" class="rutina__pie rutina__confirmar">
         <p>¿Eliminar "{{ rutina.nombre }}"? Tus sesiones pasadas con esta rutina se conservan.</p>
         <div class="fila">
           <button class="boton boton--peligro" type="button" :disabled="ocupado" @click="eliminar(rutina)">Sí, eliminar</button>
           <button class="boton boton--texto" type="button" @click="confirmandoEliminar = null">Cancelar</button>
         </div>
       </div>
-      <div v-else class="fila fila--separada">
+      <div v-else class="rutina__pie fila fila--separada">
         <button class="boton boton--texto" type="button" @click="emit('editar', rutina.id)">Editar</button>
         <button class="boton boton--texto" type="button" :disabled="ocupado" @click="intentar(() => duplicarRutina(rutina.id))">
           Duplicar
         </button>
-        <button class="boton boton--texto" type="button" @click="confirmandoEliminar = rutina.id">Eliminar</button>
+        <button class="boton boton--peligro" type="button" @click="confirmandoEliminar = rutina.id">Eliminar</button>
       </div>
     </section>
 
@@ -107,3 +111,45 @@ function eliminar(rutina) {
     <button class="boton boton--ancho" type="button" @click="emit('editar', null)">+ Nueva rutina</button>
   </main>
 </template>
+
+<style scoped>
+.rutina {
+  gap: 0;
+  padding-bottom: var(--espacio-1);
+}
+
+.rutina__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  padding-bottom: var(--espacio-3);
+}
+
+.rutina__textos {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rutina__empezar {
+  flex: none;
+  padding: 0 var(--espacio-5);
+}
+
+.rutina__pie {
+  margin: 0 calc(-1 * var(--espacio-2));
+  padding-top: var(--espacio-1);
+  border-top: var(--grueso-linea) solid var(--linea);
+}
+
+.rutina__pie .boton {
+  font-size: 15px;
+}
+
+.rutina__confirmar {
+  display: grid;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3) var(--espacio-2) 0;
+}
+</style>

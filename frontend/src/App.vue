@@ -3,6 +3,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 
 import BarraInferior from './componentes/BarraInferior.vue'
+import Esqueleto from './componentes/Esqueleto.vue'
 import FranjaDeSesion from './componentes/FranjaDeSesion.vue'
 import { acceso, cargarAcceso } from './estado/acceso.js'
 import { cargarArranque, estado } from './estado/sesion.js'
@@ -90,7 +91,8 @@ const conFranja = computed(() => conBarra.value && muestraFranja(vistaVisible.va
 <template>
   <!-- El espacio de abajo deja ver lo último de la pantalla sobre la barra y la franja. -->
   <div class="app" :class="{ 'app--con-barra': conBarra, 'app--con-franja': conFranja }">
-  <main v-if="acceso.cargando" class="pantalla"><p class="suave">Cargando…</p></main>
+  <!-- T-007-25: mientras se revisa la cuenta y llegan los datos, la silueta del Inicio. -->
+  <main v-if="acceso.cargando" class="pantalla"><Esqueleto forma="inicio" /></main>
 
   <main v-else-if="errorDeArranque" class="pantalla">
     <p class="mensaje mensaje--error" role="alert">{{ errorDeArranque }}</p>
@@ -101,7 +103,7 @@ const conFranja = computed(() => conBarra.value && muestraFranja(vistaVisible.va
 
   <CambiarContrasena v-else-if="acceso.cuenta.debe_cambiar_contrasena" obligatorio />
 
-  <main v-else-if="estado.cargando" class="pantalla"><p class="suave">Cargando…</p></main>
+  <main v-else-if="estado.cargando" class="pantalla"><Esqueleto forma="inicio" /></main>
 
   <SesionEnCurso v-else-if="vista === 'sesion' && estado.sesion" @volver="minimizar" />
 

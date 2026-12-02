@@ -38,7 +38,7 @@ const emit = defineEmits(['ir'])
   grid-template-columns: repeat(4, minmax(0, 1fr));
   /* La zona inferior del iPhone queda debajo de los botones (RNF-007-06). */
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  border-top: 1px solid var(--linea);
+  border-top: var(--grueso-linea) solid var(--linea);
   background: color-mix(in srgb, var(--superficie) 88%, transparent);
   -webkit-backdrop-filter: saturate(1.6) blur(18px);
   backdrop-filter: saturate(1.6) blur(18px);
@@ -63,6 +63,17 @@ const emit = defineEmits(['ir'])
 
 .barra__destino--actual {
   color: var(--acento);
+  font-weight: 600;
+}
+
+/* Al tocar un destino, su ícono cede un poco (T-007-19). */
+.barra__destino .icono {
+  transition: transform var(--duracion-toque) var(--curva);
+}
+
+.barra__destino:active .icono {
+  transform: scale(0.88);
+  transition-duration: 0ms;
 }
 
 .barra__destino:focus-visible {

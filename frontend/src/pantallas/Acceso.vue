@@ -2,6 +2,7 @@
 // Pantalla de acceso (T-006-14 · RNF-ACC-01).
 import { ref } from 'vue'
 
+import Logo from '../componentes/Logo.vue'
 import { entrar } from '../estado/acceso.js'
 
 const identificador = ref('')
@@ -27,10 +28,12 @@ async function enviar() {
 <template>
   <main class="pantalla acceso">
     <!-- T-007-15: la marca arriba, el formulario como un grupo. -->
+    <!-- T-007-24: la marca grande arriba y el formulario abajo, donde llega el pulgar. -->
+    <!-- T-007-31: el ícono de la app y el nombre, como en el logo de David. -->
     <header class="acceso__marca">
-      <span class="acceso__raya" aria-hidden="true"></span>
+      <Logo class="acceso__logo" :tamano="76" />
       <h1>GymProgress</h1>
-      <p class="suave">Tus series, con o sin señal.</p>
+      <p class="suave acceso__lema">Tus series, con o sin señal.</p>
     </header>
 
     <form class="tarjeta" @submit.prevent="enviar">
@@ -59,29 +62,87 @@ async function enviar() {
       </button>
     </form>
 
-    <p class="suave">Las cuentas las crea el dueño de la app. Si olvidaste tu contraseña, pídele una temporal.</p>
+    <p class="suave acceso__nota">Las cuentas las crea el dueño de la app. Si olvidaste tu contraseña, pídele una temporal.</p>
   </main>
 </template>
 
 <style scoped>
 .acceso {
-  min-height: 90dvh;
-  align-content: center;
+  min-height: calc(100dvh - env(safe-area-inset-top));
+  grid-template-rows: 1fr auto auto;
+  padding-top: var(--espacio-8);
+  padding-bottom: calc(var(--espacio-6) + env(safe-area-inset-bottom));
 }
 
 .acceso__marca {
+  align-self: center;
   display: grid;
-  gap: var(--espacio-1);
+  gap: var(--espacio-2);
 }
 
-.acceso__raya {
-  width: 32px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--dorado);
+.acceso__logo {
+  margin-bottom: var(--espacio-3);
+}
+
+/* El nombre en la letra de la marca, con el peso del logo de David: es el logotipo. */
+.acceso__marca h1 {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 700;
+  letter-spacing: -0.008em;
+}
+
+/* T-007-31 · La primera vez que se abre la app: el logo aparece y después el nombre.
+ * Se ve una vez por sesión, así que puede durar un poco más que un toque. */
+.acceso__marca > * {
+  animation: presentar 520ms var(--curva) backwards;
 }
 
 .acceso__marca h1 {
-  font-size: 34px;
+  animation-delay: 70ms;
+}
+
+.acceso__lema {
+  animation-delay: 140ms;
+}
+
+@keyframes presentar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.acceso__logo {
+  animation-name: presentar-logo;
+}
+
+@keyframes presentar-logo {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.acceso__lema {
+  font-size: 17px;
+}
+
+.acceso form {
+  padding: var(--espacio-5) var(--espacio-4) var(--espacio-4);
+  gap: var(--espacio-4);
+}
+
+.acceso__nota {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* En una pantalla grande (un portátil) todo va junto y centrado. */
+@media (min-width: 600px) and (min-height: 640px) {
+  .acceso {
+    grid-template-rows: auto;
+    align-content: center;
+  }
 }
 </style>

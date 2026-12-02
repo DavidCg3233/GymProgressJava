@@ -1,6 +1,6 @@
 <script setup>
 // Gráfica de línea propia en SVG (T-004-14 · plan 004, sección 6): un punto por sesión.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 
 import { puntosDeLaGrafica } from '../progreso/grafica.js'
 
@@ -17,9 +17,25 @@ const props = defineProps({
 })
 
 const AREA = { ancho: 300, alto: 160, margen: 16 }
+// Arriba, en medio y abajo del área donde caen los puntos.
+const REJILLA = [AREA.margen, AREA.alto / 2, AREA.alto - AREA.margen]
 
 const grafica = computed(() => puntosDeLaGrafica(props.valores, AREA, props.referencia))
 const linea = computed(() => grafica.value.puntos.map(({ x, y }) => `${x},${y}`).join(' '))
+
+// T-007-27: el largo de la línea, para dibujarla de izquierda a derecha al llegar.
+// Se calcula aquí y no con pathLength, que Safari no respeta en todas las formas.
+const largo = computed(() =>
+  grafica.value.puntos.reduce((total, punto, i, puntos) => (i === 0 ? 0 : total + Math.hypot(punto.x - puntos[i - 1].x, punto.y - puntos[i - 1].y)), 0),
+)
+
+// T-007-26: la luz bajo la línea, de la plata arriba a nada en la base.
+const BASE = AREA.alto - AREA.margen
+const area = computed(() => {
+  const puntos = grafica.value.puntos
+  return puntos.length > 1 ? `${puntos[0].x},${BASE} ${linea.value} ${puntos.at(-1).x},${BASE}` : ''
+})
+const idDeLaLuz = `luz-${useId()}`
 
 // Arranca mostrando el último punto: lo más reciente es lo que más interesa.
 const elegido = ref(props.valores.length - 1)
@@ -34,26 +50,61 @@ watch(
 <template>
   <figure class="grafica">
     <svg :viewBox="`0 0 ${AREA.ancho} ${AREA.alto}`" role="img" :aria-label="`Gráfica con ${valores.length} ${unidad}`">
+      <!-- T-007-23 · DESIGN.md, Gráficas: rejilla de 3 líneas, sin caja de fondo ni ejes. -->
+      <g class="grafica__rejilla" aria-hidden="true">
+        <line v-for="y in REJILLA" :key="y" :x1="0" :x2="AREA.ancho" :y1="y" :y2="y" />
+      </g>
+      <line
+        v-if="grafica.puntos[elegido]"
+        class="grafica__guia"
+        aria-hidden="true"
+        :x1="grafica.puntos[elegido].x"
+        :x2="grafica.puntos[elegido].x"
+        :y1="grafica.puntos[elegido].y"
+        :y2="AREA.alto - AREA.margen"
+      />
       <g v-if="grafica.referencia !== null" class="grafica__referencia">
         <line :x1="0" :x2="AREA.ancho" :y1="grafica.referencia" :y2="grafica.referencia" />
         <!-- A la izquierda: el punto más reciente siempre queda a la derecha. -->
         <text x="4" :y="grafica.referencia - 5" text-anchor="start">{{ textoDeReferencia }}</text>
       </g>
-      <polyline v-if="grafica.puntos.length > 1" class="grafica__linea" :points="linea" />
-      <circle
-        v-for="(punto, indice) in grafica.puntos"
-        :key="indice"
-        class="grafica__punto"
-        :class="{ 'grafica__punto--elegido': indice === elegido }"
-        :cx="punto.x"
-        :cy="punto.y"
-        :r="indice === elegido ? 7 : 5"
-        role="button"
-        tabindex="0"
-        :aria-label="detalles[indice]"
-        @click="elegido = indice"
-        @keydown.enter="elegido = indice"
+      <defs>
+        <linearGradient :id="idDeLaLuz" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="grafica__luz-arriba" />
+          <stop offset="1" class="grafica__luz-abajo" />
+        </linearGradient>
+      </defs>
+      <!-- La clave es la línea: si cambian los datos (otro modo, un peso nuevo), se vuelve a dibujar. -->
+      <polygon v-if="area" :key="`area-${linea}`" class="grafica__area" :points="area" :fill="`url(#${idDeLaLuz})`" aria-hidden="true" />
+      <polyline
+        v-if="grafica.puntos.length > 1"
+        :key="linea"
+        class="grafica__linea"
+        :points="linea"
+        :style="{ strokeDasharray: largo, '--largo': largo }"
       />
+      <!-- Cada punto: uno pequeño que se ve y, encima, un círculo invisible más grande que se toca. -->
+      <g v-for="(punto, indice) in grafica.puntos" :key="indice">
+        <circle
+          class="grafica__punto"
+          :class="{ 'grafica__punto--elegido': indice === elegido }"
+          :cx="punto.x"
+          :cy="punto.y"
+          :r="indice === elegido ? 5 : 2.25"
+          aria-hidden="true"
+        />
+        <circle
+          class="grafica__toque"
+          :cx="punto.x"
+          :cy="punto.y"
+          r="9"
+          role="button"
+          tabindex="0"
+          :aria-label="detalles[indice]"
+          @click="elegido = indice"
+          @keydown.enter="elegido = indice"
+        />
+      </g>
     </svg>
     <figcaption class="fila fila--separada suave">
       <span>Mín. {{ formato(grafica.minimo) }}</span>
@@ -73,51 +124,104 @@ watch(
 .grafica svg {
   width: 100%;
   height: auto;
-  background: var(--fondo);
-  border-radius: var(--radio);
   overflow: visible;
+}
+
+.grafica__rejilla line {
+  stroke: var(--linea);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.grafica__guia {
+  stroke: var(--tinta-suave);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.6;
 }
 
 .grafica__linea {
   fill: none;
-  stroke: var(--dorado);
-  stroke-width: 2.5;
+  stroke: var(--plata);
+  stroke-width: 2;
   stroke-linejoin: round;
+  stroke-linecap: round;
+  /* T-007-27 · El momento de la gráfica: la línea se dibuja de la primera sesión a la última. */
+  animation: trazar-linea 900ms var(--curva) backwards;
+}
+
+@keyframes trazar-linea {
+  from {
+    stroke-dashoffset: var(--largo);
+  }
+}
+
+/* T-007-26: la luz plateada bajo la línea aparece mientras se dibuja. */
+.grafica__area {
+  pointer-events: none;
+  animation: encender-area 700ms ease 200ms backwards;
+}
+
+@keyframes encender-area {
+  from {
+    opacity: 0;
+  }
+}
+
+.grafica__luz-arriba {
+  stop-color: var(--plata);
+  stop-opacity: 0.2;
+}
+
+.grafica__luz-abajo {
+  stop-color: var(--plata);
+  stop-opacity: 0;
 }
 
 .grafica__referencia line {
   stroke: var(--tinta-suave);
-  stroke-width: 1.5;
+  stroke-width: 1.25;
   stroke-dasharray: 5 4;
 }
 
 .grafica__referencia text {
   fill: var(--tinta-suave);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 .grafica__punto {
-  fill: var(--superficie);
-  stroke: var(--dorado);
+  fill: var(--plata);
+  pointer-events: none;
+  transition: r var(--duracion) var(--curva);
+  /* Los puntos aparecen cuando la línea ya pasó por ellos. */
+  animation: encender-area 240ms ease 600ms backwards;
+}
+
+/* El elegido: relleno de plata con un aro del color de la superficie, para que se despegue de la línea. */
+.grafica__punto--elegido {
+  stroke: var(--superficie);
   stroke-width: 2.5;
+}
+
+.grafica__toque {
+  fill: transparent;
   cursor: pointer;
 }
 
-/* El punto elegido ya se distingue por su relleno; con teclado se engrosa su borde. */
-.grafica__punto:focus {
+.grafica__toque:focus {
   outline: none;
 }
 
-.grafica__punto:focus-visible {
-  stroke-width: 4;
-}
-
-.grafica__punto--elegido {
-  fill: var(--dorado);
+.grafica__toque:focus-visible {
+  stroke: var(--acento);
+  stroke-width: 1.5;
 }
 
 .grafica__detalle {
   margin: 0;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 </style>

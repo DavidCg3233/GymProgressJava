@@ -78,14 +78,41 @@ const PARES_DE_TEXTO = [
   ['error', 'superficie'],
   ['aviso', 'fondo'],
   ['aviso', 'superficie'],
-  // Toques dorados (paleta del 2026-11-11): lo que celebra o marca estado.
-  ['dorado', 'fondo'],
-  ['dorado', 'superficie'],
-  ['dorado', 'dorado-tinte'],
-  ['sobre-dorado', 'dorado'],
-  ['tinta', 'dorado-tinte'],
-  ['tinta-suave', 'dorado-tinte'],
+  // T-007-28: la plata reemplaza al dorado en lo que celebra o marca estado.
+  ['plata', 'fondo'],
+  ['plata', 'superficie'],
+  ['plata', 'plata-tinte'],
+  ['sobre-plata', 'plata'],
+  ['tinta', 'plata-tinte'],
+  ['tinta-suave', 'plata-tinte'],
+  // Lo plateado lleva un degradado metálico: su texto debe leerse también en la parte más clara.
+  ['sobre-plata', 'plata-alto'],
+  // T-007-23: la pestaña elegida del control segmentado.
+  ['tinta', 'elegido'],
+  // T-007-26: el botón principal se ilumina desde arriba; su texto debe leerse en toda la altura.
+  ['sobre-acento', 'acento-alto'],
 ]
+
+// --- T-007-25: mientras llegan los datos se ve la forma de la pantalla ------
+
+describe('carga con esqueleto (T-007-25)', () => {
+  const ESQUELETO = join(SRC, 'componentes', 'Esqueleto.vue')
+  const vistas = conEstilos.filter((ruta) => ruta.endsWith('.vue') && ruta !== ESQUELETO)
+
+  it('ninguna pantalla muestra "Cargando…" como texto suelto', () => {
+    const conTexto = vistas.filter((ruta) => />\s*Cargando…\s*</.test(readFileSync(ruta, 'utf8')))
+
+    expect(conTexto).toEqual([])
+  })
+
+  it('el esqueleto se anuncia a los lectores de pantalla y sus bloques no', () => {
+    const esqueleto = readFileSync(ESQUELETO, 'utf8')
+
+    expect(esqueleto).toMatch(/role="status"/)
+    expect(esqueleto).toMatch(/class="solo-lector">Cargando…</)
+    expect(esqueleto).toMatch(/aria-hidden="true"/)
+  })
+})
 
 describe('contraste (RNF-007-01)', () => {
   it('la fórmula de WCAG da 21:1 entre blanco y negro', () => {
