@@ -34,6 +34,7 @@ Se conecta con dos objetivos de [docs/vision.md](../../docs/vision.md):
 | HU-009-07 | **Yo como** deportista **quiero que** vea cómo sube mi fuerza estimada en un ejercicio que elijo **para** saber si me estoy haciendo más fuerte aunque cambie las repeticiones, **en el contexto** de revisar un ejercicio clave, **debe tener el formato** de una línea con un punto por sesión. | R-30 | Should |
 | HU-009-08 | **Yo como** deportista **quiero que** vea mi IMC en una barra dividida en rangos **para** entender en qué rango estoy y hacia dónde me muevo, **en el contexto** de revisar mi cuerpo, **debe tener el formato** de una barra con 6 tramos de color, sus cortes numerados y un marcador en mi valor. | R-30, R-23 | Must |
 | HU-009-09 | **Yo como** deportista **quiero que** el inicio se sienta vivo **para** que den ganas de usarlo, **en el contexto** de abrir la app, **debe tener el formato** de cifras que cuentan, barras que crecen y un color para los datos. | R-30 | Must |
+| HU-009-10 | **Yo como** deportista **quiero que** la pestaña elegida de la barra inferior brille y se vea un poco más grande **para** que la app tenga profundidad y sepa dónde estoy, **en el contexto** de moverme entre secciones, **debe tener el formato** de un halo de luz detrás del ícono elegido, que crece al cambiar de pestaña. | R-30 | Should |
 
 ## 3. Flujos — *Cómo*
 
@@ -96,6 +97,12 @@ Se conecta con dos objetivos de [docs/vision.md](../../docs/vision.md):
 | RF-009-14 | Si una tarjeta no tiene datos suficientes, entonces el sistema debe mostrar en su lugar una frase que diga qué hacer para llenarla. | NUEVO | HU-009-09 |
 | RF-009-15 | Cuando el usuario toca una tarjeta del tablero, el sistema debe llevarlo a su detalle: constancia, volumen y grupos a Progreso; fuerza estimada a la evolución de ese ejercicio; peso e IMC a Peso corporal. | NUEVO | HU-009-02 |
 
+### Barra inferior (en todas las pantallas)
+
+| ID | Requerimiento | Origen | Historia |
+|---|---|---|---|
+| RF-009-16 | Mientras una pestaña de la barra inferior esté elegida, el sistema debe mostrar su ícono un poco más grande (RN-009-12) y con un halo de luz detrás. Cuando el usuario cambia de pestaña, la nueva crece y se enciende y la anterior vuelve a su tamaño y se apaga. | CAMBIA (RF-007-01: hoy la elegida solo cambia de color) | HU-009-10 |
+
 ## 5. Reglas de negocio y datos — *Complementos*
 
 | ID | Indicador o regla | Definición |
@@ -111,6 +118,7 @@ Se conecta con dos objetivos de [docs/vision.md](../../docs/vision.md):
 | RN-009-09 | **Escala de la barra** | Lineal, de 15 a 45. Un IMC por debajo de 15 o por encima de 45 deja el marcador pegado al borde, pero muestra su valor real. |
 | RN-009-10 | **IMC de hace 30 días** | Se calcula con el registro de peso más reciente cuya fecha sea de hace 30 días o más, y con la estatura actual. Si no hay ninguno, no hay segundo marcador. |
 | RN-009-11 | Cambio de peso | El de RF-003-02: peso actual menos el del registro anterior, con 1 decimal. |
+| RN-009-12 | **Pestaña elegida** | El ícono crece un 12 % y el halo se enciende en 200 ms. La barra no cambia de alto, las otras pestañas no se mueven y el área que se toca sigue siendo la misma (44 × 44 o más). El nombre de la pestaña sigue escrito y legible. |
 
 ## 6. Requerimientos no funcionales — *Complementos*
 
@@ -120,7 +128,7 @@ Los generales están en [`rnf.md`](../rnf.md). Propios de esta spec:
 |---|---|
 | RNF-009-01 | Las opciones de entrenar (RF-009-01) deben verse en 2 segundos o menos al abrir la app (RNF-REN-01), aunque el tablero no haya terminado de cargar. Mientras carga, el tablero muestra su silueta (esqueleto). |
 | RNF-009-02 | Sin conexión, el tablero muestra los últimos datos guardados en el dispositivo con la hora en que se actualizaron ("Actualizado hoy a las 7:40"). Nunca muestra una pantalla de error. Cambia RNF-004-02 solo para el inicio. |
-| RNF-009-03 | Al entrar, las cifras cuentan hasta su valor, el anillo se llena y las barras crecen, en 700 ms o menos en total. Con "Reducir movimiento" activo en el teléfono, nada se mueve y todo aparece en su valor final. |
+| RNF-009-03 | Al entrar, las cifras cuentan hasta su valor, el anillo se llena y las barras crecen, en 700 ms o menos en total. Con "Reducir movimiento" activo en el teléfono, nada se mueve y todo aparece en su valor final; la pestaña elegida queda grande y con su halo, pero cambia sin animarse. |
 | RNF-009-04 | Todo texto tiene un contraste de 4,5:1 o más y toda marca de una gráfica (barra, cuadrito, línea, tramo del IMC) de 3:1 o más contra su fondo, en tema claro y oscuro. El color nunca es la única señal: cada tramo del IMC lleva su nombre o su corte escrito. |
 | RNF-009-05 | Cada indicador explica, al tocarlo, cómo se calcula (RNF-004-03). |
 | RNF-009-06 | A 375 px de ancho no hay desplazamiento horizontal y todo lo que se toca mide al menos 44 × 44. |
@@ -295,6 +303,15 @@ La semana pasada, de lunes a miércoles: 2.150 kg (completa: 4.000 kg).
 - **When** toco la tarjeta de fuerza estimada de Sentadilla
 - **Then** llego a la evolución de Sentadilla.
 
+**CA-009-16a** (RF-009-16, RN-009-12) — barra inferior
+- **Given** estoy en Inicio
+- **When** toco "Progreso"
+- **Then** el ícono de Progreso crece y se enciende su halo, el de Inicio vuelve a su tamaño y se apaga, **y** la barra mide lo mismo que antes y ninguna otra pestaña se mueve.
+
+**CA-009-16b** (RNF-009-04, RN-009-12)
+- **Given** tema oscuro y luego tema claro
+- **Then** en los dos el halo se distingue del fondo de la barra y el nombre de la pestaña elegida tiene contraste de 4,5:1 o más.
+
 **CA-RNF-009-02a** (RNF-009-02)
 - **Given** abrí la app con señal a las 7:40 y ahora estoy sin señal
 - **When** vuelvo al inicio
@@ -309,7 +326,7 @@ La semana pasada, de lunes a miércoles: 2.150 kg (completa: 4.000 kg).
 
 | # | Pregunta | Opciones | Decisión |
 |---|---|---|---|
-| 1 | ¿Qué color llevan los datos (anillo, barras, mapa, línea)? Hoy todo es grafito y plata, y por eso se ve apagado. | **a)** Un color vivo solo para los datos, que conviva con la plata: verde lima eléctrico, cian eléctrico o naranja. **b)** Seguir solo con plata y grafito. | `[DAVID]` *Recomiendo a), con verde lima eléctrico: se lee bien en claro y en oscuro y se ve "tecnológico". El IMC usa además sus propios colores por tramo.* |
+| 1 | ¿Qué color llevan los datos (anillo, barras, mapa, línea) y el halo de la pestaña elegida? Hoy todo es grafito y plata, y por eso se ve apagado. | **a)** Un color vivo solo para los datos, que conviva con la plata: verde lima eléctrico, cian eléctrico o naranja. **b)** Seguir solo con plata y grafito. | `[DAVID]` *Recomiendo a), con verde lima eléctrico: se lee bien en claro y en oscuro y se ve "tecnológico". El IMC usa además sus propios colores por tramo.* |
 | 2 | ¿Qué gráficas entran? | 7 ideas | **1, 2, 3, 4 y 5:** constancia, volumen por semana, series por grupo, récords recientes y fuerza estimada. Decidido el 2026-12-02. |
 | 3 | ¿Cuántas categorías del IMC? | 4 (como hoy) o 6 de la OMS | **6 de la OMS.** Decidido el 2026-12-02. |
 
@@ -322,6 +339,7 @@ La semana pasada, de lunes a miércoles: 2.150 kg (completa: 4.000 kg).
 - La fuerza estimada usa Epley con hasta 12 repeticiones, y el ejercicio que eliges se recuerda en el celular.
 - La barra del IMC va de 15 a 45.
 - El segundo marcador del IMC es de hace 30 días.
+- La pestaña elegida crece un 12 %: más se vería tosco y chocaría con su nombre.
 
 ## 10. Checklist antes de aprobar
 
