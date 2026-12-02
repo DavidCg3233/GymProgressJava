@@ -4,6 +4,7 @@
 import { computed, onMounted, ref } from 'vue'
 
 import GraficaDeLinea from '../componentes/GraficaDeLinea.vue'
+import Icono from '../componentes/Icono.vue'
 import { cargarPeso, eliminarPeso, fijarEstatura, fijarObjetivo, mensajeDePeso, registrarPeso } from '../estado/cuerpo.js'
 import { fechaLocal } from '../reglas/progreso.js'
 
@@ -274,8 +275,13 @@ onMounted(cargar)
                 >
                   Corregir
                 </button>
-                <button class="boton boton--texto" type="button" :aria-label="`Eliminar el peso del ${fecha(registro.fecha)}`" @click="eliminando = registro.fecha">
-                  ✕
+                <button
+                  class="boton boton--texto historial__quitar"
+                  type="button"
+                  :aria-label="`Eliminar el peso del ${fecha(registro.fecha)}`"
+                  @click="eliminando = registro.fecha"
+                >
+                  <Icono nombre="cerrar" :tamano="18" />
                 </button>
               </span>
             </div>
@@ -310,7 +316,10 @@ onMounted(cargar)
 }
 
 .datos strong {
-  font-size: 1.25rem;
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .aclaracion {
@@ -320,8 +329,11 @@ onMounted(cargar)
 
 .cifra {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 22px;
+  line-height: 28px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .fila {
@@ -343,7 +355,19 @@ onMounted(cargar)
 }
 
 .historial li {
-  border-top: 1px solid var(--linea);
+  border-top: var(--grueso-linea) solid var(--linea);
   padding-top: var(--espacio-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* El peso y sus botones, en la misma línea (con "end" el texto quedaba más abajo). */
+.historial .fila--separada {
+  align-items: center;
+}
+
+.historial__quitar {
+  display: inline-grid;
+  place-items: center;
+  color: var(--tinta-suave);
 }
 </style>

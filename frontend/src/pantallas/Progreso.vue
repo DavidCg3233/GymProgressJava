@@ -5,6 +5,7 @@ import { computed, onMounted, ref } from 'vue'
 
 import Encabezado from '../componentes/Encabezado.vue'
 import Explicacion from '../componentes/Explicacion.vue'
+import Icono from '../componentes/Icono.vue'
 import { cargarProgreso, fijarMeta, mensajeDeProgreso } from '../estado/progreso.js'
 import { EXPLICACIONES } from '../progreso/explicaciones.js'
 import { META_MAXIMA, META_MINIMA } from '../reglas/progreso.js'
@@ -81,7 +82,9 @@ onMounted(cargar)
     <!-- T-007-12: sin botón "Inicio": la barra de abajo lleva a todas partes. -->
     <Encabezado titulo="Progreso" />
 
-    <div class="pestanas" role="tablist" aria-label="Qué progreso ver">
+    <!-- T-007-23: control segmentado como el del iPhone; la marca se desliza a la pestaña elegida. -->
+    <div class="pestanas" :class="{ 'pestanas--segunda': pestana === 'peso' }" role="tablist" aria-label="Qué progreso ver">
+      <span class="pestanas__marca" aria-hidden="true" />
       <button
         v-for="opcion in [
           { valor: 'entrenamiento', texto: 'Entrenamiento' },
@@ -156,7 +159,7 @@ onMounted(cargar)
         </ol>
         <p class="fila fila--separada suave semanas__pie">
           <span>{{ fecha(datos.semanas[0].inicio) }}</span>
-          <span v-if="datos.meta"><span class="leyenda" aria-hidden="true">■</span> cumplió la meta</span>
+          <span v-if="datos.meta" class="leyenda"><span class="leyenda__muestra" aria-hidden="true" /> cumplió la meta</span>
           <span>esta semana</span>
         </p>
       </section>
@@ -188,7 +191,7 @@ onMounted(cargar)
             <strong>{{ record.peso_corporal ? 'peso corporal' : kg(record.peso) }} × {{ record.reps }}</strong>
             <span class="suave"> · {{ fecha(record.fecha) }}</span>
           </span>
-          <span class="record__ir" aria-hidden="true">›</span>
+          <Icono class="record__ir" nombre="derecha" :tamano="18" />
         </button>
       </section>
     </template>
@@ -197,25 +200,47 @@ onMounted(cargar)
 
 <style scoped>
 .pestanas {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border: 1px solid var(--linea);
+  padding: 2px;
   border-radius: var(--radio);
-  overflow: hidden;
+  background: var(--superficie-2);
+}
+
+/* La marca de la pestaña elegida: se desliza en vez de saltar (DESIGN.md, sección 7). */
+.pestanas__marca {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border-radius: calc(var(--radio) - 2px);
+  background: var(--elegido);
+  box-shadow: var(--sombra-elegida);
+  transition: transform 280ms var(--curva-deslizar);
+}
+
+.pestanas--segunda .pestanas__marca {
+  transform: translateX(100%);
 }
 
 .pestanas__pestana {
-  min-height: var(--tamano-toque);
+  position: relative;
+  min-height: calc(var(--tamano-toque) - 4px);
   border: 0;
-  background: var(--superficie);
-  color: var(--tinta);
+  background: none;
+  color: var(--tinta-suave);
   font: inherit;
+  font-size: 15px;
+  font-weight: 500;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--duracion) ease;
 }
 
 .pestanas__pestana--activa {
-  background: var(--acento);
-  color: var(--sobre-acento);
+  color: var(--tinta);
   font-weight: 600;
 }
 
@@ -226,13 +251,25 @@ onMounted(cargar)
 }
 
 .leyenda {
-  color: var(--dorado);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.leyenda__muestra {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--dorado);
 }
 
 .cifra {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 28px;
+  line-height: 32px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .meta {
@@ -302,19 +339,22 @@ onMounted(cargar)
 
 .grupos__grupo strong {
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
+/* Barras finas y en tinta suave: el número de la derecha es lo que se lee. */
 .grupos__barra {
-  height: 0.6rem;
-  border-radius: 999px;
-  background: var(--fondo);
+  height: 6px;
+  border-radius: 3px;
+  background: var(--superficie-2);
   overflow: hidden;
 }
 
 .grupos__barra span {
   display: block;
   height: 100%;
-  background: var(--acento);
+  border-radius: 3px;
+  background: var(--tinta-suave);
 }
 
 .record {
@@ -325,7 +365,7 @@ onMounted(cargar)
   min-height: var(--tamano-toque);
   padding: var(--espacio-2) 0;
   border: 0;
-  border-top: 1px solid var(--linea);
+  border-top: var(--grueso-linea) solid var(--linea);
   background: none;
   color: var(--tinta);
   text-align: left;
@@ -341,7 +381,10 @@ onMounted(cargar)
 .record__ir {
   grid-column: 2;
   grid-row: 1 / span 2;
-  font-size: 1.5rem;
   color: var(--tinta-suave);
+}
+
+.record__valor strong {
+  font-variant-numeric: tabular-nums;
 }
 </style>
