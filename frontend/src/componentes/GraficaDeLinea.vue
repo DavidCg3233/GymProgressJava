@@ -148,7 +148,8 @@ watch(
   stroke-linejoin: round;
   stroke-linecap: round;
   /* T-007-27 · El momento de la gráfica: la línea se dibuja de la primera sesión a la última. */
-  animation: trazar-linea 900ms var(--curva) backwards;
+  /* RNF-009-03: la entrada entera cabe en 700 ms. */
+  animation: trazar-linea 600ms var(--curva) backwards;
 }
 
 @keyframes trazar-linea {
@@ -160,7 +161,7 @@ watch(
 /* T-007-26: la luz plateada bajo la línea aparece mientras se dibuja. */
 .grafica__area {
   pointer-events: none;
-  animation: encender-area 700ms ease 200ms backwards;
+  animation: encender-area 480ms ease 200ms backwards;
 }
 
 @keyframes encender-area {
@@ -196,7 +197,7 @@ watch(
   pointer-events: none;
   transition: r var(--duracion) var(--curva);
   /* Los puntos aparecen cuando la línea ya pasó por ellos. */
-  animation: encender-area 240ms ease 600ms backwards;
+  animation: encender-area 240ms ease 440ms backwards;
 }
 
 /* El elegido: relleno blanco con un aro del color de la superficie, para que se despegue de la línea. */

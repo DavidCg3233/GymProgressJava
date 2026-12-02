@@ -520,3 +520,60 @@ test.describe('cada tarjeta lleva a su detalle (RF-009-15)', () => {
     }
   })
 })
+
+// --- T-009-24: pulido (RNF-009-03, 06) --------------------------------------
+
+test.describe('pulido del tablero (RNF-009-03, 06)', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test.beforeEach(async ({ page }) => {
+    await servirTablero(page, { ...CON_DATOS, records: RECORDS_RECIENTES, fuerza: FUERZA, peso: PESO_NORMAL })
+    await entrar(page)
+    await tableroDe(page).getByRole('button', { name: 'Peso', exact: true }).waitFor()
+  })
+
+  test('RNF-009-03: toda la entrada del tablero termina en 700 ms o menos', async ({ page }) => {
+    // Cada animación del tablero (CSS): su retraso más su duración. El conteo de las cifras (JS) lo cubre usarConteo.test.js.
+    // Se lee del estilo de cada elemento, no de las animaciones vivas: las cortas ya pudieron terminar.
+    const finales = await tableroDe(page).evaluate((tablero) => {
+      const ms = (valor) => (valor.endsWith('ms') ? parseFloat(valor) : parseFloat(valor) * 1000)
+      return [tablero, ...tablero.querySelectorAll('*')].flatMap((el) => {
+        const estilo = getComputedStyle(el)
+        if (estilo.animationName === 'none' || estilo.animationIterationCount === 'infinite') return []
+        const duraciones = estilo.animationDuration.split(',').map((v) => ms(v.trim()))
+        const retrasos = estilo.animationDelay.split(',').map((v) => ms(v.trim()))
+        return duraciones.map((duracion, i) => duracion + (retrasos[i] ?? retrasos[0]))
+      })
+    })
+
+    expect(finales.length).toBeGreaterThan(0)
+    expect(Math.max(...finales)).toBeLessThanOrEqual(700)
+  })
+
+  test('con la política de contenido de producción, la consola queda sin errores', async ({ page }) => {
+    // El servidor de la prueba manda la misma Content-Security-Policy que producción.
+    const errores = []
+    page.on('console', (mensaje) => mensaje.type() === 'error' && errores.push(mensaje.text()))
+    page.on('pageerror', (error) => errores.push(error.message))
+
+    await page.reload()
+    await tableroDe(page).getByRole('button', { name: 'Peso', exact: true }).waitFor()
+    await tableroDe(page).getByRole('button', { name: 'Fuerza estimada', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Press de banca', level: 1 })).toBeVisible()
+
+    expect(errores).toEqual([])
+  })
+
+  test('RNF-009-06: a 375 px no hay desplazamiento horizontal y todo lo que se toca mide 44 × 44', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+
+    const pequenos = await tableroDe(page).evaluate((tablero) =>
+      [...tablero.querySelectorAll('button, select, a, input')]
+        .map((el) => ({ texto: (el.textContent || el.getAttribute('aria-label') || el.tagName).trim(), caja: el.getBoundingClientRect() }))
+        .filter(({ caja }) => caja.width > 0 && (caja.width < 44 || caja.height < 44))
+        .map(({ texto, caja }) => `${texto} ${Math.round(caja.width)}×${Math.round(caja.height)}`),
+    )
+    expect(pequenos).toEqual([])
+  })
+})

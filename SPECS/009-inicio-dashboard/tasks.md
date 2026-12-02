@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
 | **Creado** | 2026-12-02 |
-| **Avance** | 23 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 24 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -101,7 +101,7 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 ## Fase 6 — Pulido con las 5 skills
 
-- [ ] **T-009-24** Pulido visual del tablero.
+- [x] **T-009-24** Pulido visual del tablero.
   - **taste-skill**, **impeccable** (modo Operate), **emil** (`animate` y `review-animations`), **scroll-craft** (lo que aplica a una app) y **Playwright** con capturas a 375 px y en escritorio.
   - Cumple: RNF-009-03, 04, 06, CA-009-16b, 18b, 18c. Hecho cuando: `impeccable detect` no da hallazgos; a 375 px no hay desplazamiento horizontal ni objetivos de menos de 44; 0 errores en consola con la política de contenido de producción; la entrada termina en 700 ms o menos y, con movimiento reducido, nada se anima.
 
@@ -116,6 +116,7 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-009-24 | Entrada medida en el navegador (máx. 680 ms); anillo sin estirar la fila; marcador anterior gris y corto; 'Sobrep.' abreviado como 'Ob. I'. taste: copy y sistema sin cambios; impeccable (Operate): detect limpio; emil: duraciones y curva --curva; scroll-craft: no aplica a una app; Playwright: 375 px y escritorio. | IA |
 | 2026-12-02 | T-009-23 | Títulos de tarjeta como botones con flecha; tarjeta entera tocable donde no hay otros controles; desde el Inicio, "atrás" de Evolución vuelve al Inicio. | IA |
 | 2026-12-02 | T-009-22 | Peso y barra del IMC, también en Peso corporal. Decisiones: tramos en Gris carbón / Charcoal / Sable con nombres cortos ("Ob. I") y el completo arriba y en la etiqueta; el cambio de peso en gris (no es logro ni error). Mismo commit que T-009-20 y 21. | IA |
 | 2026-12-02 | T-009-20 | Récords recientes: hasta 3 con la mejora en verde; sin récords en 30 días, la frase y el último. Decisión: si no hay ningún récord, "Supera una de tus marcas y aquí verás tus récords." | IA |

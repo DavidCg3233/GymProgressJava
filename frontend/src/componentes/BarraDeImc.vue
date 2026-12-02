@@ -16,7 +16,7 @@ const props = defineProps({
 
 const tramos = tramosDelImc()
 // Nombres cortos dentro de la barra; el completo va en la etiqueta y arriba.
-const CORTOS = { 'Bajo peso': 'Bajo', Normal: 'Normal', Sobrepeso: 'Sobrepeso', 'Obesidad I': 'Ob. I', 'Obesidad II': 'Ob. II', 'Obesidad III': 'Ob. III' }
+const CORTOS = { 'Bajo peso': 'Bajo', Normal: 'Normal', Sobrepeso: 'Sobrep.', 'Obesidad I': 'Ob. I', 'Obesidad II': 'Ob. II', 'Obesidad III': 'Ob. III' }
 const actual = computed(() => tramoDelImc(props.imc.valor))
 const posicion = computed(() => posicionEnLaBarra(props.imc.valor))
 const posicionAnterior = computed(() => (props.anterior ? posicionEnLaBarra(props.anterior.valor) : null))
@@ -163,8 +163,13 @@ const textoDelCorte = (valor) => textoDeImc(valor).replace(/,0$/, '')
   margin-left: -6px;
 }
 
+/* El de hace 30 días: más corto, más delgado y gris, para no confundirse con el actual ni con un corte. */
 .barra-imc__marcador--anterior {
-  opacity: 0.45;
+  top: 7px;
+  bottom: 7px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--tinta-suave);
   box-shadow: none;
 }
 

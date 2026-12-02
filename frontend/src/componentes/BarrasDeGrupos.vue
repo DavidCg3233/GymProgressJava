@@ -57,8 +57,9 @@ const mayor = computed(() => Math.max(1, ...props.grupos.map((grupo) => grupo.se
   background: var(--tinta-suave);
   /* T-007-27: crecen desde la izquierda, una tras otra. */
   transform-origin: left;
-  animation: crecer-grupo 560ms var(--curva) backwards;
-  animation-delay: calc(200ms + var(--orden) * 40ms);
+  animation: crecer-grupo 360ms var(--curva) backwards;
+  /* RNF-009-03: escalonadas, pero toda la entrada cabe en 600 ms. */
+  animation-delay: calc(min(var(--orden), 6) * 40ms);
 }
 
 @keyframes crecer-grupo {

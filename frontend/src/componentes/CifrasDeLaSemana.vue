@@ -199,8 +199,10 @@ const alternar = (cual) => (abierta.value = abierta.value === cual ? null : cual
   width: 100%;
 }
 
+/* El anillo (36 px) no estira la fila: así "5 de 4" queda a la altura de las otras cifras. */
 .anillo {
   flex: none;
+  margin-block: -5px;
 }
 
 .anillo circle {
