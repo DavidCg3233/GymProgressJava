@@ -7,6 +7,8 @@
 // dentro; el aire de 8 px va entre controles.
 import { computed } from 'vue'
 
+import Icono from './Icono.vue'
+
 const valor = defineModel({ type: [Number, String, null], default: null })
 
 const props = defineProps({
@@ -36,7 +38,10 @@ const largo = computed(() => mostrado.value.length >= 5)
 
 <template>
   <div class="paso" data-control-unido>
-    <button class="paso__boton" type="button" :aria-label="`Menos ${props.etiqueta}`" @click="mover(-1)">−</button>
+    <!-- T-007-21: íconos propios en vez de los signos del teclado, con el mismo trazo de la app. -->
+    <button class="paso__boton" type="button" :aria-label="`Menos ${props.etiqueta}`" @click="mover(-1)">
+      <Icono nombre="menos" :tamano="18" :grosor="2" />
+    </button>
     <label class="paso__centro">
       <input
         :value="mostrado"
@@ -50,7 +55,9 @@ const largo = computed(() => mostrado.value.length >= 5)
       />
       <span class="paso__unidad" aria-hidden="true">{{ props.etiqueta }}</span>
     </label>
-    <button class="paso__boton" type="button" :aria-label="`Más ${props.etiqueta}`" @click="mover(1)">+</button>
+    <button class="paso__boton" type="button" :aria-label="`Más ${props.etiqueta}`" @click="mover(1)">
+      <Icono nombre="mas" :tamano="18" :grosor="2" />
+    </button>
   </div>
 </template>
 
@@ -67,18 +74,31 @@ const largo = computed(() => mostrado.value.length >= 5)
 
 .paso__boton {
   min-height: var(--tamano-toque);
+  display: grid;
+  place-items: center;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--tinta);
-  font-size: 1.375rem;
-  line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  /* Se toca decenas de veces por sesión: el fondo se marca al instante y se va rápido. */
+  transition: background-color var(--duracion-toque) ease;
+}
+
+.paso__boton .icono {
+  transition: transform var(--duracion-toque) var(--curva);
 }
 
 .paso__boton:active {
   background: var(--linea);
+  transition-duration: 0ms;
+}
+
+.paso__boton:active .icono {
+  transform: scale(0.86);
+  transition-duration: 0ms;
 }
 
 /* El número: toda la celda del centro se toca para escribirlo. */
