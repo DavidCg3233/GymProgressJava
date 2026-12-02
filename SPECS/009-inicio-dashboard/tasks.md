@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
 | **Creado** | 2026-12-02 |
-| **Avance** | 13 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 14 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -64,7 +64,7 @@ Todas en `backend/reglas/`, sin importar Django (P5). Pruebas en `backend/tests/
 - [x] **T-009-13** Color de la barra del sistema, manifiesto, íconos y `DESIGN.md`.
   - `theme-color` y el manifiesto en `#0F0F0F`; el cuadro del logo en Sable, regenerado con `scripts/iconos.mjs`; `DESIGN.md` con la paleta nueva.
   - Cumple: RN-009-13. Hecho cuando: la prueba de íconos pasa y el favicon responde 200 en la compilación.
-- [ ] **T-009-14** La pestaña elegida brilla y crece.
+- [x] **T-009-14** La pestaña elegida brilla y crece.
   - `BarraInferior.vue`: `scale(1.12)` y halo con `::before`, en 200 ms; solo `transform` y `opacity`.
   - Cumple: RF-009-16, RN-009-12. Hecho cuando: CA-009-16a pasa en `frontend/e2e/tablero.e2e.js` (escala, halo y las demás pestañas en su sitio) y, con movimiento reducido, la elegida queda grande sin animarse.
 
@@ -116,6 +116,7 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-009-14 | Halo y escala de la pestaña elegida. Decisión: e2e/ayudas.js con `entrar` compartido y workers: 1 para que las e2e no dependan del orden; la elegida no cede al tocarla. DESIGN.md anota el halo como la única excepción a "nunca un halo". | IA |
 | 2026-12-02 | T-009-13 | **Prueba primero:** 3 en rojo en `logo.test.js`: index.html con un solo `theme-color` Onyx sin `media`, `color-scheme: dark` y la barra de estado del iPhone en negro; el manifiesto sobre Onyx; y el cuadro del favicon en Sable. **Código:** index.html, `vite.config.js` y `scripts/iconos.mjs` (el cuadro pasa de negro a Sable); los 5 íconos regenerados y revisados a ojo (el monograma metálico se lee bien sobre el azul noche). `DESIGN.md`: la sección 2 se reescribe con la paleta, el verde y el rojo; las piezas que eran de plata (fila de serie, franja, gráficas) quedan descritas con sus colores nuevos. **Comprobado:** Vitest 474 y la compilación: `dist/` trae el favicon y el manifiesto con `theme_color` #0F0F0F. **No** comprobado: el ícono en la pantalla de inicio de tu iPhone (T-009-26) | IA |
 | 2026-12-02 | T-009-12 | **Prueba primero:** 13 en rojo: sin tema claro y con `color-scheme: dark`, CA-009-17a (Onyx, Obsidian, blanco), CA-009-17b (solo la paleta, blanco y grises, el verde y el rojo; también los `rgba`), sin fichas de plata ni de aviso, toda ficha que se usa existe, y 24 pares de contraste en un solo tema (el gris nunca sobre Charcoal; el texto sobre el velo verde de la serie se mide pintado sobre la tarjeta). **Tropiezo:** al escribir la prueba se coló un carácter invisible (un retroceso) dentro de la expresión de colores y la prueba de CA-009-17b pasaba sin mirar nada; la encontré porque pasaba con el ámbar todavía en el archivo. Una prueba que pasa cuando no debe es peor que una que falla. **Código:** `fichas.css` en un bloque; `--logro`, `--sobre-logro`, `--logro-tinte` y `--tinte` nuevas; `--plata*` y `--aviso` fuera. **Decisión que cambia el plan:** el plan decía que el punto de la franja de sesión pasaba a verde, pero RN-009-14 dice que el verde es solo lo logrado; una sesión abierta no es un logro, así que va en blanco. La referencia de récord del editor de rutinas tampoco es un récord nuevo: va en blanco. **Comprobado en el navegador** (demo, 375 px, teléfono en tema claro): fondo rgb(15,15,15) y texto blanco; al confirmar una serie, el círculo es verde #22C55E, la palomita Onyx y la fila con el velo verde; 0 errores en consola. Vitest 471 | IA |
 | 2026-12-02 | T-009-11 | **Prueba primero:** 8 pruebas en rojo sin el módulo, con el servidor falso y el IndexedDB simulado de `sesion.test.js`: con señal trae y muestra; CA-RNF-009-02a (abrí a las 7:40 con señal, a las 9:15 sin señal: veo lo guardado y "Actualizado hoy a las 7:40"); sin nada guardado no inventa; un 502 es como no tener señal; otro error deja el tablero y su mensaje; CA-009-09c (elijo sentadilla y al volver a abrir se pide con `?fuerza=sentadilla`); la clave va escapada (`press de banca & más`); y al salir de la cuenta no queda ni el tablero ni el ejercicio. **Código:** `cargarTablero`, `elegirEjercicio` y `olvidarTablero`. Las dos claves viven en el mismo almacén que la sesión, así que `borrarTodo` ya las borra; `olvidarDatosLocales` solo suma limpiar lo que está en pantalla. **Decisión:** un error que no es de conexión no rompe el inicio: el tablero es secundario, "Hoy toca" sigue funcionando. Comprobado: Vitest 492 en verde | IA |

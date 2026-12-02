@@ -99,6 +99,7 @@ Todos los números llevan **`font-variant-numeric: tabular-nums`** (RN-007-03), 
 - Ícono de 24 px con trazo de 1,75 y su nombre debajo.
 - 49 pt de alto, más la zona inferior del iPhone (`env(safe-area-inset-bottom)`).
 - El destino actual va en acento; los demás, en tinta suave.
+- *(spec 009, T-009-14)* El destino actual **crece un 12 %** y se enciende detrás de su ícono un **halo** de luz blanca (`--halo`, degradado radial que se apaga hacia afuera), en 200 ms (`--duracion-pestana`, `--curva`). Es la única excepción a "nunca un halo" (sección 4): es luz, no color, y marca dónde estás. Solo se animan `transform` y `opacity`: la barra no cambia de alto y las demás pestañas no se mueven. La elegida no cede al tocarla. Con "Reducir movimiento" queda grande y encendida, sin animarse.
 
 ### Franja de sesión (RF-007-03)
 - Va sobre la barra, con 8 de margen.

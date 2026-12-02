@@ -102,6 +102,14 @@ describe('un solo tema oscuro (RF-009-17)', () => {
     expect(Object.keys(fichas()).filter((nombre) => /^plata|^aviso/.test(nombre))).toEqual([])
   })
 
+  it('CA-009-16b: el halo de la pestaña elegida se distingue del fondo de la barra', () => {
+    const { halo, superficie } = fichas()
+
+    // Es luz (blanco con transparencia), no un color nuevo, y se nota sobre la barra.
+    expect(halo).toMatch(/^rgba\(255, 255, 255, 0\.\d+\)$/)
+    expect(contraste(sobre(halo, superficie), superficie)).toBeGreaterThanOrEqual(1.5)
+  })
+
   it('toda ficha que se usa existe', () => {
     const todo = [FICHAS, ...conEstilos].map((ruta) => readFileSync(ruta, 'utf8')).join('\n')
     // También las que pone el código con :style, como '--orden': indice.

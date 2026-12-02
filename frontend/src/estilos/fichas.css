@@ -42,6 +42,8 @@
   --logro-tinte: rgba(34, 197, 94, 0.14);
   /* RF-009-18: el rojo, solo para los mensajes de error. */
   --error: #FF8B7B;
+  /* RF-009-16: la luz detrás del ícono de la pestaña elegida. */
+  --halo: rgba(255, 255, 255, 0.2);
 
   /* El logo (T-007-29): monograma metálico sobre Sable. */
   --logo-fondo: #051229;
@@ -99,6 +101,8 @@
   /* Movimiento (sección 7). Salida fuerte: arranca rápido y frena suave (T-007-19). */
   --duracion: 160ms;
   --duracion-toque: 120ms;
+  /* RN-009-12: la pestaña elegida crece y se enciende. */
+  --duracion-pestana: 200ms;
   --curva: cubic-bezier(0.23, 1, 0.32, 1);
   /* Lo que se desliza de un lado a otro, como el control segmentado del iPhone. */
   --curva-deslizar: cubic-bezier(0.32, 0.72, 0, 1);
