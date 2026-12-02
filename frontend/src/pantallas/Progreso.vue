@@ -268,6 +268,8 @@ onMounted(cargar)
 
 .cifra {
   margin: 0;
+  /* T-007-30: las cifras grandes van en la letra de la marca. */
+  font-family: var(--fuente-marca);
   font-size: 28px;
   line-height: 32px;
   font-weight: 700;

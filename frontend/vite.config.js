@@ -40,7 +40,8 @@ export default defineConfig({
       workbox: {
         // Se guarda la app completa (pantallas, estilos, íconos), nunca los datos:
         // los datos viven en IndexedDB y en el servidor.
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
+        // woff2: la letra de la marca (T-007-30) también se ve sin señal.
+        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: RUTAS_DEL_SERVIDOR,
         cleanupOutdatedCaches: true,

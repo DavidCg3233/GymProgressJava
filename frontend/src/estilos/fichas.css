@@ -47,7 +47,7 @@
   --logo-borde: rgba(255, 255, 255, 0);
 
   /* Letra de la marca (T-007-30): títulos y cifras grandes. Va dentro de la app. */
-  --fuente-marca: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --fuente-marca: 'Funnel Display', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 
   /* Espacio: rejilla de 4 pt (sección 4) */
   --espacio-1: 0.25rem;

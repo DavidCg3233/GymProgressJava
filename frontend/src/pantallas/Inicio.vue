@@ -183,6 +183,8 @@ function empezar() {
 
 /* Lo que toca hoy es lo más grande del Inicio después del saludo. */
 .inicio__nombre {
+  /* T-007-30: la letra de la marca, como los títulos. */
+  font-family: var(--fuente-marca);
   font-size: 28px;
   line-height: 32px;
   font-weight: 700;

@@ -3,8 +3,20 @@
  * con una mano (RNF-PLA-02, RNF-006-04). Los valores salen de fichas.css.
  */
 
+/* T-007-30 · La letra de la marca (Funnel Display, licencia OFL), la más parecida al nombre del logo, va dentro de la app y
+ * el service worker la guarda: no se descarga de otro sitio y se ve sin señal (RNF-007-05).
+ * Es variable: un archivo sirve todos los grosores. Solo el juego latino, el del español.
+ * fallback: si tarda más de 0,1 s se ve la del sistema, y no cambia de golpe pasados 3 s. */
+@font-face {
+  font-family: 'Funnel Display';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: fallback;
+  src: url('../assets/fuentes/funnel-display-latin.woff2') format('woff2');
+}
+
 :root {
-  /* La letra del iPhone: nada se descarga (RNF-007-05). */
+  /* La letra del iPhone para leer; la de la marca solo en títulos y cifras grandes. */
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
   font-size: 17px;
   line-height: 1.4;
@@ -58,14 +70,16 @@ p {
 /* Título grande, uno por pantalla (DESIGN.md, sección 3).
  * A mayor tamaño, menos espacio entre letras: así se ve apretado y firme, como en iOS. */
 h1 {
+  font-family: var(--fuente-marca);
   font-size: 32px;
   line-height: 38px;
   font-weight: 700;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.012em;
   text-wrap: balance;
 }
 
 h2 {
+  font-family: var(--fuente-marca);
   font-size: 20px;
   line-height: 25px;
   font-weight: 600;

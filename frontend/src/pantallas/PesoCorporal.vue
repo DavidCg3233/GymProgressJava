@@ -317,6 +317,8 @@ onMounted(cargar)
 }
 
 .datos strong {
+  /* T-007-30: las cifras grandes van en la letra de la marca. */
+  font-family: var(--fuente-marca);
   font-size: 22px;
   line-height: 28px;
   letter-spacing: -0.02em;
@@ -330,6 +332,8 @@ onMounted(cargar)
 
 .cifra {
   margin: 0;
+  /* T-007-30: las cifras grandes van en la letra de la marca. */
+  font-family: var(--fuente-marca);
   font-size: 22px;
   line-height: 28px;
   font-weight: 700;
