@@ -18,6 +18,7 @@ import { ErrorDeValidacion } from '../reglas/errores.js'
 import { fechaLocal, mejorSerie, supera } from '../reglas/progreso.js'
 import { debeCerrarse } from '../reglas/sesiones.js'
 import * as modelo from '../sesion/modelo.js'
+import { olvidarTablero } from './tablero.js'
 
 const CLAVE_DEL_ESTADO = 'estado'
 
@@ -342,7 +343,9 @@ function incorporarAlInicio(sesion) {
 /** Al salir de la cuenta: nada de esta persona queda en el celular (RNF-ACC-04). */
 export async function olvidarDatosLocales() {
   await cola.vaciar()
+  // Borra todas las claves del celular, también el tablero y el ejercicio elegido (spec 009).
   await almacen.borrarTodo()
+  olvidarTablero()
   Object.assign(estado, {
     sesion: null,
     ultimaVez: {},
