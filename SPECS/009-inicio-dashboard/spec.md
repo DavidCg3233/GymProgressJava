@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | En revisión |
+| **Estado** | **Aprobada** por David el 2026-12-02 |
 | **Autor** | David Calambás |
 | **Creada** | 2026-12-02 |
 | **Requisitos de origen** | R-30 (y R-24, R-23, R-18) |
