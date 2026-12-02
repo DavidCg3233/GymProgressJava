@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | **Aprobado** con la [spec 007](SPECS/007-rediseno-visual/spec.md) (2026-11-11). **Pulido del 2026-12-02** (fase 5, T-007-19 a 24): pendiente de tu visto bueno. Lo nuevo va marcado con *(pulido)* |
+| **Estado** | **Aprobado** con la [spec 007](SPECS/007-rediseno-visual/spec.md) (2026-11-11). **Pulido del 2026-12-02** (fase 5, T-007-19 a 27: pulido, esqueletos, luz y animación de datos): pendiente de tu visto bueno. Lo nuevo va marcado con *(pulido)* |
 | **Modo** | *Operate*: la persona completa una tarea, con una mano, entre series |
 | **Muestra** | [`docs/diseno/muestra.html`](docs/diseno/muestra.html): la paleta y las piezas clave, en claro y en oscuro |
 
@@ -32,6 +32,9 @@ Referencias: la densidad de **Hevy** y **Strong** (series como filas de una tabl
 | `--superficie` | `#FFFFFF` | `#161616` | Grupos de filas, barra, menús |
 | `--superficie-2` | `#EFEEE9` | `#222222` | Controles en reposo (+/−, campos), botón secundario |
 | `--elegido` | `#FFFFFF` | `#3A3936` | *(pulido)* La pestaña elegida de un control segmentado, que se levanta sobre `--superficie-2` |
+| `--acento-alto` | `#3A3935` | `#FFFFFF` | *(pulido)* El borde de arriba del botón principal, que recibe la luz |
+
+*(pulido)* **Fichas de luz** (en `rgba`, porque son luz sobre lo de abajo, no colores propios): `--luz-ambiente` (el velo cálido de arriba), `--luz-dorada` (el reflejo de "Hoy toca" y el área de la gráfica), `--borde-arriba` y `--borde-abajo` (el borde de cada superficie), `--borde-dorado`, `--sombra-superficie`, `--sombra-boton` y `--brillo` (lo que recorre el esqueleto).
 | `--linea` | `#E4E2DC` | `#2C2C2C` | Separadores de 1 px. Nunca como borde de tarjeta |
 | `--tinta` | `#141414` | `#F2F1ED` | Texto y números |
 | `--tinta-suave` | `#5F5E59` | `#A09E98` | Etiquetas, fechas, unidades |
@@ -71,6 +74,12 @@ Todos los números llevan **`font-variant-numeric: tabular-nums`** (RN-007-03), 
 - **Radios:** 10 para controles y 14 para grupos. Nada es una píldora, salvo la franja de sesión.
 - **Profundidad sin sombras:** la superficie se separa del fondo solo por el color. La barra y la franja llevan un velo de fondo al 85 % con desenfoque, como en iOS, y una línea de 1 px arriba.
   - *(pulido)* **Dos excepciones**, ambas con desplazamiento y desenfoque (nunca un halo): `--sombra-elegida` en la pestaña elegida del control segmentado y `--sombra-flotante` en lo que flota sobre la pantalla (el menú de cuenta).
+  - *(pulido, T-007-26)* **Reemplazado por "Luz de una sola fuente"**: la luz viene de arriba y al centro, como un foco sobre la barra.
+    - El fondo lleva un velo cálido arriba (`--luz-ambiente`) que se desplaza con la página.
+    - Cada superficie (`.tarjeta`, `.grupo`) tiene un borde completo en degradado, más claro arriba que abajo, y una sombra baja (`--sombra-superficie`). En oscuro la sombra casi no se ve: la luz se lee en el borde de arriba.
+    - El botón principal se ilumina desde arriba (`--acento-alto` → `--acento`) y flota con `--sombra-boton`: es el único botón con luz propia.
+    - Lo único dorado en el Inicio es "Hoy toca": un reflejo desde su esquina de arriba y el borde de arriba en dorado.
+    - Nunca: halos de color sin desplazamiento, vidrio como adorno, texto en degradado, rayas de un solo lado.
 - *(pulido)* **Líneas finas:** `--grueso-linea` vale 1 px y 0,5 px en pantallas Retina, como los separadores del iPhone.
 - *(pulido)* **Lo que dibuja el navegador también lleva la paleta:** la selección de texto en `--dorado-tinte`, el cursor de los campos en `--dorado` y la barra de desplazamiento fina en `--linea`.
 - **Objetivos táctiles:** mínimo 44 × 44, con 8 de separación (RNF-007-02). Un control unido `− número +` cuenta como uno: sus tres partes miden 44 de alto, se tocan por dentro y llevan 8 de aire hacia afuera.
@@ -96,7 +105,14 @@ Todos los números llevan **`font-variant-numeric: tabular-nums`** (RN-007-03), 
 ### Control segmentado *(pulido)*
 - Fondo `--superficie-2`, 2 px de aire y radio de 10.
 - La pestaña elegida es una marca en `--elegido` con `--sombra-elegida`, que se **desliza** (280 ms, `--curva-deslizar`) en vez de saltar. Texto en tinta y 600; las demás, en tinta suave y 500.
-- Lo usa Progreso (Entrenamiento · Peso).
+- Lo usa Progreso (Entrenamiento · Peso). *(T-007-25)* También Evolución (Serie más pesada · Volumen) y "Guardar como rutina", que tenían cada uno su propio estilo.
+- Cada pestaña mide 44 de alto; el riel, 48.
+
+### Esqueleto de carga *(pulido, T-007-25)*
+- Mientras llegan los datos se ve la **silueta** de lo que viene (bloques en `--superficie-2` dentro de las mismas superficies), nunca "Cargando…" suelto ni un indicador girando. Formas: Inicio, Progreso, Peso, Evolución y lista (Historial).
+- Aparece solo si la espera pasa de 200 ms: lo que carga rápido no parpadea.
+- Una luz (`--brillo`) lo recorre de izquierda a derecha cada 1,6 s. Con "Reducir movimiento", queda quieto.
+- Para los lectores de pantalla es un `role="status"` que dice "Cargando…"; los bloques están ocultos.
 
 ### Grupo de filas
 - Superficie con radio de 14 y filas separadas por `--linea`, con 16 de sangría a la izquierda.
@@ -133,6 +149,7 @@ Al presionar, el botón se oscurece un 8 % y baja al 97 % de escala en 120 ms. S
 - Etiqueta encima, en el estilo etiqueta.
 - El error va debajo del campo, en `--error`.
 - *(pulido)* Enfocado: un anillo interior de 1,5 px en acento, también al tocarlo.
+- *(pulido, T-007-26)* El selector se ve igual que los demás campos: sin el borde ni la flecha del sistema, con una flecha propia en `--tinta-suave`.
 
 ### Mensajes
 - **Sin conexión y pendientes:** una línea con un punto de color `--aviso`, no una caja de color.
@@ -142,6 +159,7 @@ Al presionar, el botón se oscurece un 8 % y baja al 97 % de escala en 120 ms. S
 - Línea de 2 px en dorado y puntos de 4 px; el elegido, de 6 px y relleno.
   - *(pulido)* Puntos de 4,5 px y el elegido de 10 px con un aro del color de la superficie, más una guía punteada hasta abajo. Cada punto se toca en un círculo invisible de 18 px.
 - Rejilla con 3 líneas de `--linea`, sin ejes dibujados. *(pulido)* Sin caja de fondo detrás de la gráfica.
+- *(pulido, T-007-26)* Bajo la línea, un área de luz dorada que va del 20 % arriba a nada en la base.
 - El objetivo va en línea discontinua en tinta suave.
 - Las barras de semanas: en `--superficie-2` y, si cumplen la meta, en dorado.
 
@@ -164,6 +182,11 @@ Son propios, en SVG dentro de la app (RNF-007-05): trazo de 1,75, extremos redon
   - *(pulido)* La pantalla entra en 220 ms: aparece y sube 6 px. Al confirmar, el círculo se llena de dorado y la palomita crece y se dibuja de izquierda a derecha en 260 ms. Se anima la palomita, nunca el botón: el círculo mide 44 × 44 todo el tiempo.
   - *(pulido)* Al presionar, se marca al instante (0 ms) y al soltar se desvanece: lo que se toca decenas de veces por sesión (+/−, filas, pestañas) nunca hace esperar.
   - *(pulido)* El menú de cuenta nace desde su botón (arriba a la derecha), en 180 ms.
+  - *(pulido, T-007-27)* Lo que llega después del esqueleto aparece con un fundido de 240 ms, sin moverse.
+  - *(pulido, T-007-27)* **Un momento por pantalla de datos:**
+    - En Progreso, las 12 semanas crecen desde la base, de la más vieja a esta semana (560 ms, 28 ms entre una y otra), y su número aparece cuando la barra ya llegó. Después crecen las barras de grupos.
+    - En las gráficas, la línea se dibuja de la primera sesión a la última en 900 ms, el área de luz aparece con ella y los puntos al final.
+    - Solo al llegar los datos: cambiar la meta no lo repite; cambiar de "Serie más pesada" a "Volumen", o registrar un peso, vuelve a dibujar la línea.
 - Nada se anima al hacer desplazamiento, y nada se mueve solo. *(pulido)* La única excepción es la barra compacta del encabezado, que aparece cuando el título sale; no sigue al dedo.
 - Con "Reducir movimiento", todo es instantáneo (RNF-007-04).
 
