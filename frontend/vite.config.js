@@ -16,7 +16,8 @@ export default defineConfig({
     // RNF-PLA-03 y RNF-006-05: app instalable en la pantalla de inicio que abre sin señal.
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png'],
+      // T-007-29: los íconos salen del logo con `node scripts/iconos.mjs`.
+      includeAssets: ['apple-touch-icon.png', 'favicon.svg'],
       manifest: {
         name: 'GymProgress',
         short_name: 'GymProgress',
@@ -32,7 +33,8 @@ export default defineConfig({
         icons: [
           { src: 'icono-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icono-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icono-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          // Android recorta este en círculo o en gota: el monograma va más chico, con aire.
+          { src: 'icono-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
