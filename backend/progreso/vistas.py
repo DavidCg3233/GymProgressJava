@@ -25,6 +25,13 @@ class Evolucion(VistaDeSesiones):
         return Response(servicios.evolucion(request.user, request.query_params.get("clave")))
 
 
+class Tablero(VistaDeSesiones):
+    """RF-009-02 a 13. `?fuerza=<clave>` elige el ejercicio de la fuerza estimada."""
+
+    def get(self, request):
+        return Response(servicios.tablero(request.user, self.ahora, request.query_params.get("fuerza")))
+
+
 class Meta(VistaDeSesiones):
     def put(self, request):
         datos = request.data

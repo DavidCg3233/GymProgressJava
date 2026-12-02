@@ -8,7 +8,9 @@ from django.db.models import Exists, F, OuterRef
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from cuerpo import servicios as cuerpo
 from reglas import progreso as reglas
+from reglas import tablero as reglas_del_tablero
 from reglas.ejercicios import clave_de_ejercicio
 from reglas.progreso import SerieHecha, validar_meta
 from rutinas.models import GrupoMuscular
@@ -220,4 +222,93 @@ def records_por_clave(usuario) -> dict[str, dict]:
         clave: {"peso": float(mejor.peso), "reps": mejor.reps}
         for clave, suyas in _por_ejercicio(_filas(usuario)).items()
         if (mejor := reglas.mejor_serie([fila.serie for fila in suyas])) is not None
+    }
+
+
+# --- GET /api/progreso/tablero/ (spec 009 · plan 009, 4.3) -------------------
+
+
+def tablero(usuario, ahora, clave_de_fuerza=None) -> dict:
+    """RF-009-02 a 13: todo el tablero del inicio en una respuesta.
+
+    Quien llama ya puso al día las sesiones. `clave_de_fuerza` es lo que
+    llegó en la dirección: solo se compara con los ejercicios de esta
+    cuenta, y si no sirve se usa el de por defecto (regla nueva 2).
+    """
+    hoy = timezone.localtime(ahora).date()
+    peso = _peso(usuario, hoy)
+    filas = _filas(usuario)
+    if not filas:
+        # RF-009-13: sin sesiones, ni gráficas ni ceros; el peso no depende de entrenar.
+        return {"vacio": True, "peso": peso}
+
+    t = reglas_del_tablero
+    dia_de_cada_sesion = {fila.sesion: fila.fecha for fila in filas}
+    lunes = reglas.inicio_de_semana(hoy)
+    volumenes = t.volumen_de_semanas(filas, hoy)
+    recientes, ultimo = t.records_del_inicio(t.records_superados(filas), hoy)
+    return {
+        "vacio": False,
+        "hoy": hoy.isoformat(),
+        "racha": t.racha(dia_de_cada_sesion.values(), usuario.meta_semanal, hoy),
+        "semana": {
+            "sesiones": sum(1 for fecha in dia_de_cada_sesion.values() if lunes <= fecha <= hoy),
+            "meta": usuario.meta_semanal,
+            "volumen": volumenes[-1][1],
+            "cambio_volumen": t.comparacion_a_esta_altura(filas, hoy),
+            "series": t.series_de_la_semana(filas, hoy),
+        },
+        "constancia": {
+            "desde": t.inicio_del_mapa(hoy).isoformat(),
+            "dias_entrenados": [dia.isoformat() for dia in t.dias_entrenados(dia_de_cada_sesion.values(), hoy)],
+        },
+        "volumen_por_semana": [{"inicio": inicio.isoformat(), "volumen": kilos} for inicio, kilos in volumenes],
+        "grupos": _grupos(usuario, filas, hoy),
+        "records": {
+            "recientes": [_record_superado(evento) for evento in recientes],
+            "ultimo": _record_superado(ultimo) if ultimo else None,
+        },
+        "fuerza": _fuerza(filas, hoy, clave_de_fuerza),
+        "peso": peso,
+    }
+
+
+def _record_superado(evento) -> dict:
+    tipo, valor = evento.mejora
+    return {
+        "clave": evento.clave,
+        "nombre": evento.nombre,
+        "peso": float(evento.serie.peso),
+        "reps": evento.serie.reps,
+        "fecha": evento.fecha.isoformat(),
+        "mejora": {"tipo": tipo, "valor": float(valor) if tipo == "kg" else valor},
+    }
+
+
+def _fuerza(filas: list[Fila], hoy: date, pedido) -> dict | None:
+    """RF-009-09: null si ningún ejercicio se puede graficar (CA-009-09d)."""
+    t = reglas_del_tablero
+    clave = t.ejercicio_de_fuerza(filas, hoy, pedido if isinstance(pedido, str) else None)
+    if clave is None:
+        return None
+    opciones = t.opciones_de_fuerza(filas, hoy)
+    return {
+        "clave": clave,
+        "nombre": dict(opciones)[clave],
+        "opciones": [{"clave": opcion, "nombre": nombre} for opcion, nombre in opciones],
+        "puntos": [{"fecha": fecha.isoformat(), "valor": float(valor)} for fecha, valor in t.fuerza_estimada(filas, clave, hoy)],
+    }
+
+
+def _peso(usuario, hoy: date) -> dict | None:
+    """RF-009-10 a 12: lo mismo que Peso corporal, sin el objetivo."""
+    resumen = cuerpo.resumen(usuario, cuerpo.historial(usuario), hoy)
+    if resumen is None:
+        return None
+    return {
+        "actual": resumen["actual"],
+        "cambio": resumen["cambio"],
+        "estatura": bool(usuario.estatura_cm),
+        "imc": resumen["imc"],
+        "imc_anterior": resumen["imc_anterior"],
     }
