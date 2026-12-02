@@ -14,6 +14,10 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 15_000 },
   retries: 0,
+  // Una prueba a la vez: todas usan la misma cuenta, y la de modo avión apaga el
+  // servidor. En paralelo chocan al cambiar la contraseña temporal y las demás
+  // pierden el servidor a mitad de camino (PR #27).
+  workers: 1,
   // En GitHub, los errores salen como anotaciones: se ven sin iniciar sesión.
   reporter: process.env.CI ? [['github'], ['list']] : [['list']],
   use: {
