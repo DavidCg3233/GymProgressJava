@@ -102,19 +102,38 @@ async function salirDeLaCuenta() {
   display: grid;
   border-radius: var(--radio-grupo);
   background: var(--superficie);
-  border: 1px solid var(--linea);
+  border: var(--grueso-linea) solid var(--linea);
   overflow: hidden;
+  /* T-007-19: lo único que flota sobre la pantalla lleva sombra, para despegarse de lo de abajo.
+   * Nace desde el botón (arriba a la derecha), no desde el centro. */
+  box-shadow: var(--sombra-flotante);
+  transform-origin: top right;
+  animation: abrir-menu 180ms var(--curva);
+}
+
+@keyframes abrir-menu {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
 }
 
 .cuenta__opcion {
   min-height: 48px;
   padding: 0 var(--espacio-4);
   border: 0;
-  border-top: 1px solid var(--linea);
+  border-top: var(--grueso-linea) solid var(--linea);
   background: none;
   color: var(--tinta);
   text-align: left;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--duracion-toque) ease;
+}
+
+.cuenta__opcion:active {
+  background: var(--superficie-2);
+  transition-duration: 0ms;
 }
 
 .cuenta__opcion:first-child {

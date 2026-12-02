@@ -85,6 +85,8 @@ const PARES_DE_TEXTO = [
   ['sobre-dorado', 'dorado'],
   ['tinta', 'dorado-tinte'],
   ['tinta-suave', 'dorado-tinte'],
+  // T-007-23: la pestaña elegida del control segmentado.
+  ['tinta', 'elegido'],
 ]
 
 describe('contraste (RNF-007-01)', () => {

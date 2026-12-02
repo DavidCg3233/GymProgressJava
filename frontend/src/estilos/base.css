@@ -12,6 +12,15 @@
   background: var(--fondo);
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
+  /* Lo que el navegador dibuja solo también lleva la paleta (T-007-19). */
+  accent-color: var(--dorado);
+  scrollbar-width: thin;
+  scrollbar-color: var(--linea) transparent;
+}
+
+::selection {
+  background: var(--dorado-tinte);
+  color: var(--tinta);
 }
 
 *,
@@ -41,18 +50,26 @@ p {
   margin: 0;
 }
 
-/* Título grande, uno por pantalla (DESIGN.md, sección 3). */
+/* Título grande, uno por pantalla (DESIGN.md, sección 3).
+ * A mayor tamaño, menos espacio entre letras: así se ve apretado y firme, como en iOS. */
 h1 {
-  font-size: 30px;
-  line-height: 36px;
+  font-size: 32px;
+  line-height: 38px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
 }
 
 h2 {
   font-size: 20px;
-  line-height: 26px;
+  line-height: 25px;
   font-weight: 600;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 button,
@@ -63,6 +80,25 @@ textarea {
   color: inherit;
   /* 16 px como mínimo: con menos, Safari de iOS hace zoom al enfocar un campo. */
   font-size: max(1rem, 16px);
+}
+
+input,
+textarea {
+  caret-color: var(--dorado);
+}
+
+/* Cada pantalla entra con un fundido corto (DESIGN.md, sección 7): sube 6 px y aparece.
+ * "backwards" y no "both": al terminar, la animación deja de aplicar su transform; si
+ * lo dejara puesto, lo fijo de adentro (la barra compacta) dejaría de quedarse arriba. */
+.pantalla {
+  animation: entrar-pantalla 220ms var(--curva) backwards;
+}
+
+@keyframes entrar-pantalla {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 /* RN-007-03: los números no "bailan" al cambiar. */
@@ -146,7 +182,7 @@ input,
   justify-content: space-between;
   gap: var(--espacio-3);
   padding: var(--espacio-2) var(--espacio-4);
-  border-top: 1px solid var(--linea);
+  border-top: var(--grueso-linea) solid var(--linea);
 }
 
 .grupo__fila:first-child {
@@ -165,10 +201,19 @@ button.grupo__fila {
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--duracion-toque) ease;
 }
 
 button.grupo__fila:active {
   background: var(--superficie-2);
+  /* Al presionar se marca al instante; al soltar se desvanece. */
+  transition-duration: 0ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.grupo__fila:hover {
+    background: color-mix(in srgb, var(--superficie-2) 60%, var(--superficie));
+  }
 }
 
 .grupo__texto {
@@ -213,13 +258,29 @@ button.grupo__fila:active {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation; /* sin la espera del doble toque */
   transition:
-    transform var(--duracion) var(--curva),
-    filter var(--duracion) var(--curva);
+    transform var(--duracion-toque) var(--curva),
+    filter var(--duracion-toque) var(--curva),
+    opacity var(--duracion) ease;
 }
 
+/* Al presionar, el botón cede un poco: la app "oyó" el toque. */
 .boton:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97);
   filter: brightness(0.92);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boton:hover:not(:disabled) {
+    filter: brightness(0.96);
+  }
+
+  .boton--texto:hover:not(:disabled),
+  .boton--peligro:hover:not(:disabled) {
+    filter: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
 }
 
 .boton:disabled {
@@ -232,6 +293,7 @@ button.grupo__fila:active {
   background: var(--acento);
   color: var(--sobre-acento);
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .boton--secundario {
@@ -276,6 +338,21 @@ button.grupo__fila:active {
   border: 0;
   border-radius: var(--radio);
   background: var(--superficie-2);
+  transition: box-shadow var(--duracion) var(--curva);
+}
+
+.campo input::placeholder,
+.campo textarea::placeholder {
+  color: var(--tinta-suave);
+  opacity: 0.7;
+}
+
+/* El campo enfocado se marca con un anillo de tinta, también al tocarlo. */
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--acento);
 }
 
 /* Mensajes: texto con color, sin caja (DESIGN.md, sección 5). */

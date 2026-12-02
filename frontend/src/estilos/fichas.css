@@ -18,6 +18,8 @@
   --fondo: #F7F6F2;
   --superficie: #FFFFFF;
   --superficie-2: #EFEEE9;
+  /* La pestaña elegida de un control segmentado: se levanta sobre --superficie-2. */
+  --elegido: #FFFFFF;
   --linea: #E4E2DC;
   --tinta: #141414;
   --tinta-suave: #5F5E59;
@@ -44,9 +46,20 @@
   --radio-grupo: 14px;
   --tamano-toque: 44px;
 
-  /* Movimiento (sección 7) */
+  /* Línea separadora: 1 px, y 0,5 px en pantallas Retina (T-007-19). */
+  --grueso-linea: 1px;
+
+  /* Sombras (T-007-19): solo dos, siempre con desplazamiento y desenfoque.
+   * La pestaña elegida de un control segmentado, y lo que flota (el menú de cuenta). */
+  --sombra-elegida: 0 1px 3px rgba(20, 20, 20, 0.12), 0 1px 1px rgba(20, 20, 20, 0.06);
+  --sombra-flotante: 0 12px 32px rgba(20, 20, 20, 0.14), 0 2px 6px rgba(20, 20, 20, 0.08);
+
+  /* Movimiento (sección 7). Salida fuerte: arranca rápido y frena suave (T-007-19). */
   --duracion: 160ms;
-  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duracion-toque: 120ms;
+  --curva: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Lo que se desliza de un lado a otro, como el control segmentado del iPhone. */
+  --curva-deslizar: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* Alturas de la navegación (sección 5) */
   --alto-barra: 49px;
@@ -58,6 +71,7 @@
     --fondo: #0A0A0A;
     --superficie: #161616;
     --superficie-2: #222222;
+    --elegido: #3A3936;
     --linea: #2C2C2C;
     --tinta: #F2F1ED;
     --tinta-suave: #A09E98;
@@ -69,5 +83,13 @@
     --dorado-tinte: #2A2418;
     --error: #FF8B7B;
     --aviso: #F3C350;
+    --sombra-elegida: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --sombra-flotante: 0 12px 32px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+  }
+}
+
+@media (min-resolution: 2dppx) {
+  :root {
+    --grueso-linea: 0.5px;
   }
 }
