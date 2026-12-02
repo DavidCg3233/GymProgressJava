@@ -50,3 +50,33 @@ describe('geometría del logo', () => {
     }
   })
 })
+
+// --- T-009-13: la app es siempre oscura, también por fuera (RF-009-17, RN-009-13) ---
+
+describe('la barra del sistema y el ícono llevan la paleta de David', () => {
+  const ONYX = '#0F0F0F'
+  const SABLE = '#051229'
+  const leer = (ruta) => readFileSync(fileURLToPath(new URL(ruta, import.meta.url)), 'utf8')
+
+  it('index.html: un solo theme-color, Onyx, sin depender del tema del teléfono', () => {
+    const indice = leer('../../index.html')
+    const colores = [...indice.matchAll(/<meta name="theme-color"([^>]*)>/g)].map(([, atributos]) => atributos)
+
+    expect(colores).toHaveLength(1)
+    expect(colores[0]).toContain(`content="${ONYX}"`)
+    expect(colores[0]).not.toContain('media=')
+    expect(indice).toMatch(/<meta name="color-scheme" content="dark" \/>/)
+    expect(indice).toMatch(/apple-mobile-web-app-status-bar-style" content="black"/)
+  })
+
+  it('el manifiesto abre la app instalada sobre Onyx', () => {
+    const config = leer('../../vite.config.js')
+
+    expect(config).toContain(`background_color: '${ONYX}'`)
+    expect(config).toContain(`theme_color: '${ONYX}'`)
+  })
+
+  it('el cuadro del ícono es Sable', () => {
+    expect(readFileSync(PUBLICO + 'favicon.svg', 'utf8')).toMatch(new RegExp(`<rect [^>]*fill="${SABLE}"`))
+  })
+})

@@ -27,9 +27,9 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        // Fondo de la pantalla de carga al abrir la app instalada (fichas.css, tema claro).
-        background_color: '#F4F4F6',
-        theme_color: '#F4F4F6',
+        // Fondo de la pantalla de carga al abrir la app instalada (fichas.css: --fondo, Onyx).
+        background_color: '#0F0F0F',
+        theme_color: '#0F0F0F',
         icons: [
           { src: 'icono-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icono-512.png', sizes: '512x512', type: 'image/png' },
