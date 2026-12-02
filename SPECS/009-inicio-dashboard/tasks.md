@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
 | **Creado** | 2026-12-02 |
-| **Avance** | 2 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 3 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -23,7 +23,7 @@ Todas en `backend/reglas/`, sin importar Django (P5). Pruebas en `backend/tests/
 - [x] **T-009-02** Racha. [P]
   - `reglas/tablero.py`: `racha(sesiones_por_semana, meta, hoy)`.
   - Cumple: RN-009-04, RF-009-03. Hecho cuando: CA-009-03a (con meta 4; la semana en curso suma solo al cumplirse y nunca rompe), 03b (racha en 0: "Empieza tu racha esta semana") y 03c (sin meta: 1 sesión basta) pasan.
-- [ ] **T-009-03** Volumen por semana y comparación "a esta altura".
+- [x] **T-009-03** Volumen por semana y comparación "a esta altura".
   - `volumen_de_semanas(filas, hoy, semanas=8)` y `comparacion_a_esta_altura(filas, hoy)`.
   - Cumple: RN-009-02, RN-009-03, RF-009-04, RF-009-06. Hecho cuando: CA-009-04a (2.580 kg, +20 %), CA-009-04b (semana pasada en 0: sin porcentaje) y CA-009-06a (8 semanas, las vacías en 0) pasan; el peso corporal no suma.
 - [ ] **T-009-04** Días entrenados. [P]
@@ -116,6 +116,7 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-009-03 | **Prueba primero:** CA-009-04a (2.580 kg: 1.080 del press + 1.500 de la sentadilla, las dominadas no suman; +20 % frente a 2.150; 6 series), 04b (sin porcentaje), 06a (8 barras con la vacía en 0), más 187,5 → 188 kg, −5 % con signo y +67,5 → +68 %; rojo con `Hecha` y las funciones sin existir. **Código:** `Hecha` (los mismos campos que `Fila` de Progreso, para que el servicio le pase sus filas tal cual), `volumen_de_semanas`, `comparacion_a_esta_altura` y `series_de_la_semana`. "A esta altura" es de lunes a hoy contra de lunes al mismo día de la semana pasada: la semana pasada completa (4.000) no entra. Las series sí cuentan las de peso corporal: son series, no kilos. Comprobado: 16 pruebas del tablero en verde | IA |
 | 2026-12-02 | T-009-02 | **Prueba primero:** CA-009-03a (con meta 4: 3 semanas; al llegar a 4 esta semana, 4), 03b (0) y 03c (sin meta: 2), más el domingo que sigue siendo de su semana y una racha de 20 semanas; rojo sin el módulo. **Código:** `reglas/tablero.py`, `racha(fechas, meta, hoy)`: cuenta sesiones por lunes, camina hacia atrás desde la semana pasada mientras cumpla y al final suma la actual solo si ya cumple. Sin meta, "cumplir" es 1 sesión. **Decisión:** la racha recorre toda la historia, no las 12 semanas de las gráficas. Comprobado: 9 pruebas nuevas en verde | IA |
 | 2026-12-02 | T-009-01 | **Prueba primero:** la tabla de CA-003-05b se amplió a los 10 bordes de CA-009-11a (estatura 200 cm) y se vio fallar en 5 (de 30 en adelante todo decía "Obesidad"). **Código:** `CATEGORIAS` pasa a 5 límites ordenados de mayor a menor (40, 35, 30, 25, 18,5); la función que recorre la lista no cambió, solo los datos. La categoría se sigue decidiendo con el IMC exacto: 139,9 kg da 34,975, se muestra 35,0 y aún es Obesidad I. **Comprobado:** servidor 728 en verde (3 omitidas, piden PostgreSQL). Ninguna pantalla compara el nombre de la categoría, así que el celular no cambia | IA |
 | | | | |
