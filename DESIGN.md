@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | **Aprobado** con la [spec 007](SPECS/007-rediseno-visual/spec.md) (2026-11-11) |
+| **Estado** | **Aprobado** con la [spec 007](SPECS/007-rediseno-visual/spec.md) (2026-11-11). **Pulido del 2026-12-02** (fase 5, T-007-19 a 24): pendiente de tu visto bueno. Lo nuevo va marcado con *(pulido)* |
 | **Modo** | *Operate*: la persona completa una tarea, con una mano, entre series |
 | **Muestra** | [`docs/diseno/muestra.html`](docs/diseno/muestra.html): la paleta y las piezas clave, en claro y en oscuro |
 
@@ -31,6 +31,7 @@ Referencias: la densidad de **Hevy** y **Strong** (series como filas de una tabl
 | `--fondo` | `#F7F6F2` | `#0A0A0A` | Fondo de la pantalla (en oscuro, casi negro: ahorra batería en OLED) |
 | `--superficie` | `#FFFFFF` | `#161616` | Grupos de filas, barra, menús |
 | `--superficie-2` | `#EFEEE9` | `#222222` | Controles en reposo (+/−, campos), botón secundario |
+| `--elegido` | `#FFFFFF` | `#3A3936` | *(pulido)* La pestaña elegida de un control segmentado, que se levanta sobre `--superficie-2` |
 | `--linea` | `#E4E2DC` | `#2C2C2C` | Separadores de 1 px. Nunca como borde de tarjeta |
 | `--tinta` | `#141414` | `#F2F1ED` | Texto y números |
 | `--tinta-suave` | `#5F5E59` | `#A09E98` | Etiquetas, fechas, unidades |
@@ -53,20 +54,25 @@ La del iPhone: `-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, san
 
 | Rol | Tamaño / alto de línea | Peso | Nota |
 |---|---|---|---|
-| Título grande | 30 / 36 | 700 | Uno por pantalla, arriba a la izquierda, como en iOS |
-| Título de grupo | 20 / 26 | 600 | Nombre del ejercicio, "Esta semana" |
-| Número protagonista | 24 / 28 | 600 | Peso y reps de una serie, "3 de 4" |
+| Título grande | 32 / 38 | 700 | Uno por pantalla, arriba a la izquierda, como en iOS. *(pulido)* Espaciado −0,022 em |
+| Título de grupo | 20 / 25 | 600 | Nombre del ejercicio, "Esta semana". *(pulido)* Espaciado −0,012 em |
+| Número protagonista | 22–28 / 28–32 | 600–700 | Peso y reps de una serie, "3 de 4", la rutina de hoy. *(pulido)* Espaciado −0,02 em |
 | Cuerpo | 17 / 24 | 400 | El tamaño de texto de iOS |
 | Etiqueta | 13 / 18 | 500 | "kg", "reps", fechas, encabezados de columna en mayúsculas pequeñas con 0,04 em de espaciado |
 | Barra | 11 / 13 | 500 | Nombre de cada destino |
 
 Todos los números llevan **`font-variant-numeric: tabular-nums`** (RN-007-03), para que las columnas no "bailen". Los campos nunca bajan de 16 px: con menos, Safari hace zoom.
 
+*(pulido)* **A mayor tamaño, menos espacio entre letras:** así los títulos se ven firmes y no sueltos. Los títulos usan `text-wrap: balance` y los párrafos `pretty`, para que no quede una palabra sola en la última línea.
+
 ## 4. Espacio, forma y profundidad
 
 - **Rejilla de 4 pt:** 4, 8, 12, 16, 20, 24, 32. El margen lateral es de 16 (12 en la sesión en curso, ver Fila de serie); entre grupos van 24.
 - **Radios:** 10 para controles y 14 para grupos. Nada es una píldora, salvo la franja de sesión.
 - **Profundidad sin sombras:** la superficie se separa del fondo solo por el color. La barra y la franja llevan un velo de fondo al 85 % con desenfoque, como en iOS, y una línea de 1 px arriba.
+  - *(pulido)* **Dos excepciones**, ambas con desplazamiento y desenfoque (nunca un halo): `--sombra-elegida` en la pestaña elegida del control segmentado y `--sombra-flotante` en lo que flota sobre la pantalla (el menú de cuenta).
+- *(pulido)* **Líneas finas:** `--grueso-linea` vale 1 px y 0,5 px en pantallas Retina, como los separadores del iPhone.
+- *(pulido)* **Lo que dibuja el navegador también lleva la paleta:** la selección de texto en `--dorado-tinte`, el cursor de los campos en `--dorado` y la barra de desplazamiento fina en `--linea`.
 - **Objetivos táctiles:** mínimo 44 × 44, con 8 de separación (RNF-007-02). Un control unido `− número +` cuenta como uno: sus tres partes miden 44 de alto, se tocan por dentro y llevan 8 de aire hacia afuera.
 
 ## 5. Componentes
@@ -85,6 +91,12 @@ Todos los números llevan **`font-variant-numeric: tabular-nums`** (RN-007-03), 
 ### Encabezado
 - Título grande a la izquierda y, como mucho, una acción a la derecha (cuenta en el Inicio, "Minimizar" en la sesión).
 - Sin línea debajo.
+- *(pulido)* **Barra compacta:** cuando el título grande sale por arriba, aparece una barra de 44 px con el mismo título centrado (17 px, 600), velo de `--fondo` al 82 % con desenfoque y una línea fina debajo. Aparece y se va con un fundido de 160 ms; no sigue al dedo. Tocarla vuelve arriba. Es solo visual (`aria-hidden`): el h1 ya nombra la pantalla. La sesión en curso también usa este encabezado.
+
+### Control segmentado *(pulido)*
+- Fondo `--superficie-2`, 2 px de aire y radio de 10.
+- La pestaña elegida es una marca en `--elegido` con `--sombra-elegida`, que se **desliza** (280 ms, `--curva-deslizar`) en vez de saltar. Texto en tinta y 600; las demás, en tinta suave y 500.
+- Lo usa Progreso (Entrenamiento · Peso).
 
 ### Grupo de filas
 - Superficie con radio de 14 y filas separadas por `--linea`, con 16 de sangría a la izquierda.
@@ -112,12 +124,15 @@ Rejilla de tres columnas: `peso 1,2fr | reps 1fr | ✓ 44 px`, con 8 entre colum
 | Texto | Sin fondo, texto en acento | "Editar", "Cancelar" |
 | Peligro | Texto en `--error`; relleno solo en la confirmación final | "Eliminar" |
 
-Al presionar, el botón se oscurece un 8 % y baja al 98 % de escala en 100 ms. Sin rebotes.
+Al presionar, el botón se oscurece un 8 % y baja al 97 % de escala en 120 ms. Sin rebotes. *(pulido)* Con mouse (y solo con mouse), el paso por encima aclara el botón y subraya los de texto.
+
+*(pulido)* **En la lista de rutinas,** "Empezar" es secundario y va a la derecha del nombre: tres botones principales grandes, uno por rutina, competían entre sí. "Eliminar" va en `--error`, como todo peligro.
 
 ### Campos
 - Fondo `--superficie-2` sin borde, radio de 10 y 44 de alto.
 - Etiqueta encima, en el estilo etiqueta.
 - El error va debajo del campo, en `--error`.
+- *(pulido)* Enfocado: un anillo interior de 1,5 px en acento, también al tocarlo.
 
 ### Mensajes
 - **Sin conexión y pendientes:** una línea con un punto de color `--aviso`, no una caja de color.
@@ -125,7 +140,8 @@ Al presionar, el botón se oscurece un 8 % y baja al 98 % de escala en 100 ms. S
 
 ### Gráficas
 - Línea de 2 px en dorado y puntos de 4 px; el elegido, de 6 px y relleno.
-- Rejilla con 3 líneas de `--linea`, sin ejes dibujados.
+  - *(pulido)* Puntos de 4,5 px y el elegido de 10 px con un aro del color de la superficie, más una guía punteada hasta abajo. Cada punto se toca en un círculo invisible de 18 px.
+- Rejilla con 3 líneas de `--linea`, sin ejes dibujados. *(pulido)* Sin caja de fondo detrás de la gráfica.
 - El objetivo va en línea discontinua en tinta suave.
 - Las barras de semanas: en `--superficie-2` y, si cumplen la meta, en dorado.
 
@@ -138,11 +154,17 @@ Son propios, en SVG dentro de la app (RNF-007-05): trazo de 1,75, extremos redon
 - los cuatro de la barra (casa, lista, gráfica de línea, reloj);
 - más, menos, palomita, chevrón, cuenta y minimizar.
 
+*(pulido)* **Ningún signo de teclado hace de ícono:** los +/− del control unido, la ✕ del historial de peso, la › de los récords, la ✓ de "Hecha hoy" y el ■ de la leyenda pasaron a íconos propios o a formas dibujadas con CSS.
+
 ## 7. Movimiento
 
 - Todo dura entre 150 y 200 ms, con salida suave (`cubic-bezier(.2,.8,.2,1)`).
+  - *(pulido)* La curva pasa a `cubic-bezier(.23, 1, .32, 1)`: arranca más rápido y frena más suave, así la app responde al instante. Los toques duran 120 ms (`--duracion-toque`); lo que se desliza usa `--curva-deslizar` (la del iPhone).
 - Cambiar de pantalla es un fundido de 150 ms. Confirmar una serie llena el ✓ en 150 ms.
-- Nada se anima al hacer desplazamiento, y nada se mueve solo.
+  - *(pulido)* La pantalla entra en 220 ms: aparece y sube 6 px. Al confirmar, el círculo se llena de dorado y la palomita crece y se dibuja de izquierda a derecha en 260 ms. Se anima la palomita, nunca el botón: el círculo mide 44 × 44 todo el tiempo.
+  - *(pulido)* Al presionar, se marca al instante (0 ms) y al soltar se desvanece: lo que se toca decenas de veces por sesión (+/−, filas, pestañas) nunca hace esperar.
+  - *(pulido)* El menú de cuenta nace desde su botón (arriba a la derecha), en 180 ms.
+- Nada se anima al hacer desplazamiento, y nada se mueve solo. *(pulido)* La única excepción es la barra compacta del encabezado, que aparece cuando el título sale; no sigue al dedo.
 - Con "Reducir movimiento", todo es instantáneo (RNF-007-04).
 
 ## 8. Cómo se comprueba

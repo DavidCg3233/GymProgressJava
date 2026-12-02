@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-11-11) |
 | **Creado** | 2026-11-11 |
-| **Avance** | 15 de 18 con código (fases 1, 2 y 3). Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 21 de 24 con código (fases 1, 2, 3 y 5). Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -62,10 +62,28 @@
 - [ ] **T-007-17** `[D]` Probarlo en tu iPhone: los dos temas (cámbialo en Ajustes con la app abierta), la barra de estado, una sesión real con "Minimizar".
 - [ ] **T-007-18** `[D]` Pasar la spec 007 a `Implementada` si todos sus criterios están marcados, y actualizar `SPECS/README.md`.
 
+## Fase 5 — Pulido premium (pedido por David el 2026-12-02)
+
+> Pedido: "que se vea una app limpia y premium", aplicando las skills taste-skill, impeccable, emilkowalski, scroll-craft y Playwright. Es **pulido**: no cambia qué hace la app, ni su copy, ni la paleta. Lo nuevo de `DESIGN.md` va marcado con *(pulido)* y espera tu visto bueno. T-007-16, 17 y 18 se hacen **después** de esta fase, sobre el diseño ya pulido.
+
+- [x] **T-007-19** Fundamentos: curva y duraciones nuevas, ficha `--elegido`, dos sombras, línea de 0,5 px en Retina, títulos más firmes, estados de presión y de mouse en botones y filas, selección y cursor con la paleta; barra inferior y menú de cuenta.
+  - Hecho cuando: la prueba de contraste mide el par tinta/elegido en los dos temas; ninguna pantalla tiene colores escritos a mano.
+- [x] **T-007-20** Encabezado compacto (la barra fina que aparece al desplazar) y la sesión en curso con el mismo encabezado.
+  - Hecho cuando: la barra aparece al salir el título, vuelve arriba al tocarla y no se anima con movimiento reducido.
+- [x] **T-007-21** Sesión: +/− como íconos y confirmar con la palomita que se dibuja.
+  - Hecho cuando: el círculo de confirmar mide 44 × 44 durante toda la animación (RNF-007-02).
+- [x] **T-007-22** Inicio y Rutinas: "Hecha hoy" con ícono; cada rutina con "Empezar" secundario a la derecha y Editar, Duplicar, Eliminar abajo.
+  - Hecho cuando: crear, duplicar y eliminar siguen funcionando (pruebas de Vitest).
+- [x] **T-007-23** Progreso, Peso y gráfica: control segmentado que se desliza, íconos en vez de glifos, gráfica sin caja y con puntos que se tocan en 18 px.
+  - Hecho cuando: a 375 px no hay objetivos de menos de 44 ni desplazamiento horizontal.
+- [x] **T-007-24** Acceso: la marca arriba y el formulario abajo, al alcance del pulgar.
+  - Hecho cuando: entrar sigue funcionando (prueba de Playwright).
+
 ## Bitácora
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-007-19 a 24 | Pulido con 5 skills. **taste-skill:** botones que responden al pasar y al presionar, ningún signo de teclado como ícono, selección y cursor con la paleta. **impeccable** (modo Operate, pulido): títulos más firmes, números tabulares, líneas de 0,5 px, Rutinas con un solo botón fuerte por pantalla, Acceso al alcance del pulgar. **emil:** curva de salida fuerte, presión a 0,97 en 120 ms, mouse solo con puntero fino, el menú nace desde su botón, solo se anima `transform` y `opacity`. **scroll-craft** (lo que aplica a una app): barra compacta al desplazar. **Playwright:** capturas a 375 px y en escritorio, claro y oscuro. Dos tropiezos: (1) la animación de entrada con `both` dejaba un `transform` puesto y la barra compacta (fija) se iba con el scroll: pasó a `backwards`; (2) el "pop" de confirmar escalaba el botón y medía 40 × 40 a mitad de la animación: ahora se anima solo la palomita. Comprobado: Vitest 439, compilación, `impeccable detect` sin hallazgos, 0 errores en consola, a 375 px sin objetivos de menos de 44 ni desplazamiento horizontal, movimiento reducido sin animaciones. **No** comprobado: la e2e de WebKit con el build (la corre CI) ni tu iPhone. Sin tocar (ya estaba así): los +/− siguen visibles en series confirmadas y el "↑" del cambio de peso sale de la lógica | IA |
 | 2026-11-17 | Dependencias | `npm audit`: 9 avisos, todos en herramientas de desarrollo. Las 2 críticas (tinypool, que llega con Vitest 3) se corrigen subiendo a Vitest 4.1.12, sin tocar ninguna prueba. Quedan 6 (2 bajas, 4 moderadas) en `workbox-build`, que solo corre al compilar: npm propone *bajar* vite-plugin-pwa a 1.1.0, un cambio mayor; se dejan anotadas. `npm audit --omit=dev` (lo que llega al usuario) sigue en 0 | IA |
 | 2026-11-17 | T-007-11 a 15 | Todas las pantallas usan `Encabezado`. Se quita el botón "Inicio" de Progreso, Rutinas e Historial: la barra inferior ya lleva a todas partes. Lo que está dentro de una sección vuelve con "atrás" (Evolución → Progreso; editor y catálogo → Rutinas; detalle → Historial; cambiar contraseña → Inicio). Inicio e Historial usan grupos de filas (`.grupo`, como Ajustes del iPhone). Al medir a 375 px aparecieron dos objetivos pequeños que ya existían: el "?" de las explicaciones (30 × 30: ahora se ve de 28 pero se toca en 44 × 44) y los días del editor (40 × 44: ahora van 4 + 3 con 8 px de aire). Las sesiones libres sin nombre salían en blanco en el Historial: ahora dicen "Sesión libre". Comprobado: Vitest 437, servidor 724, compilación, Playwright WebKit (entrar, cambio obligatorio de contraseña, sesión sin conexión) y cada pantalla a 375 px sin objetivos de menos de 44 ni desplazamiento horizontal; Historial, Rutinas y Progreso vistos también en oscuro. **No** recorrí a mano crear, duplicar y eliminar rutinas en los dos temas: eso queda para T-007-16 | IA |
 | 2026-11-16 | T-007-10 | Prueba primero (Playwright, rojo): campos de 25 × 24 y pegados a sus botones. Cuenta a 375 px: dos controles de 44 + 8 + 44 + 8 + 44 más el círculo suman 356 px y solo hay 335. **David eligió el control unido** (como el de +/− del iPhone): sus partes se tocan por dentro y los 8 px van entre controles (RNF-007-02 actualizado). Resultado a 375 px: número de 48 × 44, "472,5" sin recorte (baja a 16 px), sin desplazamiento horizontal; número de serie dentro del círculo. Al medir apareció una regresión en el editor de rutina (el "+" quedaba en 9 px): sus tres controles pasan a dos renglones. El peso se muestra con coma ("38,5") | IA |
