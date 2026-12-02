@@ -3,6 +3,7 @@
 import { computed, ref, watch } from 'vue'
 
 import BuscadorDeEjercicio from '../componentes/BuscadorDeEjercicio.vue'
+import Encabezado from '../componentes/Encabezado.vue'
 import EstadoDeSincronizacion from '../componentes/EstadoDeSincronizacion.vue'
 import TarjetaDeEjercicio from '../componentes/TarjetaDeEjercicio.vue'
 import { agregarEjercicio, estado, terminarSesion } from '../estado/sesion.js'
@@ -79,14 +80,16 @@ async function terminar() {
 
 <template>
   <main v-if="sesion" class="pantalla pantalla--densa">
-    <header class="fila fila--separada">
-      <div>
-        <h1>Sesión en curso</h1>
-        <p class="suave">{{ confirmadas }} {{ confirmadas === 1 ? 'serie confirmada' : 'series confirmadas' }}</p>
-      </div>
-      <!-- RF-007-02: la sesión sigue; se ve en la franja sobre la barra. -->
-      <button class="boton boton--texto" type="button" @click="emit('volver')">Minimizar</button>
-    </header>
+    <!-- T-007-20: el encabezado común, con su barra compacta al bajar entre ejercicios. -->
+    <Encabezado
+      titulo="Sesión en curso"
+      :subtitulo="`${confirmadas} ${confirmadas === 1 ? 'serie confirmada' : 'series confirmadas'}`"
+    >
+      <template #accion>
+        <!-- RF-007-02: la sesión sigue; se ve en la franja sobre la barra. -->
+        <button class="boton boton--texto" type="button" @click="emit('volver')">Minimizar</button>
+      </template>
+    </Encabezado>
 
     <EstadoDeSincronizacion />
 
