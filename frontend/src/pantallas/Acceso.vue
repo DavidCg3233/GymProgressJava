@@ -2,6 +2,7 @@
 // Pantalla de acceso (T-006-14 · RNF-ACC-01).
 import { ref } from 'vue'
 
+import Logo from '../componentes/Logo.vue'
 import { entrar } from '../estado/acceso.js'
 
 const identificador = ref('')
@@ -28,8 +29,9 @@ async function enviar() {
   <main class="pantalla acceso">
     <!-- T-007-15: la marca arriba, el formulario como un grupo. -->
     <!-- T-007-24: la marca grande arriba y el formulario abajo, donde llega el pulgar. -->
+    <!-- T-007-31: el ícono de la app y el nombre, como en el logo de David. -->
     <header class="acceso__marca">
-      <span class="acceso__raya" aria-hidden="true"></span>
+      <Logo class="acceso__logo" :tamano="76" />
       <h1>GymProgress</h1>
       <p class="suave acceso__lema">Tus series, con o sin señal.</p>
     </header>
@@ -78,18 +80,48 @@ async function enviar() {
   gap: var(--espacio-2);
 }
 
-.acceso__raya {
-  width: 28px;
-  height: 3px;
-  margin-bottom: var(--espacio-2);
-  border-radius: 2px;
-  background: var(--plata);
+.acceso__logo {
+  margin-bottom: var(--espacio-3);
+}
+
+/* El nombre en la letra de la marca, con el peso del logo de David: es el logotipo. */
+.acceso__marca h1 {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 700;
+  letter-spacing: -0.008em;
+}
+
+/* T-007-31 · La primera vez que se abre la app: el logo aparece y después el nombre.
+ * Se ve una vez por sesión, así que puede durar un poco más que un toque. */
+.acceso__marca > * {
+  animation: presentar 520ms var(--curva) backwards;
 }
 
 .acceso__marca h1 {
-  font-size: 44px;
-  line-height: 48px;
-  letter-spacing: -0.035em;
+  animation-delay: 70ms;
+}
+
+.acceso__lema {
+  animation-delay: 140ms;
+}
+
+@keyframes presentar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.acceso__logo {
+  animation-name: presentar-logo;
+}
+
+@keyframes presentar-logo {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
 }
 
 .acceso__lema {
