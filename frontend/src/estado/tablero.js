@@ -24,6 +24,7 @@ const almacen = crearAlmacen()
 
 /** Primero lo guardado; después el servidor, con el ejercicio que eligió el usuario (CA-009-09c). */
 export async function cargarTablero() {
+  tablero.cargando = true
   try {
     const guardado = await almacen.leer(CLAVE_DEL_TABLERO)
     if (guardado) {

@@ -3,12 +3,14 @@
 // Tiene la silueta de lo que viene, para que nada salte cuando llega.
 // Aparece solo si la espera pasa de 200 ms: lo que carga rápido no parpadea.
 defineProps({
-  // inicio · progreso · peso · grafica · lista
+  // inicio · tablero · progreso · peso · grafica · lista
   forma: { type: String, default: 'lista' },
 })
 
 // Alturas de las 12 barras de la semana: no son datos, solo la silueta.
 const BARRAS = [30, 55, 40, 70, 45, 80, 60, 35, 75, 50, 65, 90]
+// T-009-15: las 8 semanas de volumen del tablero.
+const BARRAS_DEL_TABLERO = [50, 0, 70, 65, 75, 35, 85, 45]
 </script>
 
 <template>
@@ -38,6 +40,35 @@ const BARRAS = [30, 55, 40, 70, 45, 80, 60, 35, 75, 50, 65, 90]
               <span class="esqueleto__bloque" :style="{ width: `${48 - n * 6}%` }" />
               <span class="esqueleto__bloque ancho-22 alto-15" />
             </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- Tablero del Inicio (T-009-15): las cifras de la semana, el mapa de constancia y el volumen. -->
+      <template v-else-if="forma === 'tablero'">
+        <div class="tarjeta">
+          <div class="esqueleto__dos">
+            <div v-for="n in 4" :key="n" class="esqueleto__pila">
+              <span class="esqueleto__bloque ancho-45 alto-13" />
+              <span class="esqueleto__bloque ancho-55 alto-28" />
+            </div>
+          </div>
+        </div>
+        <div class="tarjeta">
+          <span class="esqueleto__bloque ancho-38 alto-15" />
+          <div class="esqueleto__mapa">
+            <span v-for="n in 84" :key="n" class="esqueleto__cuadro" />
+          </div>
+        </div>
+        <div class="tarjeta">
+          <span class="esqueleto__bloque ancho-42 alto-15" />
+          <div class="esqueleto__barras esqueleto__barras--ocho">
+            <span
+              v-for="(alto, indice) in BARRAS_DEL_TABLERO"
+              :key="indice"
+              class="esqueleto__bloque"
+              :style="{ height: `${Math.max(alto, 4)}%` }"
+            />
           </div>
         </div>
       </template>
@@ -246,6 +277,26 @@ const BARRAS = [30, 55, 40, 70, 45, 80, 60, 35, 75, 50, 65, 90]
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: var(--espacio-1);
   align-items: end;
+}
+
+.esqueleto__barras--ocho {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--espacio-2);
+}
+
+/* El mapa de constancia: 12 semanas por 7 días, un cuadrito quieto por día (sin brillo: son 84). */
+.esqueleto__mapa {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: repeat(7, auto);
+  grid-auto-flow: column;
+  gap: 3px;
+}
+
+.esqueleto__cuadro {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--superficie-2);
 }
 
 .esqueleto__barras .esqueleto__bloque {

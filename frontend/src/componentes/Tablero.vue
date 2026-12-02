@@ -1,0 +1,53 @@
+<script setup>
+// El tablero del Inicio (T-009-15 · spec 009 · plan 009, sección 4.1).
+//
+// Va debajo de las opciones de entrenar y nunca las hace esperar (RNF-009-01):
+// se pide al montarse, aparte del arranque, y mientras llega se ve su silueta.
+// Sin señal muestra lo último guardado con su hora y nunca un error (RNF-009-02).
+import { onMounted } from 'vue'
+
+import { cargarTablero, tablero } from '../estado/tablero.js'
+import { textoDeActualizado } from '../reglas/tablero.js'
+import Esqueleto from './Esqueleto.vue'
+
+onMounted(cargarTablero)
+</script>
+
+<template>
+  <section class="seccion tablero" aria-labelledby="titulo-del-tablero">
+    <h2 id="titulo-del-tablero" class="etiqueta">Tu progreso</h2>
+
+    <Esqueleto v-if="!tablero.datos && tablero.cargando" forma="tablero" />
+
+    <!-- RF-009-13: sin sesiones terminadas, una invitación y nada más: sin gráficas, ceros ni racha. -->
+    <p v-else-if="tablero.datos?.vacio" class="grupo tablero__aviso">
+      Termina tu primera sesión y aquí verás tu racha, tu constancia y tus récords.
+    </p>
+
+    <template v-else-if="tablero.datos">
+      <p v-if="tablero.sinConexion" class="tablero__actualizado suave">
+        {{ textoDeActualizado(tablero.actualizado, new Date()) }}
+      </p>
+      <!-- T-009-16 a 22: las tarjetas, en el orden de RF-009-02. -->
+    </template>
+
+    <!-- Sin señal y sin nada guardado: un aviso tranquilo, nunca una pantalla de error. -->
+    <p v-else-if="tablero.sinConexion" class="grupo tablero__aviso suave">
+      Sin conexión. Tu progreso aparecerá cuando vuelva la señal.
+    </p>
+
+    <p v-else-if="tablero.error" class="mensaje mensaje--error" role="alert">{{ tablero.error }}</p>
+  </section>
+</template>
+
+<style scoped>
+.tablero__aviso {
+  padding: var(--espacio-4);
+}
+
+.tablero__actualizado {
+  margin: 0 var(--espacio-1);
+  font-size: 13px;
+  line-height: 18px;
+}
+</style>

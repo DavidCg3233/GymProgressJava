@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
 | **Creado** | 2026-12-02 |
-| **Avance** | 14 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 15 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -72,7 +72,7 @@ Todas en `backend/reglas/`, sin importar Django (P5). Pruebas en `backend/tests/
 
 Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Los tamaños que salen de un dato van con `:style`; ningún `style` fijo (la prueba de T-007-32 lo vigila).
 
-- [ ] **T-009-15** Inicio reordenado y el armazón del tablero.
+- [x] **T-009-15** Inicio reordenado y el armazón del tablero.
   - `Inicio.vue` (sesión libre siempre visible), `Tablero.vue`, la forma `tablero` de `Esqueleto` y los estados: cargando, sin señal con su hora y sin sesiones.
   - Cumple: RF-009-01, 02, 13, 14, RNF-009-01, 02. Hecho cuando: CA-009-01a y 01b (orden, con y sin sesión abierta) y 13a (cuenta nueva) pasan en el navegador, y "Hoy toca" no espera al tablero.
 - [ ] **T-009-16** Racha y cifras de la semana.
@@ -116,6 +116,7 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-009-15 | Armazón del tablero y sus estados. Decisiones: la sección se titula "Tu progreso"; las e2e del tablero simulan su respuesta con route y el service worker bloqueado; 01b descarta la sesión que abre y espera a que el servidor la cierre. | IA |
 | 2026-12-02 | T-009-14 | Halo y escala de la pestaña elegida. Decisión: e2e/ayudas.js con `entrar` compartido y workers: 1 para que las e2e no dependan del orden; la elegida no cede al tocarla. DESIGN.md anota el halo como la única excepción a "nunca un halo". | IA |
 | 2026-12-02 | T-009-13 | **Prueba primero:** 3 en rojo en `logo.test.js`: index.html con un solo `theme-color` Onyx sin `media`, `color-scheme: dark` y la barra de estado del iPhone en negro; el manifiesto sobre Onyx; y el cuadro del favicon en Sable. **Código:** index.html, `vite.config.js` y `scripts/iconos.mjs` (el cuadro pasa de negro a Sable); los 5 íconos regenerados y revisados a ojo (el monograma metálico se lee bien sobre el azul noche). `DESIGN.md`: la sección 2 se reescribe con la paleta, el verde y el rojo; las piezas que eran de plata (fila de serie, franja, gráficas) quedan descritas con sus colores nuevos. **Comprobado:** Vitest 474 y la compilación: `dist/` trae el favicon y el manifiesto con `theme_color` #0F0F0F. **No** comprobado: el ícono en la pantalla de inicio de tu iPhone (T-009-26) | IA |
 | 2026-12-02 | T-009-12 | **Prueba primero:** 13 en rojo: sin tema claro y con `color-scheme: dark`, CA-009-17a (Onyx, Obsidian, blanco), CA-009-17b (solo la paleta, blanco y grises, el verde y el rojo; también los `rgba`), sin fichas de plata ni de aviso, toda ficha que se usa existe, y 24 pares de contraste en un solo tema (el gris nunca sobre Charcoal; el texto sobre el velo verde de la serie se mide pintado sobre la tarjeta). **Tropiezo:** al escribir la prueba se coló un carácter invisible (un retroceso) dentro de la expresión de colores y la prueba de CA-009-17b pasaba sin mirar nada; la encontré porque pasaba con el ámbar todavía en el archivo. Una prueba que pasa cuando no debe es peor que una que falla. **Código:** `fichas.css` en un bloque; `--logro`, `--sobre-logro`, `--logro-tinte` y `--tinte` nuevas; `--plata*` y `--aviso` fuera. **Decisión que cambia el plan:** el plan decía que el punto de la franja de sesión pasaba a verde, pero RN-009-14 dice que el verde es solo lo logrado; una sesión abierta no es un logro, así que va en blanco. La referencia de récord del editor de rutinas tampoco es un récord nuevo: va en blanco. **Comprobado en el navegador** (demo, 375 px, teléfono en tema claro): fondo rgb(15,15,15) y texto blanco; al confirmar una serie, el círculo es verde #22C55E, la palomita Onyx y la fila con el velo verde; 0 errores en consola. Vitest 471 | IA |
