@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
 | **Creado** | 2026-12-02 |
-| **Avance** | 5 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 6 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -32,7 +32,7 @@ Todas en `backend/reglas/`, sin importar Django (P5). Pruebas en `backend/tests/
 - [x] **T-009-05** Récords superados.
   - `records_superados(filas, hoy)`: en orden de RN-008 (peso primero), la primera serie de un ejercicio no cuenta, el empate tampoco, y **uno por ejercicio y por sesión** (regla nueva 1 del plan).
   - Cumple: RN-009-06, RF-009-08. Hecho cuando: CA-009-08a, b y c pasan, más una prueba de 35 → 37,5 → 40 en una sesión que da un solo "+5 kg".
-- [ ] **T-009-06** Fuerza estimada y ejercicio por defecto.
+- [x] **T-009-06** Fuerza estimada y ejercicio por defecto.
   - `fuerza_estimada(filas, clave, hoy)` y `ejercicio_por_defecto(filas, hoy)`; las opciones del selector.
   - Cumple: RN-009-07, RF-009-09. Hecho cuando: CA-009-09a (121,0), 09b (1 rep: 125,0), la primera parte de 09c (por defecto: más sesiones en 12 semanas; empate, la más reciente) y 09d (sin series de 1 a 12 reps: nada) pasan, más las reglas nuevas 2 (elegido sin puntos → por defecto) y 3 (opciones con puntos, por nombre).
 
@@ -116,6 +116,7 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-009-06 | **Prueba primero:** CA-009-09a (100 × 5 → 116,7; 110 × 3 → 121,0; la de 15 reps no cuenta), 09b (125 × 1 → 125,0), 09c en el servidor (6 y 6 sesiones: gana el press, el más reciente), 09d (solo peso corporal: sin opciones ni ejercicio), la regla nueva 3 (opciones con puntos, por nombre sin importar tildes) y la 2 (elegido sin puntos, de otra cuenta, vacío o ninguno → el de por defecto); rojo sin las funciones. **Código:** `fuerza_de_serie` es Epley con `Decimal` (así 116,666… redondea bien a 116,7); `_puntos` arma, por ejercicio, la mayor fuerza de cada sesión en las 12 semanas, y de ahí salen la gráfica, las opciones y el de por defecto, para que las tres usen el mismo criterio de "se puede graficar". El de por defecto solo elige entre ejercicios con puntos: si no, unas dominadas frecuentes darían una tarjeta vacía. Comprobado: 45 pruebas del tablero y 293 de reglas en verde | IA |
 | 2026-12-02 | T-009-05 | **Prueba primero:** CA-009-08a (curl "+2 reps" y press inclinado "+2,5 kg", del más nuevo al más viejo; sin el remo, que es la primera vez, ni la sentadilla, de hace 43 días), 08b (empate), 08c (sin recientes: el último, la sentadilla del 20 oct), la regla nueva 1 y bordes: menos peso con más reps no supera (manda el peso), en peso corporal la mejora son reps, una sesión floja no baja el récord, máximo 3 y 30 días justos cuentan. **Código:** `records_superados` agrupa por ejercicio y por sesión en orden de tiempo; en cada sesión toma la mejor serie (`mejor_serie` de la 004) y la compara con `supera` de la 008 contra el récord con el que llegaste. Reutiliza las dos reglas: si un día cambia qué es "superar", cambia en un solo lugar. `records_del_inicio` corta en 3 y en 30 días. Comprobado: 30 pruebas del tablero en verde | IA |
 | 2026-12-02 | T-009-04 | **Prueba primero:** CA-009-05a (el 25 nov con dos sesiones sale una vez; el 30 sí, el 1 dic no) y los bordes: el mapa empieza el lunes 14 sep (12 semanas exactas), el domingo 13 sep y el jueves 3 dic (futuro) quedan fuera; rojo sin las funciones. **Código:** `inicio_del_mapa(hoy)` y `dias_entrenados(fechas, hoy)`: un conjunto de fechas (así un día no se repite) filtrado entre el inicio del mapa y hoy, en orden. Que los cuadritos del jueves al domingo no se pinten lo hace la pantalla: el servidor solo manda días entrenados. Comprobado: 19 pruebas del tablero en verde | IA |
 | 2026-12-02 | T-009-03 | **Prueba primero:** CA-009-04a (2.580 kg: 1.080 del press + 1.500 de la sentadilla, las dominadas no suman; +20 % frente a 2.150; 6 series), 04b (sin porcentaje), 06a (8 barras con la vacía en 0), más 187,5 → 188 kg, −5 % con signo y +67,5 → +68 %; rojo con `Hecha` y las funciones sin existir. **Código:** `Hecha` (los mismos campos que `Fila` de Progreso, para que el servicio le pase sus filas tal cual), `volumen_de_semanas`, `comparacion_a_esta_altura` y `series_de_la_semana`. "A esta altura" es de lunes a hoy contra de lunes al mismo día de la semana pasada: la semana pasada completa (4.000) no entra. Las series sí cuentan las de peso corporal: son series, no kilos. Comprobado: 16 pruebas del tablero en verde | IA |

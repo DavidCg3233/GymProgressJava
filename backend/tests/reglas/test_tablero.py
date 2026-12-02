@@ -14,7 +14,11 @@ from reglas.tablero import (
     Hecha,
     comparacion_a_esta_altura,
     dias_entrenados,
+    ejercicio_de_fuerza,
+    ejercicio_por_defecto,
+    fuerza_estimada,
     inicio_del_mapa,
+    opciones_de_fuerza,
     racha,
     records_del_inicio,
     records_superados,
@@ -290,3 +294,104 @@ def test_hace_30_dias_justos_todavia_cuenta():
     recientes, _ = records_del_inicio(records_superados(filas), HOY)
 
     assert len(recientes) == 1
+
+
+# --- Fuerza estimada (RN-009-07 y reglas nuevas 2 y 3 del plan) ---------------
+
+
+def test_ca_009_09a_el_punto_es_la_mayor_fuerza_de_la_sesion():
+    filas = [hecha(HOY, 100, 5, "Sentadilla"), hecha(HOY, 110, 3, "Sentadilla"), hecha(HOY, 90, 15, "Sentadilla")]
+
+    assert fuerza_estimada(filas, "sentadilla", HOY) == [(HOY, Decimal("121.0"))]
+
+
+def test_ca_009_09a_100_por_5_es_116_7():
+    assert fuerza_estimada([hecha(HOY, 100, 5)], "press de banca", HOY) == [(HOY, Decimal("116.7"))]
+
+
+def test_ca_009_09b_con_una_repeticion_es_el_peso():
+    assert fuerza_estimada([hecha(HOY, 125, 1)], "press de banca", HOY) == [(HOY, Decimal("125.0"))]
+
+
+def test_un_punto_por_sesion_en_orden_y_solo_12_semanas():
+    filas = [
+        hecha(date(2026, 9, 13), 80, 5),  # un día antes del mapa
+        hecha(date(2026, 9, 14), 80, 5),
+        hecha(date(2026, 10, 5), 90, 3),
+        hecha(date(2026, 10, 5), 85, 5, sesion="otra sesión del mismo día"),
+    ]
+
+    assert fuerza_estimada(filas, "press de banca", HOY) == [
+        (date(2026, 9, 14), Decimal("93.3")),
+        (date(2026, 10, 5), Decimal("99.0")),
+        (date(2026, 10, 5), Decimal("99.2")),
+    ]
+
+
+def test_sesion_con_solo_series_que_no_cuentan_no_da_punto():
+    filas = [hecha(HOY, 60, 13), hecha(HOY, 0, 8)]
+
+    assert fuerza_estimada(filas, "press de banca", HOY) == []
+
+
+def seis_y_seis() -> list[Hecha]:
+    filas = []
+    for numero in range(6):
+        dia = date(2026, 10, 5) + timedelta(weeks=numero)
+        filas += [hecha(dia, 100, 5, "Sentadilla"), hecha(dia + timedelta(days=1), 80, 5, "Press de banca")]
+    return filas
+
+
+def test_ca_009_09c_por_defecto_mas_sesiones_y_si_empatan_el_mas_reciente():
+    assert ejercicio_por_defecto(seis_y_seis(), HOY) == "press de banca"
+
+
+def test_por_defecto_gana_el_de_mas_sesiones():
+    filas = seis_y_seis() + [hecha(HOY, 100, 5, "Sentadilla")]
+
+    assert ejercicio_por_defecto(filas, HOY) == "sentadilla"
+
+
+def test_por_defecto_solo_cuentan_ejercicios_que_se_pueden_graficar():
+    filas = [hecha(semana(atras), 0, 10, "Dominadas") for atras in range(5)] + [hecha(semana(0), 20, 10, "Curl")]
+
+    assert ejercicio_por_defecto(filas, HOY) == "curl"
+
+
+def test_ca_009_09d_solo_peso_corporal_no_hay_fuerza():
+    filas = [hecha(HOY, 0, 10, "Dominadas")]
+
+    assert opciones_de_fuerza(filas, HOY) == []
+    assert ejercicio_por_defecto(filas, HOY) is None
+    assert ejercicio_de_fuerza(filas, HOY, None) is None
+
+
+def test_regla_nueva_3_opciones_con_puntos_ordenadas_por_nombre():
+    filas = [
+        hecha(HOY, 100, 5, "Sentadilla"),
+        hecha(HOY, 20, 10, "Elevación lateral"),
+        hecha(HOY, 0, 10, "Dominadas"),
+        hecha(date(2026, 8, 3), 60, 5, "Remo"),  # fuera de las 12 semanas
+        hecha(HOY, 30, 15, "Curl"),  # más de 12 reps
+    ]
+
+    assert opciones_de_fuerza(filas, HOY) == [("elevación lateral", "Elevación lateral"), ("sentadilla", "Sentadilla")]
+
+
+def test_el_ejercicio_elegido_se_respeta():
+    assert ejercicio_de_fuerza(seis_y_seis(), HOY, "sentadilla") == "sentadilla"
+
+
+@pytest.mark.parametrize(
+    "pedido",
+    [
+        pytest.param("remo", id="regla nueva 2: sin puntos en 12 semanas"),
+        pytest.param("de otra cuenta", id="no está entre tus ejercicios"),
+        pytest.param(None, id="no eligió ninguno"),
+        pytest.param("", id="vacío"),
+    ],
+)
+def test_si_el_elegido_no_se_puede_graficar_va_el_de_por_defecto(pedido):
+    filas = seis_y_seis() + [hecha(date(2026, 8, 3), 60, 5, "Remo")]
+
+    assert ejercicio_de_fuerza(filas, HOY, pedido) == "press de banca"

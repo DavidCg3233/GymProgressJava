@@ -11,6 +11,7 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from .ejercicios import clave_de_ejercicio
 from .progreso import SerieHecha, inicio_de_semana, mejor_serie, supera
 
 # RF-009-06: la semana actual y las 7 anteriores.
@@ -18,6 +19,10 @@ SEMANAS_DE_VOLUMEN = 8
 
 # RF-009-05 y RN-009-07: la semana actual y las 11 anteriores.
 SEMANAS_DEL_MAPA = 12
+
+# RN-009-07: Epley pierde exactitud con más de 12 repeticiones.
+REPS_MAXIMAS_DE_FUERZA = 12
+UN_DECIMAL = Decimal("0.1")
 
 # RF-009-08: los 3 más recientes de los últimos 30 días.
 RECORDS_RECIENTES = 3
@@ -168,3 +173,82 @@ def records_del_inicio(eventos: list[RecordSuperado], hoy: date) -> tuple[list[R
     recientes = [evento for evento in eventos if evento.fecha >= desde][:RECORDS_RECIENTES]
     ultimo = eventos[0] if eventos and not recientes else None
     return recientes, ultimo
+
+
+# --- Fuerza estimada (RN-009-07) ----------------------------------------------
+
+
+def fuerza_de_serie(serie: SerieHecha) -> Decimal | None:
+    """RN-009-07: Epley, peso × (1 + reps ÷ 30); con 1 repetición, el peso tal cual.
+
+    Solo series con peso y de 1 a 12 repeticiones; las demás no estiman nada.
+    """
+    if serie.peso <= 0 or not 1 <= serie.reps <= REPS_MAXIMAS_DE_FUERZA:
+        return None
+    if serie.reps == 1:
+        return Decimal(serie.peso)
+    return serie.peso * (1 + Decimal(serie.reps) / 30)
+
+
+def _puntos(filas: Iterable[Hecha], hoy: date) -> dict[str, list[tuple[date, Decimal]]]:
+    """Por ejercicio, un punto por sesión de las 12 semanas, en orden: (fecha, fuerza sin redondear).
+
+    Las filas se recorren en orden de tiempo, así que las sesiones quedan en
+    el orden en que se hicieron (un dict conserva el orden de inserción).
+    """
+    desde = inicio_del_mapa(hoy)
+    por_sesion: dict[tuple[str, Any], tuple[date, Decimal]] = {}
+    for fila in sorted(filas, key=lambda fila: fila.serie.cuando):
+        fuerza = fuerza_de_serie(fila.serie)
+        if fuerza is None or not desde <= fila.fecha <= hoy:
+            continue
+        clave = (fila.clave, fila.sesion)
+        if clave not in por_sesion or fuerza > por_sesion[clave][1]:
+            por_sesion[clave] = (fila.fecha, fuerza)
+    puntos: dict[str, list[tuple[date, Decimal]]] = {}
+    for (clave, _), punto in por_sesion.items():
+        puntos.setdefault(clave, []).append(punto)
+    return puntos
+
+
+def fuerza_estimada(filas: Iterable[Hecha], clave: str, hoy: date) -> list[tuple[date, Decimal]]:
+    """RF-009-09: la mayor fuerza estimada de cada sesión, con 1 decimal, en orden."""
+    return [
+        (fecha, fuerza.quantize(UN_DECIMAL, rounding=ROUND_HALF_UP))
+        for fecha, fuerza in _puntos(filas, hoy).get(clave, [])
+    ]
+
+
+def opciones_de_fuerza(filas: Iterable[Hecha], hoy: date) -> list[tuple[str, str]]:
+    """Regla nueva 3 del plan: (clave, nombre) de los ejercicios con puntos, por nombre."""
+    filas = list(filas)
+    nombres = {fila.clave: fila.nombre for fila in filas}
+    claves = _puntos(filas, hoy)
+    return sorted(((clave, nombres[clave]) for clave in claves), key=lambda opcion: clave_de_ejercicio(opcion[1]))
+
+
+def ejercicio_por_defecto(filas: Iterable[Hecha], hoy: date) -> str | None:
+    """RN-009-07: entre los que se pueden graficar, el de más sesiones en 12 semanas.
+
+    Si empatan, el hecho más recientemente.
+    """
+    filas = list(filas)
+    candidatos = _puntos(filas, hoy)
+    desde = inicio_del_mapa(hoy)
+    sesiones: dict[str, set] = {}
+    ultima: dict[str, Any] = {}
+    for fila in filas:
+        if fila.clave in candidatos and desde <= fila.fecha <= hoy:
+            sesiones.setdefault(fila.clave, set()).add(fila.sesion)
+            ultima[fila.clave] = max(ultima.get(fila.clave, fila.serie.cuando), fila.serie.cuando)
+    if not sesiones:
+        return None
+    return max(sesiones, key=lambda clave: (len(sesiones[clave]), ultima[clave]))
+
+
+def ejercicio_de_fuerza(filas: Iterable[Hecha], hoy: date, pedido: str | None) -> str | None:
+    """CA-009-09c y regla nueva 2 del plan: el elegido si se puede graficar; si no, el de por defecto."""
+    filas = list(filas)
+    if pedido and pedido in _puntos(filas, hoy):
+        return pedido
+    return ejercicio_por_defecto(filas, hoy)
