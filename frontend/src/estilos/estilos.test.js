@@ -78,13 +78,15 @@ const PARES_DE_TEXTO = [
   ['error', 'superficie'],
   ['aviso', 'fondo'],
   ['aviso', 'superficie'],
-  // Toques dorados (paleta del 2026-11-11): lo que celebra o marca estado.
-  ['dorado', 'fondo'],
-  ['dorado', 'superficie'],
-  ['dorado', 'dorado-tinte'],
-  ['sobre-dorado', 'dorado'],
-  ['tinta', 'dorado-tinte'],
-  ['tinta-suave', 'dorado-tinte'],
+  // T-007-28: la plata reemplaza al dorado en lo que celebra o marca estado.
+  ['plata', 'fondo'],
+  ['plata', 'superficie'],
+  ['plata', 'plata-tinte'],
+  ['sobre-plata', 'plata'],
+  ['tinta', 'plata-tinte'],
+  ['tinta-suave', 'plata-tinte'],
+  // Lo plateado lleva un degradado metálico: su texto debe leerse también en la parte más clara.
+  ['sobre-plata', 'plata-alto'],
   // T-007-23: la pestaña elegida del control segmentado.
   ['tinta', 'elegido'],
   // T-007-26: el botón principal se ilumina desde arriba; su texto debe leerse en toda la altura.

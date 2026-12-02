@@ -110,7 +110,7 @@ function confirmar() {
 }
 
 .serie--hecha {
-  background: var(--dorado-tinte);
+  background: var(--plata-tinte);
 }
 
 .serie__fila {
@@ -146,14 +146,14 @@ function confirmar() {
   transform: scale(0.92);
 }
 
-/* T-007-21 · DESIGN.md, sección 7: confirmar llena el círculo de dorado y la palomita
+/* T-007-21 · DESIGN.md, sección 7: confirmar llena el círculo de plata (T-007-28: con su degradado metálico) y la palomita
  * crece y se dibuja de izquierda a derecha. Es el momento que más se repite y el que
  * más se celebra: corto (menos de 300 ms) y sin rebote. Lo que se anima es la palomita,
  * no el botón: el círculo mide siempre 44 × 44 (RNF-007-02, lo mide la prueba e2e). */
 .serie--hecha .serie__confirmar {
-  border-color: var(--dorado);
-  background: var(--dorado);
-  color: var(--sobre-dorado);
+  border-color: var(--plata);
+  background: linear-gradient(180deg, var(--plata-alto), var(--plata));
+  color: var(--sobre-plata);
 }
 
 .serie--hecha .serie__confirmar :deep(.icono) {

@@ -13,13 +13,13 @@
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   /* Lo que el navegador dibuja solo también lleva la paleta (T-007-19). */
-  accent-color: var(--dorado);
+  accent-color: var(--plata);
   scrollbar-width: thin;
   scrollbar-color: var(--linea) transparent;
 }
 
 ::selection {
-  background: var(--dorado-tinte);
+  background: var(--plata-tinte);
   color: var(--tinta);
 }
 
@@ -89,7 +89,7 @@ textarea {
 
 input,
 textarea {
-  caret-color: var(--dorado);
+  caret-color: var(--plata);
 }
 
 /* Cada pantalla entra con un fundido corto (DESIGN.md, sección 7): sube 6 px y aparece.
@@ -262,11 +262,11 @@ button.grupo__fila:active {
   text-align: right;
 }
 
-/* Lo hecho o logrado: el toque dorado (DESIGN.md, sección 2). */
+/* Lo hecho o logrado: el toque de plata (DESIGN.md, sección 2 · T-007-28). */
 .logrado {
   font-size: 13px;
   font-weight: 600;
-  color: var(--dorado);
+  color: var(--plata);
 }
 
 /* Encabezado de un grupo o de una columna. */

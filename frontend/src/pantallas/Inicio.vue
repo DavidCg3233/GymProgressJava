@@ -167,13 +167,13 @@ function empezar() {
   padding: var(--espacio-5) var(--espacio-4) var(--espacio-4);
 }
 
-/* T-007-26: lo que toca hoy es lo único con luz dorada en el Inicio: un reflejo desde la
- * esquina de arriba y el borde de arriba en dorado. Lo demás queda en blanco y negro. */
+/* T-007-26: lo que toca hoy es lo único con luz propia en el Inicio: un reflejo metálico desde
+ * la esquina de arriba y el borde de arriba más marcado (T-007-28). Lo demás queda en blanco y negro. */
 .inicio__hoy--toca {
   background:
-    radial-gradient(130% 100% at 100% 0, var(--luz-dorada), transparent 62%) padding-box,
+    radial-gradient(130% 100% at 100% 0, var(--luz-marca), transparent 62%) padding-box,
     linear-gradient(var(--superficie), var(--superficie)) padding-box,
-    linear-gradient(180deg, var(--borde-dorado), var(--borde-abajo) 55%) border-box;
+    linear-gradient(180deg, var(--borde-marca), var(--borde-abajo) 55%) border-box;
 }
 
 .inicio__rutina {

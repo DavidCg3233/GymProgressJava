@@ -83,7 +83,7 @@ async function enviar() {
   height: 3px;
   margin-bottom: var(--espacio-2);
   border-radius: 2px;
-  background: var(--dorado);
+  background: var(--plata);
 }
 
 .acceso__marca h1 {

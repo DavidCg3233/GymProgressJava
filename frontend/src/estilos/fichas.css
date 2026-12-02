@@ -11,28 +11,43 @@
   color-scheme: light dark;
 
   /*
-   * Color (DESIGN.md, sección 2): blanco y negro con toques dorados.
-   * --acento es lo que se toca (va en tinta); --dorado es escaso: solo lo
-   * que celebra o marca estado (serie hecha, récord, meta cumplida).
+   * Color (DESIGN.md, sección 2): tecnológico y moderno (T-007-28). Negro, blanco y
+   * grises fríos, como el acero; la plata reemplaza al dorado.
+   * --acento es lo que se toca (va en tinta); --plata es escasa: solo lo que celebra
+   * o marca estado (serie hecha, récord, meta cumplida). En claro es grafito (la plata
+   * no se ve sobre blanco) y en oscuro es plata brillante.
    */
-  --fondo: #F7F6F2;
+  --fondo: #F4F4F6;
   --superficie: #FFFFFF;
-  --superficie-2: #EFEEE9;
+  --superficie-2: #EBEBEE;
   /* La pestaña elegida de un control segmentado: se levanta sobre --superficie-2. */
   --elegido: #FFFFFF;
-  --linea: #E4E2DC;
-  --tinta: #141414;
-  --tinta-suave: #5F5E59;
-  --acento: #141414;
+  --linea: #E2E2E6;
+  --tinta: #0C0C0E;
+  --tinta-suave: #5B5B63;
+  --acento: #0C0C0E;
   /* T-007-26: el borde de arriba del botón principal, que recibe la luz. */
-  --acento-alto: #3A3935;
+  --acento-alto: #3A3A40;
   --sobre-acento: #FFFFFF;
-  --acento-tinte: #EFEEE9;
-  --dorado: #836419;
-  --sobre-dorado: #FFFFFF;
-  --dorado-tinte: #F5EEDC;
+  --acento-tinte: #EBEBEE;
+  --plata: #3F3F46;
+  /* La parte más clara del degradado metálico (de arriba, donde da la luz). */
+  --plata-alto: #6B6B74;
+  --sobre-plata: #FFFFFF;
+  --plata-tinte: #E6E8EC;
   --error: #B42318;
   --aviso: #8A5300;
+
+  /* El logo (T-007-29): el cuadro siempre es negro y el monograma, de plata. */
+  --logo-fondo: #0C0C0E;
+  --metal-1: #FFFFFF;
+  --metal-2: #D4D6DB;
+  --metal-3: #8B8E96;
+  --metal-4: #ECEDF0;
+  --logo-borde: rgba(255, 255, 255, 0);
+
+  /* Letra de la marca (T-007-30): títulos y cifras grandes. Va dentro de la app. */
+  --fuente-marca: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 
   /* Espacio: rejilla de 4 pt (sección 4) */
   --espacio-1: 0.25rem;
@@ -53,22 +68,24 @@
 
   /* Sombras (T-007-19): solo dos, siempre con desplazamiento y desenfoque.
    * La pestaña elegida de un control segmentado, y lo que flota (el menú de cuenta). */
-  --sombra-elegida: 0 1px 3px rgba(20, 20, 20, 0.12), 0 1px 1px rgba(20, 20, 20, 0.06);
-  --sombra-flotante: 0 12px 32px rgba(20, 20, 20, 0.14), 0 2px 6px rgba(20, 20, 20, 0.08);
+  --sombra-elegida: 0 1px 3px rgba(12, 12, 14, 0.12), 0 1px 1px rgba(12, 12, 14, 0.06);
+  --sombra-flotante: 0 12px 32px rgba(12, 12, 14, 0.14), 0 2px 6px rgba(12, 12, 14, 0.08);
 
   /*
    * Luz (T-007-26). Una sola fuente, arriba y al centro, como un foco sobre la barra:
-   * - el fondo recibe un velo cálido arriba (--luz-ambiente);
+   * - el fondo recibe un velo blanco arriba (--luz-ambiente);
    * - cada superficie tiene el borde de arriba más claro que el de abajo y una sombra baja;
-   * - lo que toca hoy recibe un reflejo dorado desde su esquina (--luz-dorada).
+   * - lo que toca hoy recibe un reflejo metálico desde su esquina (--luz-marca).
    */
-  --luz-ambiente: rgba(131, 100, 25, 0.07);
-  --luz-dorada: rgba(131, 100, 25, 0.11);
-  --borde-arriba: rgba(20, 20, 20, 0.02);
-  --borde-abajo: rgba(20, 20, 20, 0.08);
-  --borde-dorado: rgba(131, 100, 25, 0.32);
-  --sombra-superficie: 0 1px 2px rgba(20, 20, 20, 0.04), 0 4px 14px rgba(20, 20, 20, 0.035);
-  --sombra-boton: 0 1px 2px rgba(20, 20, 20, 0.14), 0 6px 16px -6px rgba(20, 20, 20, 0.35);
+  --luz-ambiente: rgba(255, 255, 255, 0.85);
+  --luz-marca: rgba(139, 142, 150, 0.14);
+  --borde-arriba: rgba(12, 12, 14, 0.02);
+  --borde-abajo: rgba(12, 12, 14, 0.08);
+  --borde-marca: rgba(12, 12, 14, 0.2);
+  --sombra-superficie: 0 1px 2px rgba(12, 12, 14, 0.04), 0 4px 14px rgba(12, 12, 14, 0.035);
+  --sombra-boton: 0 1px 2px rgba(12, 12, 14, 0.14), 0 6px 16px -6px rgba(12, 12, 14, 0.35);
+  /* El logo flota un poco más que una tarjeta: es lo primero que se ve al abrir. */
+  --sombra-logo: 0 2px 4px rgba(12, 12, 14, 0.12), 0 12px 28px -10px rgba(12, 12, 14, 0.45);
 
   /* Esqueleto (T-007-25): el brillo que recorre los bloques mientras llegan los datos. */
   --brillo: rgba(255, 255, 255, 0.75);
@@ -87,32 +104,41 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --fondo: #0A0A0A;
-    --superficie: #161616;
-    --superficie-2: #222222;
-    --elegido: #3A3936;
-    --linea: #2C2C2C;
-    --tinta: #F2F1ED;
-    --tinta-suave: #A09E98;
-    --acento: #F2F1ED;
+    --fondo: #0C0C0E;
+    --superficie: #17171A;
+    --superficie-2: #232327;
+    --elegido: #3A3A40;
+    --linea: #2A2A2F;
+    --tinta: #F4F4F5;
+    --tinta-suave: #A1A1AA;
+    --acento: #F4F4F5;
     --acento-alto: #FFFFFF;
-    --sobre-acento: #0A0A0A;
-    --acento-tinte: #222222;
-    --dorado: #D4B062;
-    --sobre-dorado: #0A0A0A;
-    --dorado-tinte: #2A2418;
+    --sobre-acento: #0C0C0E;
+    --acento-tinte: #232327;
+    --plata: #C4C4CC;
+    --plata-alto: #FAFAFA;
+    --sobre-plata: #0C0C0E;
+    --plata-tinte: #26262B;
     --error: #FF8B7B;
     --aviso: #F3C350;
+    /* En oscuro el cuadro del logo se levanta un poco del fondo y lleva un filo de luz. */
+    --logo-fondo: #18181B;
+    --metal-1: #FFFFFF;
+    --metal-2: #D4D6DB;
+    --metal-3: #8B8E96;
+    --metal-4: #ECEDF0;
+    --logo-borde: rgba(255, 255, 255, 0.14);
     --sombra-elegida: 0 1px 3px rgba(0, 0, 0, 0.5);
     --sombra-flotante: 0 12px 32px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
     /* En oscuro la sombra no se ve: la luz se lee en el borde de arriba, más claro. */
-    --luz-ambiente: rgba(212, 176, 98, 0.08);
-    --luz-dorada: rgba(212, 176, 98, 0.13);
+    --luz-ambiente: rgba(255, 255, 255, 0.055);
+    --luz-marca: rgba(236, 237, 240, 0.08);
     --borde-arriba: rgba(255, 255, 255, 0.1);
     --borde-abajo: rgba(255, 255, 255, 0.025);
-    --borde-dorado: rgba(212, 176, 98, 0.38);
+    --borde-marca: rgba(255, 255, 255, 0.24);
     --sombra-superficie: 0 1px 2px rgba(0, 0, 0, 0.4);
     --sombra-boton: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 20px -8px rgba(0, 0, 0, 0.7);
+    --sombra-logo: 0 2px 4px rgba(0, 0, 0, 0.5), 0 12px 28px -10px rgba(0, 0, 0, 0.8);
     --brillo: rgba(255, 255, 255, 0.06);
   }
 }

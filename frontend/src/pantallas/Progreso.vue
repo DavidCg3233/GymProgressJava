@@ -263,7 +263,7 @@ onMounted(cargar)
   width: 10px;
   height: 10px;
   border-radius: 2px;
-  background: var(--dorado);
+  background: linear-gradient(180deg, var(--plata-alto), var(--plata));
 }
 
 .cifra {
@@ -325,8 +325,9 @@ onMounted(cargar)
   }
 }
 
+/* T-007-28: la semana cumplida es de metal, iluminada desde arriba. */
 .semanas__semana--cumple .semanas__barra {
-  background: var(--dorado);
+  background: linear-gradient(180deg, var(--plata-alto), var(--plata));
 }
 
 .semanas__semana:last-child .semanas__cifra {
