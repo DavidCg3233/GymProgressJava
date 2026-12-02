@@ -7,7 +7,7 @@
 | **Creada** | 2026-12-02 |
 | **Requisitos de origen** | R-30 (y R-24, R-23, R-18) |
 | **Depende de** | 004 (inicio y progreso), 003 (progreso corporal), 006 (sesiones), 008 (récords) |
-| **Cambia** | RF-004-01 y RF-004-03 (qué va arriba en el inicio) · RF-003-05 y RN-003-02 (IMC con 6 categorías) · dos puntos "fuera de alcance" de la 004: el peso en el inicio y la fuerza estimada (1RM) |
+| **Cambia** | RF-007-04 y la paleta de la 007 (ahora siempre oscuro, con la paleta de David) · RF-004-01 y RF-004-03 (qué va arriba en el inicio) · RF-003-05 y RN-003-02 (IMC con 6 categorías) · dos puntos "fuera de alcance" de la 004: el peso en el inicio y la fuerza estimada (1RM) |
 
 > En este archivo no se nombra ninguna tecnología. Esta spec no produce datos nuevos: muestra en el inicio los de las sesiones, los récords y el peso corporal, con gráficas. Lo único que cambia de las reglas anteriores es la clasificación del IMC.
 
@@ -34,6 +34,7 @@ Se conecta con dos objetivos de [docs/vision.md](../../docs/vision.md):
 | HU-009-07 | **Yo como** deportista **quiero que** vea cómo sube mi fuerza estimada en un ejercicio que elijo **para** saber si me estoy haciendo más fuerte aunque cambie las repeticiones, **en el contexto** de revisar un ejercicio clave, **debe tener el formato** de una línea con un punto por sesión. | R-30 | Should |
 | HU-009-08 | **Yo como** deportista **quiero que** vea mi IMC en una barra dividida en rangos **para** entender en qué rango estoy y hacia dónde me muevo, **en el contexto** de revisar mi cuerpo, **debe tener el formato** de una barra con 6 tramos de color, sus cortes numerados y un marcador en mi valor. | R-30, R-23 | Must |
 | HU-009-09 | **Yo como** deportista **quiero que** el inicio se sienta vivo **para** que den ganas de usarlo, **en el contexto** de abrir la app, **debe tener el formato** de cifras que cuentan, barras que crecen y un color para los datos. | R-30 | Must |
+| HU-009-11 | **Yo como** deportista **quiero que** la app use mi paleta oscura, con todo en alto contraste y un verde para lo que logro **para** que se vea sobria y viva a la vez, **en el contexto** de usarla en el gimnasio, **debe tener el formato** de fondos y capas en Onyx, Obsidian, Coal, Charcoal y Sable, texto en blanco y verde solo cuando confirmo una serie o logro algo. | R-30 | Must |
 | HU-009-10 | **Yo como** deportista **quiero que** la pestaña elegida de la barra inferior brille y se vea un poco más grande **para** que la app tenga profundidad y sepa dónde estoy, **en el contexto** de moverme entre secciones, **debe tener el formato** de un halo de luz detrás del ícono elegido, que crece al cambiar de pestaña. | R-30 | Should |
 
 ## 3. Flujos — *Cómo*
@@ -97,6 +98,13 @@ Se conecta con dos objetivos de [docs/vision.md](../../docs/vision.md):
 | RF-009-14 | Si una tarjeta no tiene datos suficientes, entonces el sistema debe mostrar en su lugar una frase que diga qué hacer para llenarla. | NUEVO | HU-009-09 |
 | RF-009-15 | Cuando el usuario toca una tarjeta del tablero, el sistema debe llevarlo a su detalle: constancia, volumen y grupos a Progreso; fuerza estimada a la evolución de ese ejercicio; peso e IMC a Peso corporal. | NUEVO | HU-009-02 |
 
+### Paleta (en todas las pantallas)
+
+| ID | Requerimiento | Origen | Historia |
+|---|---|---|---|
+| RF-009-17 | El sistema debe verse siempre en tema oscuro con la paleta de RN-009-13, sin importar el tema del teléfono. | CAMBIA (RF-007-04: hoy sigue al teléfono; y la paleta grafito y plata de T-007-28) | HU-009-11 |
+| RF-009-18 | El sistema debe usar el verde solo para lo logrado (RN-009-14), y el rojo solo para los mensajes de error. | CAMBIA | HU-009-11 |
+
 ### Barra inferior (en todas las pantallas)
 
 | ID | Requerimiento | Origen | Historia |
@@ -118,6 +126,8 @@ Se conecta con dos objetivos de [docs/vision.md](../../docs/vision.md):
 | RN-009-09 | **Escala de la barra** | Lineal, de 15 a 45. Un IMC por debajo de 15 o por encima de 45 deja el marcador pegado al borde, pero muestra su valor real. |
 | RN-009-10 | **IMC de hace 30 días** | Se calcula con el registro de peso más reciente cuya fecha sea de hace 30 días o más, y con la estatura actual. Si no hay ninguno, no hay segundo marcador. |
 | RN-009-11 | Cambio de peso | El de RF-003-02: peso actual menos el del registro anterior, con 1 decimal. |
+| RN-009-13 | **Paleta** (la de David, 2026-12-02) | **Onyx** `#0F0F0F` el fondo · **Obsidian** `#1A1A1A` las tarjetas · **Coal** `#2B2B2B` los campos, botones secundarios y lo que se levanta sobre una tarjeta · **Charcoal** `#36454F` las líneas, la pestaña elegida de un control y los tramos del IMC · **Sable** `#051229` el tinte de lo que toca hoy y el fondo del logo. Entre sí casi no contrastan (Charcoal sobre Onyx da 1,9:1), así que **todo lo que se lee o se marca va en blanco o en gris claro**: blanco para el texto principal, los íconos, las barras y las líneas de las gráficas, y el botón principal (blanco con texto Onyx); gris claro para el texto secundario. Fuera de la paleta solo existen el blanco y sus grises, el verde (RN-009-14) y un rojo suave para los errores. |
+| RN-009-14 | **El verde** | Significa siempre "lo lograste", nunca decora: la serie confirmada (su palomita y su fila), un récord nuevo y su mejora ("+2,5 kg"), la semana que cumple la meta (y el anillo completo), y el cambio del volumen cuando es positivo. Un cambio negativo va en gris, nunca en rojo. El texto sobre un fondo verde va en Onyx. |
 | RN-009-12 | **Pestaña elegida** | El ícono crece un 12 % y el halo se enciende en 200 ms. La barra no cambia de alto, las otras pestañas no se mueven y el área que se toca sigue siendo la misma (44 × 44 o más). El nombre de la pestaña sigue escrito y legible. |
 
 ## 6. Requerimientos no funcionales — *Complementos*
@@ -129,7 +139,7 @@ Los generales están en [`rnf.md`](../rnf.md). Propios de esta spec:
 | RNF-009-01 | Las opciones de entrenar (RF-009-01) deben verse en 2 segundos o menos al abrir la app (RNF-REN-01), aunque el tablero no haya terminado de cargar. Mientras carga, el tablero muestra su silueta (esqueleto). |
 | RNF-009-02 | Sin conexión, el tablero muestra los últimos datos guardados en el dispositivo con la hora en que se actualizaron ("Actualizado hoy a las 7:40"). Nunca muestra una pantalla de error. Cambia RNF-004-02 solo para el inicio. |
 | RNF-009-03 | Al entrar, las cifras cuentan hasta su valor, el anillo se llena y las barras crecen, en 700 ms o menos en total. Con "Reducir movimiento" activo en el teléfono, nada se mueve y todo aparece en su valor final; la pestaña elegida queda grande y con su halo, pero cambia sin animarse. |
-| RNF-009-04 | Todo texto tiene un contraste de 4,5:1 o más y toda marca de una gráfica (barra, cuadrito, línea, tramo del IMC) de 3:1 o más contra su fondo, en tema claro y oscuro. El color nunca es la única señal: cada tramo del IMC lleva su nombre o su corte escrito. |
+| RNF-009-04 | Todo texto tiene un contraste de 4,5:1 o más y toda marca de una gráfica (barra, cuadrito, línea, marcador del IMC) de 3:1 o más contra la superficie donde está. Los tramos del IMC van en tonos de la paleta, así que la barra se lee por sus cortes y nombres escritos en blanco, y el tramo actual se distingue por su borde blanco: el color nunca es la única señal. |
 | RNF-009-05 | Cada indicador explica, al tocarlo, cómo se calcula (RNF-004-03). |
 | RNF-009-06 | A 375 px de ancho no hay desplazamiento horizontal y todo lo que se toca mide al menos 44 × 44. |
 
@@ -142,6 +152,7 @@ Los generales están en [`rnf.md`](../rnf.md). Propios de esta spec:
 - IMC para menores de 18 años: la OMS usa otras tablas; la app usa las de adultos.
 - Metas de volumen, recomendaciones de entrenamiento o avisos.
 - Reordenar u ocultar tarjetas del tablero.
+- Tema claro: la app queda solo en oscuro.
 
 ## 8. Criterios de aceptación — *Pruebas*
 
@@ -309,8 +320,29 @@ La semana pasada, de lunes a miércoles: 2.150 kg (completa: 4.000 kg).
 - **Then** el ícono de Progreso crece y se enciende su halo, el de Inicio vuelve a su tamaño y se apaga, **y** la barra mide lo mismo que antes y ninguna otra pestaña se mueve.
 
 **CA-009-16b** (RNF-009-04, RN-009-12)
-- **Given** tema oscuro y luego tema claro
-- **Then** en los dos el halo se distingue del fondo de la barra y el nombre de la pestaña elegida tiene contraste de 4,5:1 o más.
+- **Then** el halo se distingue del fondo de la barra **y** el nombre de la pestaña elegida tiene un contraste de 4,5:1 o más.
+
+**CA-009-17a** (RF-009-17)
+- **Given** el teléfono está en tema claro
+- **When** abro la app
+- **Then** la veo en tema oscuro: fondo Onyx, tarjetas Obsidian y texto blanco.
+
+**CA-009-17b** (RN-009-13, RNF-009-04) — los colores salen de la paleta
+- **Then** los únicos colores de la app son los 5 de la paleta, el blanco y sus grises, el verde y el rojo de error **y** cada par de texto que se usa alcanza 4,5:1 (por ejemplo, blanco sobre Onyx 19,2:1 y gris claro sobre Coal 4,5:1 o más).
+
+**CA-009-18a** (RF-009-18, RN-009-14)
+- **When** confirmo una serie de 60 × 10
+- **Then** su palomita y su fila se ponen en verde.
+
+**CA-009-18b** (RN-009-14)
+- **Given** el volumen de esta semana va en +20 % y el récord nuevo de Press inclinado es "+2,5 kg"
+- **Then** los dos se ven en verde.
+- **When** el volumen va en −5 %
+- **Then** se ve en gris, no en verde ni en rojo.
+
+**CA-009-18c** (RF-009-18)
+- **When** escribo un peso de 500 kg
+- **Then** el mensaje de error se ve en rojo, y es lo único rojo de la pantalla.
 
 **CA-RNF-009-02a** (RNF-009-02)
 - **Given** abrí la app con señal a las 7:40 y ahora estoy sin señal
@@ -326,7 +358,7 @@ La semana pasada, de lunes a miércoles: 2.150 kg (completa: 4.000 kg).
 
 | # | Pregunta | Opciones | Decisión |
 |---|---|---|---|
-| 1 | ¿Qué color llevan los datos (anillo, barras, mapa, línea) y el halo de la pestaña elegida? Hoy todo es grafito y plata, y por eso se ve apagado. | **a)** Un color vivo solo para los datos, que conviva con la plata: verde lima eléctrico, cian eléctrico o naranja. **b)** Seguir solo con plata y grafito. | `[DAVID]` *Recomiendo a), con verde lima eléctrico: se lee bien en claro y en oscuro y se ve "tecnológico". El IMC usa además sus propios colores por tramo.* |
+| 1 | ¿Qué colores lleva la app (datos, halo, IMC, errores)? | Un color vivo para los datos · seguir con plata · **la paleta de David** | **La paleta de David** (Sable, Charcoal, Onyx, Obsidian y Coal), **siempre en oscuro**, con blanco y grises claros para que todo contraste, **verde para las series confirmadas y los logros** y **rojo solo para los errores**. El IMC va en tonos de la paleta. Decidido el 2026-12-02 (RN-009-13 y RN-009-14). |
 | 2 | ¿Qué gráficas entran? | 7 ideas | **1, 2, 3, 4 y 5:** constancia, volumen por semana, series por grupo, récords recientes y fuerza estimada. Decidido el 2026-12-02. |
 | 3 | ¿Cuántas categorías del IMC? | 4 (como hoy) o 6 de la OMS | **6 de la OMS.** Decidido el 2026-12-02. |
 
@@ -339,11 +371,13 @@ La semana pasada, de lunes a miércoles: 2.150 kg (completa: 4.000 kg).
 - La fuerza estimada usa Epley con hasta 12 repeticiones, y el ejercicio que eliges se recuerda en el celular.
 - La barra del IMC va de 15 a 45.
 - El segundo marcador del IMC es de hace 30 días.
-- La pestaña elegida crece un 12 %: más se vería tosco y chocaría con su nombre.
+- La pestaña elegida crece un 12 %: más se vería tosco y chocaría con su nombre. Su halo es de luz blanca, porque Sable sobre Onyx no se vería (1,03:1).
+- El reparto de la paleta (qué color va en fondo, tarjeta, campo, línea y tinte) y el verde exacto, que fijo en el plan con su contraste medido.
+- Un cambio negativo del volumen va en gris, no en rojo: bajar una semana no es un error.
 
 ## 10. Checklist antes de aprobar
 
-- [ ] Respondí la pregunta 1 (el color de los datos).
+- [x] Respondí la pregunta 1 (los colores): mi paleta, solo oscuro, verde para lo logrado y rojo para errores.
 - [ ] Verifiqué a mano el volumen de CA-009-04a, la fuerza estimada de CA-009-09a y dos filas de la tabla del IMC.
 - [ ] Leí las "reglas que definí yo" y estoy de acuerdo o las cambié.
 - [ ] No se menciona ninguna tecnología.
