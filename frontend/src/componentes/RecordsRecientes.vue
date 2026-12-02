@@ -11,6 +11,9 @@ const props = defineProps({
   records: { type: Object, required: true },
 })
 
+// RF-009-15: tocar un récord abre la evolución de ese ejercicio.
+const emit = defineEmits(['abrir'])
+
 const lista = computed(() => (props.records.recientes.length ? props.records.recientes : [props.records.ultimo].filter(Boolean)))
 </script>
 
@@ -20,12 +23,14 @@ const lista = computed(() => (props.records.recientes.length ? props.records.rec
     <p v-if="!lista.length" class="suave records-recientes__aviso">Supera una de tus marcas y aquí verás tus récords.</p>
 
     <ul v-if="lista.length" class="records-recientes__lista">
-      <li v-for="record in lista" :key="`${record.clave}-${record.fecha}`" class="record-reciente">
-        <span class="record-reciente__texto">
-          <strong>{{ record.nombre }}</strong>
-          <span class="suave numeros">{{ textoDeSerie(record) }} · {{ fechaCortaDe(record.fecha) }}</span>
-        </span>
-        <span class="record-reciente__mejora logrado numeros">{{ textoDeMejora(record.mejora) }}</span>
+      <li v-for="record in lista" :key="`${record.clave}-${record.fecha}`">
+        <button class="record-reciente" type="button" @click="emit('abrir', { clave: record.clave, nombre: record.nombre })">
+          <span class="record-reciente__texto">
+            <strong>{{ record.nombre }}</strong>
+            <span class="suave numeros">{{ textoDeSerie(record) }} · {{ fechaCortaDe(record.fecha) }}</span>
+          </span>
+          <span class="record-reciente__mejora logrado numeros">{{ textoDeMejora(record.mejora) }}</span>
+        </button>
       </li>
     </ul>
   </div>
@@ -49,6 +54,14 @@ const lista = computed(() => (props.records.recientes.length ? props.records.rec
 }
 
 .record-reciente {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -58,7 +71,7 @@ const lista = computed(() => (props.records.recientes.length ? props.records.rec
   border-top: var(--grueso-linea) solid var(--linea);
 }
 
-.record-reciente:first-child {
+li:first-child .record-reciente {
   border-top: 0;
 }
 

@@ -9,7 +9,12 @@ import GraficaDeLinea from '../componentes/GraficaDeLinea.vue'
 import { cargarEvolucion, mensajeDeProgreso } from '../estado/progreso.js'
 import { EXPLICACIONES } from '../progreso/explicaciones.js'
 
-const props = defineProps({ clave: { type: String, required: true }, nombre: { type: String, required: true } })
+const props = defineProps({
+  clave: { type: String, required: true },
+  nombre: { type: String, required: true },
+  // A dónde lleva "atrás": Progreso, o el Inicio si se llegó desde su tablero (RF-009-15).
+  atras: { type: String, default: 'Progreso' },
+})
 const emit = defineEmits(['volver'])
 
 const datos = ref(null)
@@ -52,7 +57,7 @@ onMounted(cargar)
 
 <template>
   <main class="pantalla">
-    <Encabezado :titulo="datos?.nombre ?? nombre" atras="Progreso" @atras="emit('volver')" />
+    <Encabezado :titulo="datos?.nombre ?? nombre" :atras="atras" @atras="emit('volver')" />
 
     <template v-if="error">
       <p class="mensaje mensaje--error" role="alert">{{ error }}</p>

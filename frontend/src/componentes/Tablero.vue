@@ -15,9 +15,15 @@ import CifrasDeLaSemana from './CifrasDeLaSemana.vue'
 import Esqueleto from './Esqueleto.vue'
 import Explicacion from './Explicacion.vue'
 import FuerzaEstimada from './FuerzaEstimada.vue'
+import Icono from './Icono.vue'
 import MapaDeConstancia from './MapaDeConstancia.vue'
 import RecordsRecientes from './RecordsRecientes.vue'
 import TarjetaDePeso from './TarjetaDePeso.vue'
+
+// RF-009-15: cada tarjeta lleva a su detalle. App decide a qué pantalla.
+const emit = defineEmits(['detalle'])
+const aProgreso = () => emit('detalle', { pestana: 'entrenamiento' })
+const aFuerza = () => emit('detalle', { ejercicio: { clave: tablero.datos.fuerza.clave, nombre: tablero.datos.fuerza.nombre } })
 
 onMounted(cargarTablero)
 </script>
@@ -41,9 +47,13 @@ onMounted(cargarTablero)
       <div class="tablero__tarjetas">
         <CifrasDeLaSemana :racha="tablero.datos.racha" :semana="tablero.datos.semana" />
 
-        <section class="tarjeta" aria-labelledby="titulo-constancia">
+        <section class="tarjeta tablero__enlace" aria-labelledby="titulo-constancia">
           <header class="tablero__titulo">
-            <h3 id="titulo-constancia">Constancia</h3>
+            <h3 id="titulo-constancia">
+              <button class="tablero__ir" type="button" @click="aProgreso">
+                Constancia<Icono nombre="derecha" :tamano="16" />
+              </button>
+            </h3>
             <span class="suave">Últimas 12 semanas</span>
           </header>
           <MapaDeConstancia
@@ -53,17 +63,25 @@ onMounted(cargarTablero)
           />
         </section>
 
-        <section class="tarjeta" aria-labelledby="titulo-volumen">
+        <section class="tarjeta tablero__enlace" aria-labelledby="titulo-volumen">
           <header class="tablero__titulo">
-            <h3 id="titulo-volumen">Volumen por semana</h3>
+            <h3 id="titulo-volumen">
+              <button class="tablero__ir" type="button" @click="aProgreso">
+                Volumen por semana<Icono nombre="derecha" :tamano="16" />
+              </button>
+            </h3>
             <span class="suave">kg</span>
           </header>
           <BarrasDeVolumen :semanas="tablero.datos.volumen_por_semana" />
         </section>
 
-        <section class="tarjeta" aria-labelledby="titulo-grupos">
+        <section class="tarjeta tablero__enlace" aria-labelledby="titulo-grupos">
           <header class="tablero__titulo">
-            <h3 id="titulo-grupos">Series por grupo esta semana</h3>
+            <h3 id="titulo-grupos">
+              <button class="tablero__ir" type="button" @click="aProgreso">
+                Series por grupo esta semana<Icono nombre="derecha" :tamano="16" />
+              </button>
+            </h3>
           </header>
           <BarrasDeGrupos :grupos="tablero.datos.grupos" />
         </section>
@@ -72,20 +90,29 @@ onMounted(cargarTablero)
             <h3 id="titulo-records">Récords recientes</h3>
             <span class="suave">30 días</span>
           </header>
-          <RecordsRecientes :records="tablero.datos.records" />
+          <RecordsRecientes :records="tablero.datos.records" @abrir="emit('detalle', { ejercicio: $event })" />
         </section>
 
         <section class="tarjeta" aria-labelledby="titulo-fuerza">
           <header class="tablero__titulo">
-            <h3 id="titulo-fuerza">Fuerza estimada</h3>
+            <h3 id="titulo-fuerza">
+              <button v-if="tablero.datos.fuerza" class="tablero__ir" type="button" @click="aFuerza">
+                Fuerza estimada<Icono nombre="derecha" :tamano="16" />
+              </button>
+              <template v-else>Fuerza estimada</template>
+            </h3>
             <Explicacion :texto="EXPLICACIONES.fuerza" />
           </header>
           <FuerzaEstimada :fuerza="tablero.datos.fuerza" />
         </section>
 
-        <section class="tarjeta" aria-labelledby="titulo-peso">
+        <section class="tarjeta tablero__enlace" aria-labelledby="titulo-peso">
           <header class="tablero__titulo">
-            <h3 id="titulo-peso">Peso</h3>
+            <h3 id="titulo-peso">
+              <button class="tablero__ir" type="button" @click="emit('detalle', { pestana: 'peso' })">
+                Peso<Icono nombre="derecha" :tamano="16" />
+              </button>
+            </h3>
           </header>
           <TarjetaDePeso :peso="tablero.datos.peso" />
         </section>
@@ -113,6 +140,43 @@ onMounted(cargarTablero)
   align-items: center;
   justify-content: space-between;
   gap: var(--espacio-2);
+}
+
+/* El título de la tarjeta es el botón que lleva a su detalle (RF-009-15). */
+.tablero__ir {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  min-height: var(--tamano-toque);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tablero__ir .icono {
+  color: var(--tinta-suave);
+}
+
+/* En las tarjetas sin otros controles, toda la tarjeta se toca: el botón la cubre. */
+.tablero__enlace {
+  position: relative;
+  transition: transform var(--duracion-toque) var(--curva);
+}
+
+.tablero__enlace .tablero__ir::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.tablero__enlace:has(.tablero__ir:active) {
+  transform: scale(0.98);
 }
 
 .tablero__titulo span {

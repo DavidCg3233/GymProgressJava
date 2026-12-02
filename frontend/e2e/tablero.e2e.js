@@ -189,8 +189,8 @@ test.describe('la racha y las cifras de la semana (RF-009-03, 04)', () => {
 
     await expect(tablero.getByRole('button', { name: /Racha/ })).toContainText('3 semanas')
     await expect(tablero.getByRole('button', { name: /Sesiones/ })).toContainText('1 de 4')
-    await expect(tablero.getByRole('button', { name: /Volumen/ })).toContainText('2.580 kg')
-    await expect(tablero.getByRole('button', { name: /Series/ })).toContainText('6')
+    await expect(tablero.getByRole('button', { name: /^Volumen(?! por)/ })).toContainText('2.580 kg')
+    await expect(tablero.getByRole('button', { name: /^Series(?! por)/ })).toContainText('6')
     // RN-009-14: un volumen que sube es un logro.
     expect(await colorDe(tablero.getByText('+20 %'))).toBe(VERDE)
   })
@@ -198,7 +198,7 @@ test.describe('la racha y las cifras de la semana (RF-009-03, 04)', () => {
   test('RNF-009-05: cada cifra explica cómo se calcula al tocarla', async ({ page }) => {
     await servirTablero(page, CON_DATOS)
     await entrar(page)
-    const volumen = tableroDe(page).getByRole('button', { name: /Volumen/ })
+    const volumen = tableroDe(page).getByRole('button', { name: /^Volumen(?! por)/ })
 
     await volumen.click()
 
@@ -220,8 +220,8 @@ test.describe('la racha y las cifras de la semana (RF-009-03, 04)', () => {
 
     datos = conSemana({ cambio_volumen: null })
     await page.reload()
-    await expect(tablero.getByRole('button', { name: /Volumen/ })).toContainText('2.580 kg')
-    await expect(tablero.getByRole('button', { name: /Volumen/ })).not.toContainText('%')
+    await expect(tablero.getByRole('button', { name: /^Volumen(?! por)/ })).toContainText('2.580 kg')
+    await expect(tablero.getByRole('button', { name: /^Volumen(?! por)/ })).not.toContainText('%')
   })
 
   test('CA-009-04c: con meta 4 y 2 sesiones el anillo está lleno a la mitad; al cumplir, se pone verde', async ({ page }) => {
@@ -255,7 +255,7 @@ test.describe('la racha y las cifras de la semana (RF-009-03, 04)', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await servirTablero(page, CON_DATOS)
     await entrar(page)
-    const volumen = tableroDe(page).getByRole('button', { name: /Volumen/ })
+    const volumen = tableroDe(page).getByRole('button', { name: /^Volumen(?! por)/ })
 
     await volumen.waitFor()
     // Se lee una sola vez, sin esperar: si contara, aún no habría llegado.
@@ -478,5 +478,45 @@ test.describe('récords, fuerza y peso (RF-009-08 a 12)', () => {
 
     await expect(page.locator('.barra-imc')).toHaveAttribute('aria-label', /24,8.*Normal/)
     await expect(page.getByText('El IMC es orientativo: no distingue músculo de grasa.')).toBeVisible()
+  })
+})
+
+// --- T-009-23: cada tarjeta lleva a su detalle (RF-009-15) --------------------
+
+test.describe('cada tarjeta lleva a su detalle (RF-009-15)', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test.beforeEach(async ({ page }) => {
+    await servirTablero(page, { ...CON_DATOS, records: RECORDS_RECIENTES, fuerza: FUERZA })
+    await entrar(page)
+  })
+
+  const pestanaElegida = (page) => page.getByRole('tab', { selected: true })
+  const alInicio = (page) => page.locator('nav[aria-label="Secciones"] button', { hasText: 'Inicio' }).click()
+
+  test('CA-009-15a: la fuerza estimada lleva a la evolución de su ejercicio y "atrás" vuelve al Inicio', async ({ page }) => {
+    await tableroDe(page).getByRole('button', { name: 'Fuerza estimada', exact: true }).click()
+
+    await expect(page.getByRole('heading', { name: 'Press de banca', level: 1 })).toBeVisible()
+    await page.getByRole('button', { name: 'Inicio', exact: true }).first().click()
+    await expect(page.getByRole('heading', { name: /^Hola/ })).toBeVisible()
+  })
+
+  test('un récord lleva a la evolución de ese ejercicio', async ({ page }) => {
+    await tableroDe(page).getByRole('button', { name: /^Curl de bíceps/ }).click()
+
+    await expect(page.getByRole('heading', { name: 'Curl de bíceps', level: 1 })).toBeVisible()
+  })
+
+  test('constancia, volumen y grupos llevan a Progreso; el peso, a Peso corporal', async ({ page }) => {
+    await tableroDe(page).getByRole('button', { name: 'Peso', exact: true }).click()
+    await expect(pestanaElegida(page)).toHaveText('Peso')
+
+    for (const tarjeta of ['Constancia', 'Volumen por semana', 'Series por grupo esta semana']) {
+      await alInicio(page)
+      await tableroDe(page).getByRole('button', { name: tarjeta, exact: true }).click()
+      await expect(page.getByRole('heading', { name: 'Progreso', level: 1 })).toBeVisible()
+      await expect(pestanaElegida(page)).toHaveText('Entrenamiento')
+    }
   })
 })

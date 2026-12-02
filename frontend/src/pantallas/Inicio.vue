@@ -16,7 +16,7 @@ import { empezarSesionDesdeRutina, empezarSesionLibre, estado } from '../estado/
 import { fechaLocal, rutinasHechasHoy } from '../reglas/progreso.js'
 
 // Las demás secciones se abren desde la barra inferior (RF-007-01).
-const emit = defineEmits(['sesion', 'contrasena', 'rutinas'])
+const emit = defineEmits(['sesion', 'contrasena', 'rutinas', 'detalle'])
 
 // RF-004-01 y RN-004-11: rutinas que tienen marcado hoy (1 = lunes ... 7 = domingo).
 const ahora = new Date()
@@ -150,7 +150,7 @@ function empezar() {
     </template>
 
     <!-- RF-009-02: el tablero, debajo de lo de entrenar y también con una sesión en curso. -->
-    <Tablero />
+    <Tablero @detalle="emit('detalle', $event)" />
 
     <!-- RF-004-07: las 3 últimas sesiones terminadas. -->
     <section v-if="estado.recientes.length > 0" class="seccion">

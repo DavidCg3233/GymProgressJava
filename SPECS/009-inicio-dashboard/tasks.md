@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
 | **Creado** | 2026-12-02 |
-| **Avance** | 22 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 23 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -96,7 +96,7 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 - [x] **T-009-22** Peso y barra del IMC.
   - `TarjetaDePeso.vue` y `BarraDeImc.vue`, usada también en `PesoCorporal.vue`.
   - Cumple: RF-009-10, 11, 12, RN-009-09, RNF-009-04. Hecho cuando: CA-009-10a, 11d y 11e se ven en el Inicio y en Peso; los tramos se leen por sus cortes blancos y sus nombres, sin depender del color.
-- [ ] **T-009-23** Cada tarjeta lleva a su detalle.
+- [x] **T-009-23** Cada tarjeta lleva a su detalle.
   - Cumple: RF-009-15. Hecho cuando: CA-009-15a pasa en el navegador (constancia, volumen y grupos → Progreso; fuerza → su evolución; récords → el ejercicio; peso → Peso corporal) y "atrás" vuelve al Inicio.
 
 ## Fase 6 — Pulido con las 5 skills
@@ -116,6 +116,7 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-009-23 | Títulos de tarjeta como botones con flecha; tarjeta entera tocable donde no hay otros controles; desde el Inicio, "atrás" de Evolución vuelve al Inicio. | IA |
 | 2026-12-02 | T-009-22 | Peso y barra del IMC, también en Peso corporal. Decisiones: tramos en Gris carbón / Charcoal / Sable con nombres cortos ("Ob. I") y el completo arriba y en la etiqueta; el cambio de peso en gris (no es logro ni error). Mismo commit que T-009-20 y 21. | IA |
 | 2026-12-02 | T-009-20 | Récords recientes: hasta 3 con la mejora en verde; sin récords en 30 días, la frase y el último. Decisión: si no hay ningún récord, "Supera una de tus marcas y aquí verás tus récords." | IA |
 | 2026-12-02 | T-009-21 | Fuerza estimada con GraficaDeLinea y selector de ejercicio; la elección se recuerda (estado/tablero.js). Con "?" que explica la fórmula de Epley (RNF-009-05). Mismo commit que T-009-20 y 22. | IA |

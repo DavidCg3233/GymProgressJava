@@ -16,6 +16,12 @@ import PesoCorporal from './PesoCorporal.vue'
 
 const emit = defineEmits(['volver'])
 
+// RF-009-15: desde el tablero del Inicio se llega a una pestaña o a la evolución de un ejercicio.
+const props = defineProps({
+  // { pestana: 'entrenamiento' | 'peso' } o { ejercicio: { clave, nombre } }
+  detalle: { type: Object, default: null },
+})
+
 // T-003-10 y plan 003, 4.4: dos pestañas. La elegida se recuerda en el celular,
 // para que quien entra a pesarse vuelva directo a Peso. Es una preferencia, no un dato personal.
 const CLAVE_DE_PESTANA = 'gymprogress.pestana-de-progreso'
@@ -39,7 +45,10 @@ function elegirPestana(valor) {
 const datos = ref(null)
 const error = ref('')
 const errorDeMeta = ref('')
-const ejercicio = ref(null) // el récord tocado: abre su evolución (RF-004-09)
+const ejercicio = ref(props.detalle?.ejercicio ?? null) // el récord tocado: abre su evolución (RF-004-09)
+// Si se llegó a la evolución desde el Inicio, "atrás" vuelve al Inicio.
+const desdeElInicio = Boolean(props.detalle?.ejercicio)
+if (props.detalle?.pestana) elegirPestana(props.detalle.pestana)
 
 const opcionesDeMeta = Array.from({ length: META_MAXIMA - META_MINIMA + 1 }, (_, n) => n + META_MINIMA)
 
@@ -77,7 +86,13 @@ onMounted(cargar)
 </script>
 
 <template>
-  <Evolucion v-if="ejercicio" :clave="ejercicio.clave" :nombre="ejercicio.nombre" @volver="ejercicio = null" />
+  <Evolucion
+    v-if="ejercicio"
+    :clave="ejercicio.clave"
+    :nombre="ejercicio.nombre"
+    :atras="desdeElInicio ? 'Inicio' : 'Progreso'"
+    @volver="desdeElInicio ? emit('volver') : (ejercicio = null)"
+  />
 
   <main v-else class="pantalla">
     <!-- T-007-12: sin botón "Inicio": la barra de abajo lleva a todas partes. -->
