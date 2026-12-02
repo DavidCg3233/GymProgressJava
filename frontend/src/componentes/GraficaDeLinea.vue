@@ -1,6 +1,6 @@
 <script setup>
 // Gráfica de línea propia en SVG (T-004-14 · plan 004, sección 6): un punto por sesión.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 
 import { puntosDeLaGrafica } from '../progreso/grafica.js'
 
@@ -22,6 +22,20 @@ const REJILLA = [AREA.margen, AREA.alto / 2, AREA.alto - AREA.margen]
 
 const grafica = computed(() => puntosDeLaGrafica(props.valores, AREA, props.referencia))
 const linea = computed(() => grafica.value.puntos.map(({ x, y }) => `${x},${y}`).join(' '))
+
+// T-007-27: el largo de la línea, para dibujarla de izquierda a derecha al llegar.
+// Se calcula aquí y no con pathLength, que Safari no respeta en todas las formas.
+const largo = computed(() =>
+  grafica.value.puntos.reduce((total, punto, i, puntos) => (i === 0 ? 0 : total + Math.hypot(punto.x - puntos[i - 1].x, punto.y - puntos[i - 1].y)), 0),
+)
+
+// T-007-26: la luz bajo la línea, del dorado arriba a nada en la base.
+const BASE = AREA.alto - AREA.margen
+const area = computed(() => {
+  const puntos = grafica.value.puntos
+  return puntos.length > 1 ? `${puntos[0].x},${BASE} ${linea.value} ${puntos.at(-1).x},${BASE}` : ''
+})
+const idDeLaLuz = `luz-${useId()}`
 
 // Arranca mostrando el último punto: lo más reciente es lo que más interesa.
 const elegido = ref(props.valores.length - 1)
@@ -54,7 +68,21 @@ watch(
         <!-- A la izquierda: el punto más reciente siempre queda a la derecha. -->
         <text x="4" :y="grafica.referencia - 5" text-anchor="start">{{ textoDeReferencia }}</text>
       </g>
-      <polyline v-if="grafica.puntos.length > 1" class="grafica__linea" :points="linea" />
+      <defs>
+        <linearGradient :id="idDeLaLuz" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="grafica__luz-arriba" />
+          <stop offset="1" class="grafica__luz-abajo" />
+        </linearGradient>
+      </defs>
+      <!-- La clave es la línea: si cambian los datos (otro modo, un peso nuevo), se vuelve a dibujar. -->
+      <polygon v-if="area" :key="`area-${linea}`" class="grafica__area" :points="area" :fill="`url(#${idDeLaLuz})`" aria-hidden="true" />
+      <polyline
+        v-if="grafica.puntos.length > 1"
+        :key="linea"
+        class="grafica__linea"
+        :points="linea"
+        :style="{ strokeDasharray: largo, '--largo': largo }"
+      />
       <!-- Cada punto: uno pequeño que se ve y, encima, un círculo invisible más grande que se toca. -->
       <g v-for="(punto, indice) in grafica.puntos" :key="indice">
         <circle
@@ -119,6 +147,36 @@ watch(
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
+  /* T-007-27 · El momento de la gráfica: la línea se dibuja de la primera sesión a la última. */
+  animation: trazar-linea 900ms var(--curva) backwards;
+}
+
+@keyframes trazar-linea {
+  from {
+    stroke-dashoffset: var(--largo);
+  }
+}
+
+/* T-007-26: la luz dorada bajo la línea aparece mientras se dibuja. */
+.grafica__area {
+  pointer-events: none;
+  animation: encender-area 700ms ease 200ms backwards;
+}
+
+@keyframes encender-area {
+  from {
+    opacity: 0;
+  }
+}
+
+.grafica__luz-arriba {
+  stop-color: var(--dorado);
+  stop-opacity: 0.2;
+}
+
+.grafica__luz-abajo {
+  stop-color: var(--dorado);
+  stop-opacity: 0;
 }
 
 .grafica__referencia line {
@@ -137,6 +195,8 @@ watch(
   fill: var(--dorado);
   pointer-events: none;
   transition: r var(--duracion) var(--curva);
+  /* Los puntos aparecen cuando la línea ya pasó por ellos. */
+  animation: encender-area 240ms ease 600ms backwards;
 }
 
 /* El elegido: relleno dorado con un aro del color de la superficie, para que se despegue de la línea. */

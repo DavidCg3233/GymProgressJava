@@ -4,6 +4,7 @@
 import { computed, onMounted, ref } from 'vue'
 
 import Encabezado from '../componentes/Encabezado.vue'
+import Esqueleto from '../componentes/Esqueleto.vue'
 import Explicacion from '../componentes/Explicacion.vue'
 import Icono from '../componentes/Icono.vue'
 import { cargarProgreso, fijarMeta, mensajeDeProgreso } from '../estado/progreso.js'
@@ -110,10 +111,10 @@ onMounted(cargar)
       <button class="boton boton--ancho" type="button" @click="cargar">Reintentar</button>
     </template>
 
-    <p v-else-if="!datos" class="suave">Cargando…</p>
+    <Esqueleto v-else-if="!datos" forma="progreso" />
 
     <!-- RF-004-12: sin sesiones, una invitación y nada más. -->
-    <section v-else-if="datos.vacio" class="tarjeta">
+    <section v-else-if="datos.vacio" class="tarjeta al-llegar">
       <h2>Aún no hay nada que medir</h2>
       <p>Registra tu primera sesión y aquí verás tus récords, tus semanas y tus grupos musculares.</p>
       <button class="boton boton--principal boton--ancho" type="button" @click="emit('volver')">Ir a entrenar</button>
@@ -121,7 +122,7 @@ onMounted(cargar)
 
     <template v-else>
       <!-- RF-004-05 y 11 -->
-      <section class="tarjeta">
+      <section class="tarjeta al-llegar">
         <header class="fila fila--separada">
           <h2>Esta semana</h2>
           <Explicacion :texto="EXPLICACIONES.semana" />
@@ -147,9 +148,10 @@ onMounted(cargar)
 
         <ol class="semanas" aria-label="Sesiones de las últimas 12 semanas">
           <li
-            v-for="semana in datos.semanas"
+            v-for="(semana, indice) in datos.semanas"
             :key="semana.inicio"
             class="semanas__semana"
+            :style="{ '--orden': indice }"
             :class="{ 'semanas__semana--cumple': semana.cumple }"
             :aria-label="`Semana del ${fecha(semana.inicio)}: ${semana.sesiones}${semana.cumple ? ', cumplió la meta' : ''}`"
           >
@@ -165,13 +167,13 @@ onMounted(cargar)
       </section>
 
       <!-- RF-004-06 -->
-      <section class="tarjeta">
+      <section class="tarjeta al-llegar">
         <header class="fila fila--separada">
           <h2>Series por grupo esta semana</h2>
           <Explicacion :texto="EXPLICACIONES.grupos" />
         </header>
         <ul class="grupos">
-          <li v-for="grupo in datos.grupos" :key="grupo.nombre" class="grupos__grupo">
+          <li v-for="(grupo, indice) in datos.grupos" :key="grupo.nombre" class="grupos__grupo" :style="{ '--orden': indice }">
             <span>{{ grupo.nombre }}</span>
             <span class="grupos__barra"><span :style="{ width: `${(grupo.series / mayorGrupo) * 100}%` }" /></span>
             <strong>{{ grupo.series }}</strong>
@@ -180,7 +182,7 @@ onMounted(cargar)
       </section>
 
       <!-- RF-004-04: tocar un récord abre su gráfica (RF-004-09). -->
-      <section class="tarjeta">
+      <section class="tarjeta al-llegar">
         <header class="fila fila--separada">
           <h2>Récords</h2>
           <Explicacion :texto="EXPLICACIONES.records" />
@@ -227,7 +229,8 @@ onMounted(cargar)
 
 .pestanas__pestana {
   position: relative;
-  min-height: calc(var(--tamano-toque) - 4px);
+  /* 44 de alto cada pestaña (RNF-007-02); el riel mide 48 con su aire. */
+  min-height: var(--tamano-toque);
   border: 0;
   background: none;
   color: var(--tinta-suave);
@@ -299,6 +302,9 @@ onMounted(cargar)
 .semanas__cifra {
   font-size: 0.75rem;
   color: var(--tinta-suave);
+  /* El número aparece cuando su barra ya llegó: nunca flota sobre una barra vacía. */
+  animation: al-llegar 240ms ease backwards;
+  animation-delay: calc(380ms + var(--orden) * 28ms);
 }
 
 .semanas__barra {
@@ -306,6 +312,17 @@ onMounted(cargar)
   min-height: 2px;
   border-radius: 4px 4px 0 0;
   background: var(--linea);
+  /* T-007-27 · El momento de Progreso: las 12 semanas crecen desde la base, una tras
+   * otra, de la más vieja a esta semana. Solo al llegar los datos; cambiar la meta no lo repite. */
+  transform-origin: bottom;
+  animation: crecer-barra 560ms var(--curva) backwards;
+  animation-delay: calc(var(--orden) * 28ms);
+}
+
+@keyframes crecer-barra {
+  from {
+    transform: scaleY(0);
+  }
 }
 
 .semanas__semana--cumple .semanas__barra {
@@ -355,6 +372,16 @@ onMounted(cargar)
   height: 100%;
   border-radius: 3px;
   background: var(--tinta-suave);
+  /* T-007-27: crecen desde la izquierda, después de las semanas. */
+  transform-origin: left;
+  animation: crecer-grupo 560ms var(--curva) backwards;
+  animation-delay: calc(200ms + var(--orden) * 40ms);
+}
+
+@keyframes crecer-grupo {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 .record {
