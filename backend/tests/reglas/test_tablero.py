@@ -16,6 +16,8 @@ from reglas.tablero import (
     dias_entrenados,
     inicio_del_mapa,
     racha,
+    records_del_inicio,
+    records_superados,
     series_de_la_semana,
     volumen_de_semanas,
 )
@@ -178,3 +180,113 @@ def test_los_dias_fuera_del_mapa_no_se_marcan():
     fechas = [date(2026, 9, 13), date(2026, 9, 14), date(2026, 12, 3)]
 
     assert dias_entrenados(fechas, HOY) == [date(2026, 9, 14)]
+
+
+# --- Récords superados (RN-009-06 y regla nueva 1 del plan) -------------------
+
+
+def resumen_de(eventos) -> list[tuple]:
+    return [(e.nombre, e.serie.peso, e.serie.reps, e.fecha, e.mejora) for e in eventos]
+
+
+def ca_009_08a() -> list[Hecha]:
+    filas = [
+        hecha(date(2026, 10, 1), 100, 5, "Sentadilla"),
+        hecha(date(2026, 10, 20), 105, 3, "Sentadilla"),
+        hecha(date(2026, 11, 10), 15, 10, "Curl de bíceps"),
+        hecha(date(2026, 11, 16), 35, 6, "Press inclinado"),
+        hecha(date(2026, 11, 30), "37.5", 5, "Press inclinado"),
+        hecha(date(2026, 12, 1), 15, 12, "Curl de bíceps"),
+        hecha(date(2026, 12, 2), 50, 10, "Remo con barra"),
+    ]
+    return filas
+
+
+def test_ca_009_08a_los_recientes_del_mas_nuevo_al_mas_viejo():
+    recientes, ultimo = records_del_inicio(records_superados(ca_009_08a()), HOY)
+
+    assert resumen_de(recientes) == [
+        ("Curl de bíceps", Decimal(15), 12, date(2026, 12, 1), ("reps", 2)),
+        ("Press inclinado", Decimal("37.5"), 5, date(2026, 11, 30), ("kg", Decimal("2.5"))),
+    ]
+    assert ultimo is None
+
+
+def test_ca_009_08b_empatar_no_es_superar():
+    filas = [hecha(date(2026, 11, 30), "37.5", 5, "Press inclinado"), hecha(HOY, "37.5", 5, "Press inclinado")]
+
+    assert records_superados(filas) == []
+
+
+def test_ca_009_08c_sin_recientes_se_muestra_el_ultimo():
+    filas = [fila for fila in ca_009_08a() if fila.fecha < date(2026, 11, 1)]
+
+    recientes, ultimo = records_del_inicio(records_superados(filas), HOY)
+
+    assert recientes == []
+    assert resumen_de([ultimo]) == [("Sentadilla", Decimal(105), 3, date(2026, 10, 20), ("kg", Decimal(5)))]
+
+
+def test_sin_ningun_record_superado_no_hay_ultimo():
+    assert records_del_inicio([], HOY) == ([], None)
+
+
+def test_regla_nueva_1_un_record_por_ejercicio_y_por_sesion():
+    # Llegas con 35 × 6 y en la sesión subes a 37,5 y luego a 40: un solo logro, "+5 kg".
+    filas = [
+        hecha(date(2026, 11, 23), 35, 6, "Press inclinado"),
+        hecha(HOY, "37.5", 5, "Press inclinado"),
+        hecha(HOY, 40, 3, "Press inclinado"),
+    ]
+
+    assert resumen_de(records_superados(filas)) == [("Press inclinado", Decimal(40), 3, HOY, ("kg", Decimal(5)))]
+
+
+def test_la_primera_sesion_de_un_ejercicio_nunca_es_record_superado():
+    filas = [hecha(HOY, 35, 6, "Press inclinado"), hecha(HOY, 40, 6, "Press inclinado")]
+
+    assert records_superados(filas) == []
+
+
+def test_menos_peso_con_mas_reps_no_supera():
+    # RN-008-02: manda el peso.
+    filas = [hecha(date(2026, 11, 23), 40, 3), hecha(HOY, 35, 12)]
+
+    assert records_superados(filas) == []
+
+
+def test_en_peso_corporal_la_mejora_son_reps():
+    filas = [hecha(date(2026, 11, 23), 0, 10, "Dominadas"), hecha(HOY, 0, 12, "Dominadas")]
+
+    assert resumen_de(records_superados(filas))[0][-1] == ("reps", 2)
+
+
+def test_el_record_se_compara_con_el_mejor_hasta_entonces_no_con_el_anterior():
+    filas = [
+        hecha(date(2026, 11, 9), 50, 5),
+        hecha(date(2026, 11, 16), 45, 5),  # sesión floja: no cambia el récord
+        hecha(date(2026, 11, 23), 50, 6),  # +1 rep frente a 50 × 5
+    ]
+
+    assert resumen_de(records_superados(filas)) == [("Press de banca", Decimal(50), 6, date(2026, 11, 23), ("reps", 1))]
+
+
+def test_como_maximo_3_recientes_y_dentro_de_30_dias():
+    filas = []
+    for numero, ejercicio in enumerate(["A", "B", "C", "D"]):
+        filas += [hecha(date(2026, 11, 1), 10, 5, ejercicio), hecha(date(2026, 11, 20) + timedelta(days=numero), 12, 5, ejercicio)]
+    filas.append(hecha(date(2026, 11, 2), 10, 5, "E"))
+    filas.append(hecha(date(2026, 11, 2), 12, 5, "E"))  # la misma sesión: no cuenta
+    filas += [hecha(date(2026, 10, 1), 10, 5, "F"), hecha(date(2026, 11, 1), 11, 5, "F")]  # hace 31 días
+
+    recientes, _ = records_del_inicio(records_superados(filas), HOY)
+
+    assert [evento.nombre for evento in recientes] == ["D", "C", "B"]
+
+
+def test_hace_30_dias_justos_todavia_cuenta():
+    filas = [hecha(date(2026, 10, 1), 10, 5), hecha(date(2026, 11, 2), 11, 5)]
+
+    recientes, _ = records_del_inicio(records_superados(filas), HOY)
+
+    assert len(recientes) == 1

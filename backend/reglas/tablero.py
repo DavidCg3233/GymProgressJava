@@ -11,13 +11,17 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from .progreso import SerieHecha, inicio_de_semana
+from .progreso import SerieHecha, inicio_de_semana, mejor_serie, supera
 
 # RF-009-06: la semana actual y las 7 anteriores.
 SEMANAS_DE_VOLUMEN = 8
 
 # RF-009-05 y RN-009-07: la semana actual y las 11 anteriores.
 SEMANAS_DEL_MAPA = 12
+
+# RF-009-08: los 3 más recientes de los últimos 30 días.
+RECORDS_RECIENTES = 3
+DIAS_DE_RECORDS = 30
 
 
 @dataclass(frozen=True)
@@ -111,3 +115,56 @@ def dias_entrenados(fechas: Iterable[date], hoy: date) -> list[date]:
     """RN-009-05: días con al menos una sesión, sin repetir, dentro del mapa y hasta hoy."""
     desde = inicio_del_mapa(hoy)
     return sorted({fecha for fecha in fechas if desde <= fecha <= hoy})
+
+
+@dataclass(frozen=True)
+class RecordSuperado:
+    """RN-009-06: la mejor serie de una sesión que superó el récord con el que llegaste.
+
+    `mejora` es ("kg", Decimal) si subió el peso, o ("reps", int) si el peso
+    es igual (o es de peso corporal) y subieron las repeticiones.
+    """
+
+    clave: str
+    nombre: str
+    fecha: date
+    serie: SerieHecha
+    mejora: tuple[str, Decimal | int]
+
+
+def records_superados(filas: Iterable[Hecha]) -> list[RecordSuperado]:
+    """RN-009-06 y regla nueva 1 del plan: uno por ejercicio y por sesión, del más nuevo al más viejo.
+
+    La primera sesión de un ejercicio no supera nada: no había récord.
+    Empatar no es superar (RN-008-02).
+    """
+    sesiones: dict[str, dict[Any, list[Hecha]]] = {}
+    for fila in sorted(filas, key=lambda fila: fila.serie.cuando):
+        sesiones.setdefault(fila.clave, {}).setdefault(fila.sesion, []).append(fila)
+
+    eventos = []
+    for por_sesion in sesiones.values():
+        record = None
+        for suyas in por_sesion.values():
+            mejor = mejor_serie(fila.serie for fila in suyas)
+            if not supera(mejor, record):
+                continue
+            if record is not None:
+                fila = next(fila for fila in suyas if fila.serie is mejor)
+                eventos.append(RecordSuperado(fila.clave, fila.nombre, fila.fecha, mejor, _mejora(mejor, record)))
+            record = mejor
+    return sorted(eventos, key=lambda evento: evento.serie.cuando, reverse=True)
+
+
+def _mejora(nueva: SerieHecha, anterior: SerieHecha) -> tuple[str, Decimal | int]:
+    if nueva.peso > anterior.peso:
+        return "kg", nueva.peso - anterior.peso
+    return "reps", nueva.reps - anterior.reps
+
+
+def records_del_inicio(eventos: list[RecordSuperado], hoy: date) -> tuple[list[RecordSuperado], RecordSuperado | None]:
+    """RF-009-08: hasta 3 de los últimos 30 días; si no hay, el último de todos (CA-009-08c)."""
+    desde = hoy - timedelta(days=DIAS_DE_RECORDS)
+    recientes = [evento for evento in eventos if evento.fecha >= desde][:RECORDS_RECIENTES]
+    ultimo = eventos[0] if eventos and not recientes else None
+    return recientes, ultimo
