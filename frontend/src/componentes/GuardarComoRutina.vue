@@ -187,8 +187,10 @@ const puedeGuardar = computed(
   cursor: pointer;
 }
 
+/* T-007-26: la opción elegida se levanta como en los demás controles segmentados. */
 .guardar__modo--activo {
-  background: var(--superficie);
+  background: var(--elegido);
+  box-shadow: var(--sombra-elegida);
   font-weight: 600;
 }
 

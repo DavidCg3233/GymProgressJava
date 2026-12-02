@@ -24,6 +24,8 @@
   --tinta: #141414;
   --tinta-suave: #5F5E59;
   --acento: #141414;
+  /* T-007-26: el borde de arriba del botón principal, que recibe la luz. */
+  --acento-alto: #3A3935;
   --sobre-acento: #FFFFFF;
   --acento-tinte: #EFEEE9;
   --dorado: #836419;
@@ -54,6 +56,23 @@
   --sombra-elegida: 0 1px 3px rgba(20, 20, 20, 0.12), 0 1px 1px rgba(20, 20, 20, 0.06);
   --sombra-flotante: 0 12px 32px rgba(20, 20, 20, 0.14), 0 2px 6px rgba(20, 20, 20, 0.08);
 
+  /*
+   * Luz (T-007-26). Una sola fuente, arriba y al centro, como un foco sobre la barra:
+   * - el fondo recibe un velo cálido arriba (--luz-ambiente);
+   * - cada superficie tiene el borde de arriba más claro que el de abajo y una sombra baja;
+   * - lo que toca hoy recibe un reflejo dorado desde su esquina (--luz-dorada).
+   */
+  --luz-ambiente: rgba(131, 100, 25, 0.07);
+  --luz-dorada: rgba(131, 100, 25, 0.11);
+  --borde-arriba: rgba(20, 20, 20, 0.02);
+  --borde-abajo: rgba(20, 20, 20, 0.08);
+  --borde-dorado: rgba(131, 100, 25, 0.32);
+  --sombra-superficie: 0 1px 2px rgba(20, 20, 20, 0.04), 0 4px 14px rgba(20, 20, 20, 0.035);
+  --sombra-boton: 0 1px 2px rgba(20, 20, 20, 0.14), 0 6px 16px -6px rgba(20, 20, 20, 0.35);
+
+  /* Esqueleto (T-007-25): el brillo que recorre los bloques mientras llegan los datos. */
+  --brillo: rgba(255, 255, 255, 0.75);
+
   /* Movimiento (sección 7). Salida fuerte: arranca rápido y frena suave (T-007-19). */
   --duracion: 160ms;
   --duracion-toque: 120ms;
@@ -76,6 +95,7 @@
     --tinta: #F2F1ED;
     --tinta-suave: #A09E98;
     --acento: #F2F1ED;
+    --acento-alto: #FFFFFF;
     --sobre-acento: #0A0A0A;
     --acento-tinte: #222222;
     --dorado: #D4B062;
@@ -85,6 +105,15 @@
     --aviso: #F3C350;
     --sombra-elegida: 0 1px 3px rgba(0, 0, 0, 0.5);
     --sombra-flotante: 0 12px 32px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+    /* En oscuro la sombra no se ve: la luz se lee en el borde de arriba, más claro. */
+    --luz-ambiente: rgba(212, 176, 98, 0.08);
+    --luz-dorada: rgba(212, 176, 98, 0.13);
+    --borde-arriba: rgba(255, 255, 255, 0.1);
+    --borde-abajo: rgba(255, 255, 255, 0.025);
+    --borde-dorado: rgba(212, 176, 98, 0.38);
+    --sombra-superficie: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --sombra-boton: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 20px -8px rgba(0, 0, 0, 0.7);
+    --brillo: rgba(255, 255, 255, 0.06);
   }
 }
 

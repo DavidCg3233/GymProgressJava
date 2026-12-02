@@ -109,7 +109,7 @@ function empezar() {
       <!-- RF-004-01 y 10: las rutinas de hoy primero; la ya hecha queda marcada. -->
       <section v-if="rutinasDeHoy.length > 0" class="seccion">
         <h2 class="etiqueta">Hoy toca</h2>
-        <div v-for="rutina in rutinasDeHoy" :key="rutina.id" class="grupo inicio__hoy">
+        <div v-for="rutina in rutinasDeHoy" :key="rutina.id" class="grupo inicio__hoy inicio__hoy--toca">
           <div class="inicio__rutina">
             <strong class="inicio__nombre">{{ rutina.nombre }}</strong>
             <span class="suave">
@@ -165,6 +165,15 @@ function empezar() {
   display: grid;
   gap: var(--espacio-4);
   padding: var(--espacio-5) var(--espacio-4) var(--espacio-4);
+}
+
+/* T-007-26: lo que toca hoy es lo único con luz dorada en el Inicio: un reflejo desde la
+ * esquina de arriba y el borde de arriba en dorado. Lo demás queda en blanco y negro. */
+.inicio__hoy--toca {
+  background:
+    radial-gradient(130% 100% at 100% 0, var(--luz-dorada), transparent 62%) padding-box,
+    linear-gradient(var(--superficie), var(--superficie)) padding-box,
+    linear-gradient(180deg, var(--borde-dorado), var(--borde-abajo) 55%) border-box;
 }
 
 .inicio__rutina {

@@ -41,6 +41,11 @@ body {
 body {
   /* Respeta la muesca del iPhone; la parte de abajo la maneja la barra inferior. */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  /* T-007-26: la luz viene de arriba, como un foco sobre la barra. Se desplaza con la
+   * página (no es fija): al bajar, queda atrás con el título. */
+  background:
+    radial-gradient(120% 360px at 50% 0, var(--luz-ambiente), transparent) no-repeat,
+    var(--fondo);
 }
 
 h1,
@@ -101,6 +106,18 @@ textarea {
   }
 }
 
+/* T-007-27: lo que llega después del esqueleto aparece con un fundido, sin moverse,
+ * para que el cambio de silueta a datos no sea un salto. */
+.al-llegar {
+  animation: al-llegar 240ms ease backwards;
+}
+
+@keyframes al-llegar {
+  from {
+    opacity: 0;
+  }
+}
+
 /* RN-007-03: los números no "bailan" al cambiar. */
 input,
 .numeros {
@@ -125,16 +142,29 @@ input,
 
 /* Grupo de filas: superficie sin borde (DESIGN.md, sección 5). */
 .tarjeta {
-  background: var(--superficie);
   border-radius: var(--radio-grupo);
   padding: var(--espacio-4);
   display: grid;
   gap: var(--espacio-3);
 }
 
+/* T-007-26 · Luz: el borde de arriba recibe la luz y el de abajo la pierde; una sombra
+ * baja apoya la superficie en el fondo. Es un borde completo con degradado (no una raya
+ * de un solo lado): el fondo de la caja cubre el relleno y el degradado se ve solo en el borde. */
+.tarjeta,
+.grupo {
+  border: var(--grueso-linea) solid transparent;
+  background:
+    linear-gradient(var(--superficie), var(--superficie)) padding-box,
+    linear-gradient(180deg, var(--borde-arriba), var(--borde-abajo)) border-box;
+  box-shadow: var(--sombra-superficie);
+}
+
 /* Un grupo dentro de otro no lleva su propia caja. */
 .tarjeta .tarjeta {
+  border: 0;
   background: var(--superficie-2);
+  box-shadow: none;
   border-radius: var(--radio);
   padding: var(--espacio-3);
 }
@@ -171,7 +201,6 @@ input,
   padding: 0;
   list-style: none;
   border-radius: var(--radio-grupo);
-  background: var(--superficie);
   overflow: hidden;
 }
 
@@ -187,6 +216,11 @@ input,
 
 .grupo__fila:first-child {
   border-top: 0;
+}
+
+/* Cuando la fila es un botón dentro de un <li> (el Historial), la línea va entre los <li>. */
+.grupo > li + li > .grupo__fila:first-child {
+  border-top: var(--grueso-linea) solid var(--linea);
 }
 
 /* Una fila que se toca entera (un botón con el aspecto de fila). */
@@ -288,12 +322,19 @@ button.grupo__fila:active {
   cursor: default;
 }
 
+/* T-007-26: el principal se ilumina desde arriba y flota un poco sobre la superficie.
+ * Es el único botón con luz propia: así se sabe sin leer cuál es la acción de la pantalla. */
 .boton--principal {
   min-height: 50px;
-  background: var(--acento);
+  background: linear-gradient(180deg, var(--acento-alto), var(--acento));
   color: var(--sobre-acento);
   font-weight: 600;
   letter-spacing: -0.01em;
+  box-shadow: var(--sombra-boton);
+}
+
+.boton--principal:disabled {
+  box-shadow: none;
 }
 
 .boton--secundario {
@@ -341,6 +382,31 @@ button.grupo__fila:active {
   transition: box-shadow var(--duracion) var(--curva);
 }
 
+/* T-007-26: el selector se ve como los demás campos (sin el borde ni la flecha del sistema)
+ * y lleva su propia flecha, dibujada con dos bordes: toma el color de la paleta en los dos temas. */
+.campo select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: var(--espacio-8);
+}
+
+.campo:has(> select) {
+  position: relative;
+}
+
+.campo:has(> select)::after {
+  content: '';
+  position: absolute;
+  right: var(--espacio-4);
+  bottom: 19px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.75px solid var(--tinta-suave);
+  border-bottom: 1.75px solid var(--tinta-suave);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
 .campo input::placeholder,
 .campo textarea::placeholder {
   color: var(--tinta-suave);
@@ -382,6 +448,19 @@ button.grupo__fila:active {
 :focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
+}
+
+/* Solo para lectores de pantalla: no ocupa lugar ni se ve. */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* RNF-007-04: con "Reducir movimiento", nada se anima. */
