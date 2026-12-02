@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
 | **Creado** | 2026-12-02 |
-| **Avance** | 9 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 10 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -49,7 +49,7 @@ Todas en `backend/reglas/`, sin importar Django (P5). Pruebas en `backend/tests/
 
 ## Fase 3 — Datos en el celular
 
-- [ ] **T-009-10** Cuentas de presentación.
+- [x] **T-009-10** Cuentas de presentación.
   - `frontend/src/reglas/tablero.js`: posición del marcador en la barra (escala 15 a 45, pegado al borde fuera de ella), formato de kg y de porcentaje.
   - Cumple: RN-009-09, RF-009-11. Hecho cuando: CA-009-11b (32,7 % para 175 cm y 76 kg) y 11c (40 kg: pegado al borde izquierdo, dice 13,1) pasan.
 - [ ] **T-009-11** Estado del tablero. [P]
@@ -116,6 +116,7 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-009-10 | **Prueba primero:** 23 pruebas en rojo sin el módulo: CA-009-11b (24,8 → 32,7 % del ancho), 11c (13,1 y 48 se pegan a los bordes), los 6 tramos que cubren la barra sin huecos, los kilos con punto de miles, el cambio con signo, la mejora y CA-RNF-009-02a ("Actualizado hoy a las 7:40", ayer, o con su fecha). **Código:** `posicionEnLaBarra` es una regla de tres de 15 a 45 recortada a 0–100; `tramosDelImc` sale de los mismos cortes, así barra y categorías nunca se contradicen. **Detalle:** el formato del sistema escribe "28 de nov"; la fecha corta se arma a mano ("28 nov"). El menos de "−5 %" es el signo tipográfico, no un guion. Comprobado: 23 pruebas en verde | IA |
 | 2026-12-02 | T-009-09 | **Pruebas:** el tablero entra en las de sin acceso (401) y contraseña temporal (403); otra cuenta con sesión, meta, estatura y peso no deja nada en el mío (`vacio` y peso null); y pedir `?fuerza=sentadilla` cuando la sentadilla es de otra cuenta da mi press, con mis opciones y solo mis 300 kg. **Sin rojo:** pasaron desde el principio, porque la vista hereda los permisos de la base de la API y `_filas` ya filtra por usuario; quedan como guardia por si un cambio futuro lo rompe. **Tropiezo:** la primera versión dependía de la fecha real (en enero el 9 de noviembre saldría del mapa); el reloj quedó fijo. Comprobado: 74 pruebas de progreso en verde | IA |
 | 2026-12-02 | T-009-08 | **Prueba primero:** 18 pruebas de la API en rojo (la ruta no existía): CA-009-13a (cuenta nueva: solo `vacio` y el peso), el peso sin sesiones y sin estatura, CA-009-04a de punta a punta (la forma completa: 3 sesiones de 4, 2.580 kg, +20 %, 6 series, el mapa desde el 14 sep, 8 semanas), 04c, la racha, 07a (Pecho 9, Bíceps 4, Pierna 0), los récords con su mejora y el último, 09c (por defecto y elegido por la dirección), 09d y 4 claves raras en `?fuerza=` (que no existe, vacía, un carácter nulo, 300 letras): siempre el de por defecto, nunca 404. **Código:** `progreso/servicios.tablero` lee las filas de Progreso (`_filas`, la misma consulta de la 004) y llama a las reglas; reutiliza `_grupos` de Progreso y el resumen del peso de la 003. **Tropiezo:** mis datos de prueba tenían series de 1.000 kg y la API las rechazó (máximo 500); pasaron a 100 × 10. **Medido:** con 80 sesiones y 800 series, el servicio tarda 13 ms y la petición completa 17 ms (la meta era menos de 300). Comprobado: servidor 794 en verde | IA |
 | 2026-12-02 | T-009-07 | **Prueba primero:** CA-009-12a (hoy 2 dic, 175 cm: actual 25,3 y de hace 30 días 25,8, el del 2 nov, que cuenta porque son 30 días justos), 12b (el registro más viejo es del 3 nov: null) y que usa la estatura de hoy (con 180 cm, 24,4 Normal; sin estatura, null). Comprobado en rojo quitando el código: fallan las 4 (la de la 003 porque su respuesta ahora tiene la clave nueva). **Código:** `resumen(usuario, registros, hoy)`: como `registros` ya viene del más reciente al más antiguo, el primero con fecha de hace 30 días o más es el que toca. El IMC (valor y categoría) pasó a `_imc` para no escribir la misma cuenta dos veces. **Tropiezo:** adelantar el reloj de la prueba 3 semanas vencía el acceso (7 días) y daba 401; la prueba vuelve a entrar después de mover el reloj. Comprobado: 54 pruebas de cuerpo en verde | IA |
