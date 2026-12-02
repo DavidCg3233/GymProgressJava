@@ -147,8 +147,9 @@ test.describe('el inicio como tablero (RF-009-01, 02, 13)', () => {
     await entrar(page)
 
     await expect(page.getByRole('heading', { name: /^Hoy/ }).or(continuar(page))).toBeVisible()
-    await expect(tableroDe(page).getByRole('status')).toHaveText('Cargando…')
-    await expect(tableroDe(page).getByRole('status')).toBeHidden({ timeout: 10_000 })
+    const silueta = tableroDe(page).getByRole('status').filter({ hasText: 'Cargando…' })
+    await expect(silueta).toBeVisible()
+    await expect(silueta).toBeHidden({ timeout: 10_000 })
   })
 
   test('CA-RNF-009-02a: sin señal se ven los últimos datos con la hora, nunca un error, y se puede entrenar', async ({ page }) => {
@@ -328,5 +329,154 @@ test.describe('las gráficas del tablero (RF-009-05, 06, 07)', () => {
 
     const tarjeta = page.locator('.tarjeta', { has: page.getByRole('heading', { name: 'Series por grupo esta semana' }) })
     await expect(tarjeta.locator('.grupos__grupo').first()).toBeVisible()
+  })
+})
+
+// --- T-009-20 a 22: récords recientes, fuerza estimada y peso con su IMC ------
+
+const RECORDS_RECIENTES = {
+  recientes: [
+    { clave: 'curl de biceps', nombre: 'Curl de bíceps', peso: 15, reps: 12, fecha: '2026-12-01', mejora: { tipo: 'reps', valor: 2 } },
+    { clave: 'press inclinado', nombre: 'Press inclinado', peso: 37.5, reps: 5, fecha: '2026-11-30', mejora: { tipo: 'kg', valor: 2.5 } },
+  ],
+  ultimo: null,
+}
+const ULTIMO_RECORD = {
+  recientes: [],
+  ultimo: { clave: 'sentadilla', nombre: 'Sentadilla', peso: 105, reps: 3, fecha: '2026-10-20', mejora: { tipo: 'kg', valor: 5 } },
+}
+const FUERZA = {
+  clave: 'press de banca',
+  nombre: 'Press de banca',
+  opciones: [
+    { clave: 'press de banca', nombre: 'Press de banca' },
+    { clave: 'sentadilla', nombre: 'Sentadilla' },
+  ],
+  puntos: [
+    { fecha: '2026-11-23', valor: 118.5 },
+    { fecha: '2026-11-30', valor: 121.0 },
+  ],
+}
+const FUERZA_DE_SENTADILLA = {
+  ...FUERZA,
+  clave: 'sentadilla',
+  nombre: 'Sentadilla',
+  puntos: [
+    { fecha: '2026-11-16', valor: 116.7 },
+    { fecha: '2026-11-25', valor: 121.0 },
+    { fecha: '2026-12-01', valor: 125.0 },
+  ],
+}
+const PESO_NORMAL = {
+  actual: 76,
+  cambio: { kg: 0.5, direccion: 'bajo' },
+  estatura: true,
+  imc: { valor: 24.8, categoria: 'Normal' },
+  imc_anterior: { valor: 25.8, categoria: 'Sobrepeso' },
+}
+
+test.describe('récords, fuerza y peso (RF-009-08 a 12)', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test('CA-009-08a: los récords más recientes primero, con la mejora en verde', async ({ page }) => {
+    await servirTablero(page, { ...CON_DATOS, records: RECORDS_RECIENTES })
+    await entrar(page)
+    const filas = tableroDe(page).locator('.record-reciente')
+
+    await expect(filas).toHaveText([/Curl de bíceps.*15 × 12.*1 dic.*\+2 reps/, /Press inclinado.*37,5 × 5.*30 nov.*\+2,5 kg/])
+    expect(await colorDe(filas.first().locator('.record-reciente__mejora'))).toBe(VERDE)
+  })
+
+  test('CA-009-08c: sin récords en 30 días, la frase y el último que logré con su fecha', async ({ page }) => {
+    await servirTablero(page, { ...CON_DATOS, records: ULTIMO_RECORD })
+    await entrar(page)
+
+    await expect(tableroDe(page).getByText('Sin récords nuevos en 30 días')).toBeVisible()
+    await expect(tableroDe(page).locator('.record-reciente')).toHaveText([/Sentadilla.*105 × 3.*20 oct/])
+  })
+
+  test('CA-009-09c: cambiar de ejercicio redibuja la línea y la elección sobrevive a recargar', async ({ page }) => {
+    const pedidas = []
+    await page.route('**/api/progreso/tablero/**', async (ruta) => {
+      const pedido = new URL(ruta.request().url()).searchParams.get('fuerza')
+      pedidas.push(pedido)
+      await ruta.fulfill({ json: { ...CON_DATOS, fuerza: pedido === 'sentadilla' ? FUERZA_DE_SENTADILLA : FUERZA } })
+    })
+    await entrar(page)
+    const tarjeta = tableroDe(page).locator('.fuerza')
+
+    await expect(tarjeta.getByRole('img', { name: 'Gráfica con 2 sesiones' })).toBeVisible()
+    await tarjeta.getByLabel('Ejercicio').selectOption('sentadilla')
+    await expect(tarjeta.getByRole('img', { name: 'Gráfica con 3 sesiones' })).toBeVisible()
+    await expect(tarjeta.getByText('1 dic · 125 kg')).toBeVisible()
+
+    await page.reload()
+    await expect(page.getByRole('heading', { name: /^Hola/ })).toBeVisible()
+    await expect(tableroDe(page).locator('.fuerza').getByLabel('Ejercicio')).toHaveValue('sentadilla')
+    expect(pedidas.at(-1)).toBe('sentadilla')
+  })
+
+  test('CA-009-09d: sin series con peso, la frase de qué hacer', async ({ page }) => {
+    await servirTablero(page, { ...CON_DATOS, fuerza: null })
+    await entrar(page)
+
+    await expect(tableroDe(page).getByText('Registra una serie con peso para ver tu fuerza estimada')).toBeVisible()
+  })
+
+  test('CA-009-10a, 11b y 12a: peso con su cambio y la barra del IMC con sus dos marcadores', async ({ page }) => {
+    await servirTablero(page, { ...CON_DATOS, peso: PESO_NORMAL })
+    await entrar(page)
+    const peso = tableroDe(page).locator('.tarjeta-de-peso')
+    const barra = peso.locator('.barra-imc')
+
+    await expect(peso).toContainText('76,0 kg')
+    await expect(peso).toContainText('−0,5 kg')
+    await expect(barra).toHaveAttribute('aria-label', /24,8.*Normal.*25,8/)
+    await expect(barra.locator('.barra-imc__corte')).toHaveText(['18,5', '25', '30', '35', '40'])
+    await expect(barra.locator('.barra-imc__tramo--actual')).toHaveAttribute('data-tramo', 'Normal')
+    // (24,8 − 15) ÷ 30 = 32,7 % del ancho.
+    const posicion = await barra.locator('.barra-imc__marcador--actual').evaluate((el) => {
+      const riel = el.closest('.barra-imc__riel').getBoundingClientRect()
+      const caja = el.getBoundingClientRect()
+      return ((caja.left + caja.width / 2 - riel.left) / riel.width) * 100
+    })
+    expect(posicion).toBeCloseTo(32.7, 0)
+    await expect(barra.locator('.barra-imc__marcador--anterior')).toBeVisible()
+    await expect(peso.getByText('El IMC es orientativo: no distingue músculo de grasa.')).toBeVisible()
+  })
+
+  test('CA-009-11c y 12b: fuera de la escala el marcador se pega al borde y dice su valor; sin registro viejo, un solo marcador', async ({ page }) => {
+    await servirTablero(page, { ...CON_DATOS, peso: { ...PESO_NORMAL, actual: 40, imc: { valor: 13.1, categoria: 'Bajo peso' }, imc_anterior: null } })
+    await entrar(page)
+    const barra = tableroDe(page).locator('.barra-imc')
+
+    await expect(barra).toContainText('13,1')
+    await expect(barra).toContainText('Bajo peso')
+    expect(await barra.locator('.barra-imc__marcador--actual').getAttribute('data-posicion')).toBe('0')
+    await expect(barra.locator('.barra-imc__marcador--anterior')).toHaveCount(0)
+  })
+
+  test('CA-009-11d: sin estatura, la invitación en lugar de la barra', async ({ page }) => {
+    await servirTablero(page, { ...CON_DATOS, peso: { ...PESO_NORMAL, estatura: false, imc: null, imc_anterior: null } })
+    await entrar(page)
+
+    await expect(tableroDe(page).locator('.barra-imc')).toHaveCount(0)
+    await expect(tableroDe(page).getByText(/Agrega tu estatura/)).toBeVisible()
+  })
+
+  test('CA-009-11e: Peso corporal muestra la misma barra del IMC con su aclaración', async ({ page }) => {
+    await page.route('**/api/peso/', async (ruta) => {
+      if (ruta.request().method() !== 'GET') return ruta.continue()
+      const real = await (await ruta.fetch()).json()
+      const registros = real.registros.length ? real.registros : [{ fecha: '2026-12-01', peso: 76 }]
+      const resumen = { actual: 76, fecha: '2026-12-01', cambio: null, imc: { valor: 24.8, categoria: 'Normal' }, imc_anterior: null, objetivo: null }
+      await ruta.fulfill({ json: { ...real, estatura: 175, registros, resumen } })
+    })
+    await entrar(page)
+    await page.locator('nav[aria-label="Secciones"] button', { hasText: 'Progreso' }).click()
+    await page.getByRole('tab', { name: 'Peso' }).click()
+
+    await expect(page.locator('.barra-imc')).toHaveAttribute('aria-label', /24,8.*Normal/)
+    await expect(page.getByText('El IMC es orientativo: no distingue músculo de grasa.')).toBeVisible()
   })
 })

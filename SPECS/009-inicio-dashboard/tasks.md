@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
 | **Creado** | 2026-12-02 |
-| **Avance** | 19 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 22 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -87,13 +87,13 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 - [x] **T-009-19** Series por grupo, compartida con Progreso.
   - `BarrasDeGrupos.vue` sale de Progreso y la usan las dos pantallas.
   - Cumple: RF-009-07, RN-004-09. Hecho cuando: Progreso se ve igual que antes y el Inicio muestra los grupos de la semana de mayor a menor.
-- [ ] **T-009-20** Récords recientes. [P]
+- [x] **T-009-20** Récords recientes. [P]
   - `RecordsRecientes.vue`: hasta 3 filas con la mejora en verde; sin récords en 30 días, el último de todos.
   - Cumple: RF-009-08, RN-009-14. Hecho cuando: CA-009-08c (sin récords recientes) se ve con su frase y la mejora dice "+2,5 kg" o "+2 reps".
-- [ ] **T-009-21** Fuerza estimada.
+- [x] **T-009-21** Fuerza estimada.
   - `FuerzaEstimada.vue` con `GraficaDeLinea` y el selector de ejercicio.
   - Cumple: RF-009-09. Hecho cuando: cambiar de ejercicio redibuja la línea, la elección sobrevive a recargar y, sin ejercicios que graficar, se ve la frase de RF-009-14.
-- [ ] **T-009-22** Peso y barra del IMC.
+- [x] **T-009-22** Peso y barra del IMC.
   - `TarjetaDePeso.vue` y `BarraDeImc.vue`, usada también en `PesoCorporal.vue`.
   - Cumple: RF-009-10, 11, 12, RN-009-09, RNF-009-04. Hecho cuando: CA-009-10a, 11d y 11e se ven en el Inicio y en Peso; los tramos se leen por sus cortes blancos y sus nombres, sin depender del color.
 - [ ] **T-009-23** Cada tarjeta lleva a su detalle.
@@ -116,6 +116,9 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-009-22 | Peso y barra del IMC, también en Peso corporal. Decisiones: tramos en Gris carbón / Charcoal / Sable con nombres cortos ("Ob. I") y el completo arriba y en la etiqueta; el cambio de peso en gris (no es logro ni error). Mismo commit que T-009-20 y 21. | IA |
+| 2026-12-02 | T-009-20 | Récords recientes: hasta 3 con la mejora en verde; sin récords en 30 días, la frase y el último. Decisión: si no hay ningún récord, "Supera una de tus marcas y aquí verás tus récords." | IA |
+| 2026-12-02 | T-009-21 | Fuerza estimada con GraficaDeLinea y selector de ejercicio; la elección se recuerda (estado/tablero.js). Con "?" que explica la fórmula de Epley (RNF-009-05). Mismo commit que T-009-20 y 22. | IA |
 | 2026-12-02 | T-009-19 | Series por grupo compartidas: BarrasDeGrupos.vue sale de Progreso y la usan Progreso y el Inicio, sin cambiar su aspecto. Mismo commit que T-009-17 y 18. | IA |
 | 2026-12-02 | T-009-17 | Mapa de constancia: 84 cuadritos, el día entrenado en blanco (RN-009-14 no lo lista como logro) y los que aún no llegan solo con borde. Decisión: con "Reducir movimiento" tampoco hay retrasos escalonados (regla global de base.css). | IA |
 | 2026-12-02 | T-009-18 | Volumen por semana: 8 barras, la actual en blanco con "en curso" y las demás en gris; lista oculta para lectores de pantalla. Mismo commit que T-009-17 y 19 (tocan los mismos archivos). | IA |

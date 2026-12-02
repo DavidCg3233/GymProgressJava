@@ -7,12 +7,17 @@
 import { onMounted } from 'vue'
 
 import { cargarTablero, tablero } from '../estado/tablero.js'
+import { EXPLICACIONES } from '../progreso/explicaciones.js'
 import { textoDeActualizado } from '../reglas/tablero.js'
 import BarrasDeGrupos from './BarrasDeGrupos.vue'
 import BarrasDeVolumen from './BarrasDeVolumen.vue'
 import CifrasDeLaSemana from './CifrasDeLaSemana.vue'
 import Esqueleto from './Esqueleto.vue'
+import Explicacion from './Explicacion.vue'
+import FuerzaEstimada from './FuerzaEstimada.vue'
 import MapaDeConstancia from './MapaDeConstancia.vue'
+import RecordsRecientes from './RecordsRecientes.vue'
+import TarjetaDePeso from './TarjetaDePeso.vue'
 
 onMounted(cargarTablero)
 </script>
@@ -62,7 +67,28 @@ onMounted(cargarTablero)
           </header>
           <BarrasDeGrupos :grupos="tablero.datos.grupos" />
         </section>
-        <!-- T-009-20 a 22: récords, fuerza y peso. -->
+        <section class="tarjeta" aria-labelledby="titulo-records">
+          <header class="tablero__titulo">
+            <h3 id="titulo-records">Récords recientes</h3>
+            <span class="suave">30 días</span>
+          </header>
+          <RecordsRecientes :records="tablero.datos.records" />
+        </section>
+
+        <section class="tarjeta" aria-labelledby="titulo-fuerza">
+          <header class="tablero__titulo">
+            <h3 id="titulo-fuerza">Fuerza estimada</h3>
+            <Explicacion :texto="EXPLICACIONES.fuerza" />
+          </header>
+          <FuerzaEstimada :fuerza="tablero.datos.fuerza" />
+        </section>
+
+        <section class="tarjeta" aria-labelledby="titulo-peso">
+          <header class="tablero__titulo">
+            <h3 id="titulo-peso">Peso</h3>
+          </header>
+          <TarjetaDePeso :peso="tablero.datos.peso" />
+        </section>
       </div>
     </template>
 
@@ -83,7 +109,8 @@ onMounted(cargarTablero)
 
 .tablero__titulo {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--espacio-2);
 }

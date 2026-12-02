@@ -11,8 +11,13 @@ import {
   posicionEnLaBarra,
   textoDeActualizado,
   textoDeCambio,
+  textoDeCambioDePeso,
+  textoDeImc,
   textoDeKilos,
   textoDeMejora,
+  textoDePeso,
+  textoDeSerie,
+  tramoDelImc,
   tramosDelImc,
 } from './tablero.js'
 
@@ -153,5 +158,51 @@ describe('alturasDeVolumen', () => {
 
   it('sin volumen en ninguna semana, todas vacías (sin dividir entre 0)', () => {
     expect(alturasDeVolumen([0, 0, 0])).toEqual([0, 0, 0])
+  })
+})
+
+// --- T-009-20 a 22: récords, fuerza y peso ------------------------------------
+
+describe('textoDeImc', () => {
+  it('siempre con un decimal y coma: "24,8", "25,0"', () => {
+    expect(textoDeImc(24.8)).toBe('24,8')
+    expect(textoDeImc(25)).toBe('25,0')
+    expect(textoDeImc(13.1)).toBe('13,1')
+  })
+})
+
+describe('textoDePeso', () => {
+  it('CA-009-10a: con un decimal: "77,5 kg", "76,0 kg"', () => {
+    expect(textoDePeso(77.5)).toBe('77,5 kg')
+    expect(textoDePeso(76)).toBe('76,0 kg')
+  })
+})
+
+describe('textoDeCambioDePeso', () => {
+  it('CA-009-10a: con signo y un decimal: "−0,5 kg"', () => {
+    expect(textoDeCambioDePeso({ kg: 0.5, direccion: 'bajo' })).toBe('−0,5 kg')
+    expect(textoDeCambioDePeso({ kg: 1.2, direccion: 'subio' })).toBe('+1,2 kg')
+    expect(textoDeCambioDePeso({ kg: 0, direccion: 'igual' })).toBe('Sin cambio')
+  })
+
+  it('sin registro anterior no hay cambio', () => {
+    expect(textoDeCambioDePeso(null)).toBe('')
+  })
+})
+
+describe('textoDeSerie', () => {
+  it('"37,5 × 5" con peso; "12 reps" en peso corporal', () => {
+    expect(textoDeSerie({ peso: 37.5, reps: 5 })).toBe('37,5 × 5')
+    expect(textoDeSerie({ peso: 15, reps: 12 })).toBe('15 × 12')
+    expect(textoDeSerie({ peso: 0, reps: 12 })).toBe('12 reps')
+  })
+})
+
+describe('tramo del IMC', () => {
+  it('CA-009-11b: 24,8 cae en Normal; los bordes van al tramo de arriba', () => {
+    expect(tramoDelImc(24.8)).toBe('Normal')
+    expect(tramoDelImc(25)).toBe('Sobrepeso')
+    expect(tramoDelImc(13.1)).toBe('Bajo peso')
+    expect(tramoDelImc(52)).toBe('Obesidad III')
   })
 })

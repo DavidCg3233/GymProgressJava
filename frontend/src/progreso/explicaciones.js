@@ -18,4 +18,6 @@ export const EXPLICACIONES = {
   volumenDeLaSemana:
     'Suma de peso × reps de las series confirmadas de esta semana. El peso corporal no suma. El porcentaje compara con la semana pasada hasta el mismo día.',
   seriesDeLaSemana: 'Series confirmadas esta semana, en sesiones terminadas.',
+  fuerza:
+    'Lo máximo que podrías levantar una vez, estimado con la fórmula de Epley: peso × (1 + reps ÷ 30). Cuenta tu mejor serie de cada sesión con peso y de 1 a 12 reps.',
 }

@@ -98,3 +98,29 @@ export function alturasDeVolumen(volumenes) {
 
 /** "2026-11-30" → "30 nov". */
 export const fechaCortaDe = (iso) => fechaCorta(fechaDe(iso))
+
+// --- T-009-20 a 22: récords, fuerza y peso ------------------------------------
+
+const unDecimal = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+/** RN-009-08: el IMC siempre con un decimal ("25,0"), como en la tabla de la spec. */
+export const textoDeImc = (valor) => unDecimal.format(valor)
+
+/** RF-009-10: el peso corporal con un decimal, como en Peso corporal: "76,0 kg". */
+export const textoDePeso = (kilos) => `${unDecimal.format(kilos)} kg`
+
+/** RN-009-11: "−0,5 kg", "+1,2 kg" o "Sin cambio"; sin registro anterior, nada. */
+export function textoDeCambioDePeso(cambio) {
+  if (!cambio) return ''
+  if (cambio.direccion === 'igual') return 'Sin cambio'
+  return `${cambio.direccion === 'bajo' ? '−' : '+'}${unDecimal.format(cambio.kg)} kg`
+}
+
+/** Una serie como se lee en el gimnasio: "37,5 × 5"; en peso corporal, "12 reps". */
+export const textoDeSerie = ({ peso, reps }) => (peso > 0 ? `${numero.format(peso)} × ${reps}` : `${reps} reps`)
+
+/** El nombre del tramo en el que cae un IMC (para marcarlo en la barra). */
+export function tramoDelImc(valor) {
+  const indice = CORTES_DEL_IMC.filter((corte) => valor >= corte).length
+  return NOMBRES_DEL_IMC[indice]
+}
