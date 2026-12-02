@@ -1,0 +1,119 @@
+# Tasks 009 — Inicio como tablero
+
+| | |
+|---|---|
+| **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
+| **Creado** | 2026-12-02 |
+| **Avance** | 0 de 28 |
+
+> Mismas reglas que en las demás specs:
+> - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
+> - La IA entrega cada tarea con pruebas y una explicación corta; David escribe en la bitácora qué entendió. Sin esa línea, la tarea no se cierra.
+> - `[D]` = la hace David a mano. `[P]` = se puede hacer en paralelo con la anterior (no tocan los mismos archivos).
+> - **Todo se hace en local**, en la rama `feat/009-inicio-dashboard`. Nada va a producción hasta que la fase 7 esté completa y David diga que la entrega está lista.
+> - La rama sale de `fix/007-actualizacion-y-csp` (PR #26): ese PR se fusiona antes que este.
+
+## Fase 1 — Reglas del servidor (funciones puras)
+
+Todas en `backend/reglas/`, sin importar Django (P5). Pruebas en `backend/tests/reglas/`.
+
+- [ ] **T-009-01** IMC en 6 categorías.
+  - `reglas/cuerpo.py`: `categoria_de_imc` con Bajo peso, Normal, Sobrepeso, Obesidad I, II y III.
+  - Cumple: RN-009-08, RF-009-11. Hecho cuando: CA-009-11a pasa con su tabla de bordes a 200 cm (la categoría sale del IMC exacto, no del redondeado) y las pruebas de la 003 siguen en verde.
+- [ ] **T-009-02** Racha. [P]
+  - `reglas/tablero.py`: `racha(sesiones_por_semana, meta, hoy)`.
+  - Cumple: RN-009-04, RF-009-03. Hecho cuando: CA-009-03a (con meta 4; la semana en curso suma solo al cumplirse y nunca rompe), 03b (racha en 0: "Empieza tu racha esta semana") y 03c (sin meta: 1 sesión basta) pasan.
+- [ ] **T-009-03** Volumen por semana y comparación "a esta altura".
+  - `volumen_de_semanas(filas, hoy, semanas=8)` y `comparacion_a_esta_altura(filas, hoy)`.
+  - Cumple: RN-009-02, RN-009-03, RF-009-04, RF-009-06. Hecho cuando: CA-009-04a (2.580 kg, +20 %), CA-009-04b (semana pasada en 0: sin porcentaje) y CA-009-06a (8 semanas, las vacías en 0) pasan; el peso corporal no suma.
+- [ ] **T-009-04** Días entrenados. [P]
+  - `dias_entrenados(sesiones, desde, hasta)`.
+  - Cumple: RN-009-05, RF-009-05. Hecho cuando: CA-009-05a pasa (dos sesiones el mismo día cuentan como un día; los días que aún no llegan no se marcan; 12 semanas exactas desde el lunes).
+- [ ] **T-009-05** Récords superados.
+  - `records_superados(filas, hoy)`: en orden de RN-008 (peso primero), la primera serie de un ejercicio no cuenta, el empate tampoco, y **uno por ejercicio y por sesión** (regla nueva 1 del plan).
+  - Cumple: RN-009-06, RF-009-08. Hecho cuando: CA-009-08a, b y c pasan, más una prueba de 35 → 37,5 → 40 en una sesión que da un solo "+5 kg".
+- [ ] **T-009-06** Fuerza estimada y ejercicio por defecto.
+  - `fuerza_estimada(filas, clave, hoy)` y `ejercicio_por_defecto(filas, hoy)`; las opciones del selector.
+  - Cumple: RN-009-07, RF-009-09. Hecho cuando: CA-009-09a (121,0), 09b (1 rep: 125,0), la primera parte de 09c (por defecto: más sesiones en 12 semanas; empate, la más reciente) y 09d (sin series de 1 a 12 reps: nada) pasan, más las reglas nuevas 2 (elegido sin puntos → por defecto) y 3 (opciones con puntos, por nombre).
+
+## Fase 2 — API
+
+- [ ] **T-009-07** El peso trae el IMC de hace 30 días.
+  - `cuerpo/servicios.resumen` suma `imc_anterior`.
+  - Cumple: RN-009-10, RF-009-12. Hecho cuando: CA-009-12a (25,8 frente a 25,3) y 12b (sin registro de hace 30 días: `null`) pasan en `tests/cuerpo/test_api_peso.py`.
+- [ ] **T-009-08** `GET /api/progreso/tablero/`.
+  - `progreso/servicios.tablero(usuario, ahora, clave_de_fuerza)`, la vista y la dirección.
+  - Cumple: RF-009-02 a 13, RNF-009-01. Hecho cuando: `tests/progreso/test_api_tablero.py` comprueba la forma de la respuesta (plan, 4.3), CA-009-04c, 07a y 13a (sin sesiones: `vacio` y el peso), y que una clave de `fuerza` inválida da el ejercicio por defecto, nunca 404. El tablero de la cuenta demo responde en menos de 300 ms.
+- [ ] **T-009-09** Permisos del tablero. [P]
+  - Cumple: P3, RNF de seguridad. Hecho cuando: `tests/progreso/test_permisos.py` comprueba 401 sin acceso, que nunca aparecen datos de otra cuenta y que la clave de un ejercicio ajeno en `fuerza` no muestra nada de esa cuenta.
+
+## Fase 3 — Datos en el celular
+
+- [ ] **T-009-10** Cuentas de presentación.
+  - `frontend/src/reglas/tablero.js`: posición del marcador en la barra (escala 15 a 45, pegado al borde fuera de ella), formato de kg y de porcentaje.
+  - Cumple: RN-009-09, RF-009-11. Hecho cuando: CA-009-11b (32,7 % para 175 cm y 76 kg) y 11c (40 kg: pegado al borde izquierdo, dice 13,1) pasan.
+- [ ] **T-009-11** Estado del tablero. [P]
+  - `frontend/src/estado/tablero.js`: primero lo guardado, después el servidor; guarda con la hora; recuerda el ejercicio elegido; `olvidarDatosLocales` borra las dos claves.
+  - Cumple: RNF-009-02, RF-009-09. Hecho cuando: CA-RNF-009-02a ("Actualizado hoy a las 7:40" sin señal) y la segunda parte de CA-009-09c (el ejercicio elegido vuelve al abrir) pasan con almacén falso.
+
+## Fase 4 — Paleta y barra inferior
+
+- [ ] **T-009-12** Paleta de David, solo oscuro.
+  - `fichas.css` en un solo bloque con `color-scheme: dark`; las fichas `--plata*` pasan a `--logro`; la prueba de colores cambia a "un solo tema y solo colores permitidos".
+  - Cumple: RF-009-17, RF-009-18, RN-009-13, RN-009-14, RNF-009-04. Hecho cuando: CA-009-17b pasa (prueba en rojo primero: hoy hay dos temas y la plata); CA-009-17a (con el teléfono en claro, la app sigue oscura) y 18a (la serie confirmada en verde) se ven en el navegador.
+- [ ] **T-009-13** Color de la barra del sistema, manifiesto, íconos y `DESIGN.md`.
+  - `theme-color` y el manifiesto en `#0F0F0F`; el cuadro del logo en Sable, regenerado con `scripts/iconos.mjs`; `DESIGN.md` con la paleta nueva.
+  - Cumple: RN-009-13. Hecho cuando: la prueba de íconos pasa y el favicon responde 200 en la compilación.
+- [ ] **T-009-14** La pestaña elegida brilla y crece.
+  - `BarraInferior.vue`: `scale(1.12)` y halo con `::before`, en 200 ms; solo `transform` y `opacity`.
+  - Cumple: RF-009-16, RN-009-12. Hecho cuando: CA-009-16a pasa en `frontend/e2e/tablero.e2e.js` (escala, halo y las demás pestañas en su sitio) y, con movimiento reducido, la elegida queda grande sin animarse.
+
+## Fase 5 — El tablero en pantalla
+
+Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Los tamaños que salen de un dato van con `:style`; ningún `style` fijo (la prueba de T-007-32 lo vigila).
+
+- [ ] **T-009-15** Inicio reordenado y el armazón del tablero.
+  - `Inicio.vue` (sesión libre siempre visible), `Tablero.vue`, la forma `tablero` de `Esqueleto` y los estados: cargando, sin señal con su hora y sin sesiones.
+  - Cumple: RF-009-01, 02, 13, 14, RNF-009-01, 02. Hecho cuando: CA-009-01a y 01b (orden, con y sin sesión abierta) y 13a (cuenta nueva) pasan en el navegador, y "Hoy toca" no espera al tablero.
+- [ ] **T-009-16** Racha y cifras de la semana.
+  - `CifrasDeLaSemana.vue` y `usarConteo.js` (cuenta hasta su valor; valor final de una vez con movimiento reducido).
+  - Cumple: RF-009-03, 04, RNF-009-03, 05. Hecho cuando: con la cuenta demo se ven la racha, el anillo de sesiones, el volumen con su porcentaje (verde si sube, gris si baja) y las series; cada cifra explica cómo se calcula al tocarla.
+- [ ] **T-009-17** Mapa de constancia.
+  - `MapaDeConstancia.vue`: 12 columnas por 7 filas.
+  - Cumple: RF-009-05. Hecho cuando: los días entrenados de la cuenta demo coinciden con su historial y los cuadritos marcados tienen 3:1 contra la tarjeta.
+- [ ] **T-009-18** Volumen por semana. [P]
+  - `BarrasDeVolumen.vue`: 8 barras, la actual resaltada y marcada "en curso".
+  - Cumple: RF-009-06. Hecho cuando: las 8 barras coinciden con la respuesta del servidor y las vacías se ven en 0.
+- [ ] **T-009-19** Series por grupo, compartida con Progreso.
+  - `BarrasDeGrupos.vue` sale de Progreso y la usan las dos pantallas.
+  - Cumple: RF-009-07, RN-004-09. Hecho cuando: Progreso se ve igual que antes y el Inicio muestra los grupos de la semana de mayor a menor.
+- [ ] **T-009-20** Récords recientes. [P]
+  - `RecordsRecientes.vue`: hasta 3 filas con la mejora en verde; sin récords en 30 días, el último de todos.
+  - Cumple: RF-009-08, RN-009-14. Hecho cuando: CA-009-08c (sin récords recientes) se ve con su frase y la mejora dice "+2,5 kg" o "+2 reps".
+- [ ] **T-009-21** Fuerza estimada.
+  - `FuerzaEstimada.vue` con `GraficaDeLinea` y el selector de ejercicio.
+  - Cumple: RF-009-09. Hecho cuando: cambiar de ejercicio redibuja la línea, la elección sobrevive a recargar y, sin ejercicios que graficar, se ve la frase de RF-009-14.
+- [ ] **T-009-22** Peso y barra del IMC.
+  - `TarjetaDePeso.vue` y `BarraDeImc.vue`, usada también en `PesoCorporal.vue`.
+  - Cumple: RF-009-10, 11, 12, RN-009-09, RNF-009-04. Hecho cuando: CA-009-10a, 11d y 11e se ven en el Inicio y en Peso; los tramos se leen por sus cortes blancos y sus nombres, sin depender del color.
+- [ ] **T-009-23** Cada tarjeta lleva a su detalle.
+  - Cumple: RF-009-15. Hecho cuando: CA-009-15a pasa en el navegador (constancia, volumen y grupos → Progreso; fuerza → su evolución; récords → el ejercicio; peso → Peso corporal) y "atrás" vuelve al Inicio.
+
+## Fase 6 — Pulido con las 5 skills
+
+- [ ] **T-009-24** Pulido visual del tablero.
+  - **taste-skill**, **impeccable** (modo Operate), **emil** (`animate` y `review-animations`), **scroll-craft** (lo que aplica a una app) y **Playwright** con capturas a 375 px y en escritorio.
+  - Cumple: RNF-009-03, 04, 06, CA-009-16b, 18b, 18c. Hecho cuando: `impeccable detect` no da hallazgos; a 375 px no hay desplazamiento horizontal ni objetivos de menos de 44; 0 errores en consola con la política de contenido de producción; la entrada termina en 700 ms o menos y, con movimiento reducido, nada se anima.
+
+## Fase 7 — Cierre y despliegue
+
+- [ ] **T-009-25** Recorrer a mano todos los criterios de aceptación de la spec, en Edge y WebKit a tamaño de iPhone, con la compilación y la cuenta demo.
+- [ ] **T-009-26** [D] Probar en tu iPhone: el tablero, la barra inferior, el tema oscuro con el teléfono en claro y el ícono nuevo en la pantalla de inicio.
+- [ ] **T-009-27** Actualizar `SPECS/README.md`, el README si cambió cómo se usa, y la nota del cerebro.
+- [ ] **T-009-28** Despliegue: PR a `main`, las cuatro revisiones de CI en verde (comprobadas por la API), fusiona David y se revisa producción.
+
+## Bitácora
+
+| Fecha | Tarea | Qué entendí / qué cambió | Quién |
+|---|---|---|---|
+| | | | |

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | En revisión |
+| **Estado** | **Aprobado** por David el 2026-12-02 |
 | **Spec** | [spec.md](spec.md) (Aprobada el 2026-12-02) |
 | **Stack** | El de siempre ([plan 006](../006-sesiones/plan.md)): Django + DRF, PostgreSQL, Vue 3 como app instalable, publicada en Railway. **Sin librerías nuevas.** |
 | **Creado** | 2026-12-02 |
