@@ -10,7 +10,15 @@ from decimal import Decimal
 import pytest
 
 from reglas.progreso import SerieHecha
-from reglas.tablero import Hecha, comparacion_a_esta_altura, racha, series_de_la_semana, volumen_de_semanas
+from reglas.tablero import (
+    Hecha,
+    comparacion_a_esta_altura,
+    dias_entrenados,
+    inicio_del_mapa,
+    racha,
+    series_de_la_semana,
+    volumen_de_semanas,
+)
 
 HOY = date(2026, 12, 2)  # miércoles
 LUNES = date(2026, 11, 30)  # lunes de la semana actual
@@ -151,3 +159,22 @@ def test_las_semanas_de_antes_de_las_8_no_cuentan():
     filas = [hecha(semana(8), 5000, 1)]
 
     assert [kilos for _, kilos in volumen_de_semanas(filas, HOY)] == [0] * 8
+
+
+# --- Días entrenados (RN-009-05) ----------------------------------------------
+
+
+def test_el_mapa_empieza_el_lunes_de_hace_11_semanas():
+    assert inicio_del_mapa(HOY) == date(2026, 9, 14)
+
+
+def test_ca_009_05a_dos_sesiones_el_mismo_dia_son_un_dia():
+    fechas = [date(2026, 11, 30), date(2026, 11, 25), date(2026, 11, 25)]
+
+    assert dias_entrenados(fechas, HOY) == [date(2026, 11, 25), date(2026, 11, 30)]
+
+
+def test_los_dias_fuera_del_mapa_no_se_marcan():
+    fechas = [date(2026, 9, 13), date(2026, 9, 14), date(2026, 12, 3)]
+
+    assert dias_entrenados(fechas, HOY) == [date(2026, 9, 14)]

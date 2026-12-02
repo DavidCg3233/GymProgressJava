@@ -16,6 +16,9 @@ from .progreso import SerieHecha, inicio_de_semana
 # RF-009-06: la semana actual y las 7 anteriores.
 SEMANAS_DE_VOLUMEN = 8
 
+# RF-009-05 y RN-009-07: la semana actual y las 11 anteriores.
+SEMANAS_DEL_MAPA = 12
+
 
 @dataclass(frozen=True)
 class Hecha:
@@ -97,3 +100,14 @@ def series_de_la_semana(filas: Iterable[Hecha], hoy: date) -> int:
     """RF-009-04: series confirmadas de esta semana, de peso y de peso corporal."""
     lunes = inicio_de_semana(hoy)
     return sum(1 for fila in filas if lunes <= fila.fecha <= hoy)
+
+
+def inicio_del_mapa(hoy: date) -> date:
+    """RF-009-05: el lunes de hace 11 semanas; el mapa (y la fuerza) cubre 12 semanas."""
+    return inicio_de_semana(hoy) - timedelta(weeks=SEMANAS_DEL_MAPA - 1)
+
+
+def dias_entrenados(fechas: Iterable[date], hoy: date) -> list[date]:
+    """RN-009-05: días con al menos una sesión, sin repetir, dentro del mapa y hasta hoy."""
+    desde = inicio_del_mapa(hoy)
+    return sorted({fecha for fecha in fechas if desde <= fecha <= hoy})
