@@ -2,63 +2,73 @@
 
 | | |
 |---|---|
-| **Estado** | **Aprobado** con la [spec 007](SPECS/007-rediseno-visual/spec.md) (2026-11-11). **Pulido del 2026-12-02** (fase 5, T-007-19 a 27: pulido, esqueletos, luz y animación de datos): pendiente de tu visto bueno. Lo nuevo va marcado con *(pulido)* |
+| **Estado** | **Aprobado** con la [spec 007](SPECS/007-rediseno-visual/spec.md) (2026-11-11). **Pulido del 2026-12-02** (fase 5, T-007-19 a 27: pulido, esqueletos, luz y animación de datos; fase 6, T-007-28 a 31: logo, plata y letra de marca): pendiente de tu visto bueno. Lo nuevo va marcado con *(pulido)* |
 | **Modo** | *Operate*: la persona completa una tarea, con una mano, entre series |
 | **Muestra** | [`docs/diseno/muestra.html`](docs/diseno/muestra.html): la paleta y las piezas clave, en claro y en oscuro |
 
 ## 1. La idea
 
-**Calmado en lo visual, denso en los datos.** La pantalla casi no tiene color, ni sombras, ni cajas dentro de cajas. Lo que manda es el tamaño: el peso y las reps son lo más grande, el resto se aparta. Las acciones van en tinta y un toque de dorado marca lo que ya está hecho o logrado, así que en una pantalla quieta lo importante salta solo.
+**Calmado en lo visual, denso en los datos.** La pantalla casi no tiene color, ni sombras, ni cajas dentro de cajas. Lo que manda es el tamaño: el peso y las reps son lo más grande, el resto se aparta. Las acciones van en tinta y un toque de plata marca lo que ya está hecho o logrado, así que en una pantalla quieta lo importante salta solo.
 
-Referencias: la densidad de **Hevy** y **Strong** (series como filas de una tabla) con la calma y los patrones del **iPhone** (letra del sistema, barra de pestañas, listas agrupadas).
+Referencias: la densidad de **Hevy** y **Strong** (series como filas de una tabla) con la calma y los patrones del **iPhone** (letra del sistema para leer, barra de pestañas, listas agrupadas).
 
 **Anti-referencias:**
 - Tarjetas con borde dentro de tarjetas con borde: la app de hoy.
 - Degradados, sombras marcadas y vidrio esmerilado decorativo.
 - Emojis como íconos.
-- Más de un color "de marca", o dorado en todas partes (deja de ser especial).
+- Más de un color "de marca", o plata en todas partes (deja de ser especial).
 - Violeta.
+
+### Marca *(pulido, T-007-29)*
+
+El logo es el de David: **una G y una P en itálica con una gráfica que sube**, recortada en negativo (cinco puntos y uno grande al final, dentro del ojo de la P). Va de **plata pulida sobre un cuadro negro**, como el ícono de la app, en los dos temas.
+- Está redibujado en SVG (`componentes/Logo.vue`, geometría en `componentes/logo.js`): las letras se dibujan derechas y se inclinan 20°; la gráfica se calcula ya inclinada para que sus puntos sigan siendo círculos.
+- Los íconos de la app instalada (favicon, 192, 512, maskable con más aire para Android, y el del iPhone) salen del mismo dibujo con `node scripts/iconos.mjs`.
+- El nombre "GymProgress" va en la letra de la marca, en 700 (sección 3).
 
 ## 2. Color
 
-**Blanco y negro con toques dorados** (decidido por David el 2026-11-11, en lugar del verde pino, que se veía chillón). Premium y minimalista:
-- **Lo que se toca va en tinta:** botones principales negros en claro y blanco hueso en oscuro. Sin color de marca en las acciones.
-- **El dorado es escaso, y por eso pesa.** Solo en lo que celebra o marca estado: serie confirmada, "hecha hoy", meta cumplida, récords, la línea de las gráficas y el punto de la franja de sesión.
-- **Grises cálidos,** para que el blanco y negro se sienta cuidado y no frío.
+*(pulido, T-007-28)* **Tecnológico y moderno: negro, blanco y grises fríos, con plata** (elegido por David el 2026-12-02 con su tarjeta de referencia; reemplaza al dorado del 2026-11-11). El tema sigue al teléfono.
+- **Lo que se toca va en tinta:** botones principales negros en claro y blancos en oscuro. Sin color de marca en las acciones.
+- **La plata es escasa, y por eso pesa.** Solo en lo que celebra o marca estado: serie confirmada, "hecha hoy", meta cumplida, récords, la línea de las gráficas y el punto de la franja de sesión. En claro es **grafito** (la plata no se ve sobre blanco) y en oscuro, **plata brillante**. Los rellenos llevan un degradado metálico de `--plata-alto` (arriba, donde da la luz) a `--plata`.
+- **Grises fríos,** como el acero: la tarjeta de referencia es carbón y plata.
 
 | Token | Claro | Oscuro | Uso |
 |---|---|---|---|
-| `--fondo` | `#F7F6F2` | `#0A0A0A` | Fondo de la pantalla (en oscuro, casi negro: ahorra batería en OLED) |
-| `--superficie` | `#FFFFFF` | `#161616` | Grupos de filas, barra, menús |
-| `--superficie-2` | `#EFEEE9` | `#222222` | Controles en reposo (+/−, campos), botón secundario |
-| `--elegido` | `#FFFFFF` | `#3A3936` | *(pulido)* La pestaña elegida de un control segmentado, que se levanta sobre `--superficie-2` |
-| `--acento-alto` | `#3A3935` | `#FFFFFF` | *(pulido)* El borde de arriba del botón principal, que recibe la luz |
-
-*(pulido)* **Fichas de luz** (en `rgba`, porque son luz sobre lo de abajo, no colores propios): `--luz-ambiente` (el velo cálido de arriba), `--luz-dorada` (el reflejo de "Hoy toca" y el área de la gráfica), `--borde-arriba` y `--borde-abajo` (el borde de cada superficie), `--borde-dorado`, `--sombra-superficie`, `--sombra-boton` y `--brillo` (lo que recorre el esqueleto).
-| `--linea` | `#E4E2DC` | `#2C2C2C` | Separadores de 1 px. Nunca como borde de tarjeta |
-| `--tinta` | `#141414` | `#F2F1ED` | Texto y números |
-| `--tinta-suave` | `#5F5E59` | `#A09E98` | Etiquetas, fechas, unidades |
-| `--acento` | `#141414` | `#F2F1ED` | Lo que se toca: botón principal, destino actual, enlaces |
-| `--sobre-acento` | `#FFFFFF` | `#0A0A0A` | Texto sobre el acento |
-| `--acento-tinte` | `#EFEEE9` | `#222222` | Fondo del botón secundario |
-| `--dorado` | `#836419` | `#D4B062` | Toques dorados: lo hecho, lo logrado |
-| `--sobre-dorado` | `#FFFFFF` | `#0A0A0A` | Texto o palomita sobre el dorado |
-| `--dorado-tinte` | `#F5EEDC` | `#2A2418` | Fondo de una serie confirmada, "hecha hoy", la franja |
+| `--fondo` | `#F4F4F6` | `#0C0C0E` | Fondo de la pantalla (en oscuro, casi negro: ahorra batería en OLED) |
+| `--superficie` | `#FFFFFF` | `#17171A` | Grupos de filas, barra, menús |
+| `--superficie-2` | `#EBEBEE` | `#232327` | Controles en reposo (+/−, campos), botón secundario |
+| `--elegido` | `#FFFFFF` | `#3A3A40` | *(pulido)* La pestaña elegida de un control segmentado, que se levanta sobre `--superficie-2` |
+| `--linea` | `#E2E2E6` | `#2A2A2F` | Separadores de 1 px. Nunca como borde de tarjeta |
+| `--tinta` | `#0C0C0E` | `#F4F4F5` | Texto y números |
+| `--tinta-suave` | `#5B5B63` | `#A1A1AA` | Etiquetas, fechas, unidades |
+| `--acento` | `#0C0C0E` | `#F4F4F5` | Lo que se toca: botón principal, destino actual, enlaces |
+| `--acento-alto` | `#3A3A40` | `#FFFFFF` | *(pulido)* El borde de arriba del botón principal, que recibe la luz |
+| `--sobre-acento` | `#FFFFFF` | `#0C0C0E` | Texto sobre el acento |
+| `--acento-tinte` | `#EBEBEE` | `#232327` | Fondo del botón secundario |
+| `--plata` | `#3F3F46` | `#C4C4CC` | Lo hecho, lo logrado |
+| `--plata-alto` | `#6B6B74` | `#FAFAFA` | La parte clara del degradado metálico |
+| `--sobre-plata` | `#FFFFFF` | `#0C0C0E` | Texto o palomita sobre la plata |
+| `--plata-tinte` | `#E6E8EC` | `#26262B` | Fondo de una serie confirmada, "hecha hoy", la franja |
 | `--error` | `#B42318` | `#FF8B7B` | Errores y eliminar |
 | `--aviso` | `#8A5300` | `#F3C350` | "Sin conexión", pendientes |
 
-**Contraste medido** (WCAG, prueba automática de 22 pares por tema): todo texto ≥ 4,5:1. El dorado del tema claro es más oscuro (`#836419`, un dorado viejo) porque un dorado brillante sobre blanco no se lee (≈ 2:1). En oscuro brilla.
+*(pulido)* **Fichas del logo:** `--logo-fondo` (el cuadro: negro en claro, un poco levantado en oscuro), `--metal-1` a `--metal-4` (la plata pulida, igual en los dos temas) y `--logo-borde` (un filo de luz solo en oscuro).
+
+*(pulido)* **Fichas de luz** (en `rgba`, porque son luz sobre lo de abajo, no colores propios): `--luz-ambiente` (el velo blanco de arriba), `--luz-marca` (el reflejo metálico de "Hoy toca"), `--borde-arriba` y `--borde-abajo` (el borde de cada superficie), `--borde-marca`, `--sombra-superficie`, `--sombra-boton`, `--sombra-logo` y `--brillo` (lo que recorre el esqueleto).
+
+**Contraste medido** (WCAG, prueba automática de 25 pares por tema): todo texto ≥ 4,5:1, también sobre la parte clara del degradado metálico.
 
 El tema sigue al teléfono (`prefers-color-scheme`); la barra de estado del iPhone y `theme-color` cambian con él.
 
 ## 3. Letra
 
-La del iPhone: `-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif`. Nada se descarga.
+*(pulido, T-007-30)* **Dos letras.** Para leer, la del iPhone: `-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif`. Para la marca, **Funnel Display** (OFL), la más parecida al nombre del logo: ancha, de "o" redonda y "g" de un piso. Va solo en títulos (h1, h2), la rutina de hoy y las cifras grandes. Va dentro de la app (17 KB, solo latín) y el service worker la guarda: no se descarga de otro sitio y se ve sin señal (RNF-007-05). Se descartó Plus Jakarta Sans porque está en todas partes (el detector de impeccable la marca).
 
 | Rol | Tamaño / alto de línea | Peso | Nota |
 |---|---|---|---|
-| Título grande | 32 / 38 | 700 | Uno por pantalla, arriba a la izquierda, como en iOS. *(pulido)* Espaciado −0,022 em |
-| Título de grupo | 20 / 25 | 600 | Nombre del ejercicio, "Esta semana". *(pulido)* Espaciado −0,012 em |
+| Título grande | 32 / 38 | 700 | Uno por pantalla, arriba a la izquierda, como en iOS. *(pulido)* Letra de marca, espaciado −0,012 em |
+| Título de grupo | 20 / 25 | 600 | Nombre del ejercicio, "Esta semana". *(pulido)* Letra de marca, espaciado −0,012 em |
 | Número protagonista | 22–28 / 28–32 | 600–700 | Peso y reps de una serie, "3 de 4", la rutina de hoy. *(pulido)* Espaciado −0,02 em |
 | Cuerpo | 17 / 24 | 400 | El tamaño de texto de iOS |
 | Etiqueta | 13 / 18 | 500 | "kg", "reps", fechas, encabezados de columna en mayúsculas pequeñas con 0,04 em de espaciado |
@@ -78,10 +88,10 @@ Todos los números llevan **`font-variant-numeric: tabular-nums`** (RN-007-03), 
     - El fondo lleva un velo cálido arriba (`--luz-ambiente`) que se desplaza con la página.
     - Cada superficie (`.tarjeta`, `.grupo`) tiene un borde completo en degradado, más claro arriba que abajo, y una sombra baja (`--sombra-superficie`). En oscuro la sombra casi no se ve: la luz se lee en el borde de arriba.
     - El botón principal se ilumina desde arriba (`--acento-alto` → `--acento`) y flota con `--sombra-boton`: es el único botón con luz propia.
-    - Lo único dorado en el Inicio es "Hoy toca": un reflejo desde su esquina de arriba y el borde de arriba en dorado.
+    - Lo único con luz propia en el Inicio es "Hoy toca": un reflejo metálico desde su esquina de arriba y el borde de arriba más marcado.
     - Nunca: halos de color sin desplazamiento, vidrio como adorno, texto en degradado, rayas de un solo lado.
 - *(pulido)* **Líneas finas:** `--grueso-linea` vale 1 px y 0,5 px en pantallas Retina, como los separadores del iPhone.
-- *(pulido)* **Lo que dibuja el navegador también lleva la paleta:** la selección de texto en `--dorado-tinte`, el cursor de los campos en `--dorado` y la barra de desplazamiento fina en `--linea`.
+- *(pulido)* **Lo que dibuja el navegador también lleva la paleta:** la selección de texto en `--plata-tinte`, el cursor de los campos en `--plata` y la barra de desplazamiento fina en `--linea`.
 - **Objetivos táctiles:** mínimo 44 × 44, con 8 de separación (RNF-007-02). Un control unido `− número +` cuenta como uno: sus tres partes miden 44 de alto, se tocan por dentro y llevan 8 de aire hacia afuera.
 
 ## 5. Componentes
@@ -94,7 +104,7 @@ Todos los números llevan **`font-variant-numeric: tabular-nums`** (RN-007-03), 
 
 ### Franja de sesión (RF-007-03)
 - Va sobre la barra, con 8 de margen.
-- Una píldora en `--dorado-tinte` con un punto dorado, "Pecho · 35 min" y un chevrón.
+- Una píldora en `--plata-tinte` con un punto de plata, "Pecho · 35 min" y un chevrón.
 - Se toca entera.
 
 ### Encabezado
@@ -126,8 +136,8 @@ Rejilla de tres columnas: `peso 1,2fr | reps 1fr | ✓ 44 px`, con 8 entre colum
 - **Pendiente:** los +/− en `--superficie-2` y el círculo con contorno y el número de la serie adentro ("3").
 - **Control unido** `− número +` (decidido el 2026-11-16): los +/− de 44 × 44 y, entre ellos, el número de al menos 44 × 44 que se toca para escribirlo. Cifras de 20 px; con 5 caracteres ("472,5") bajan a 16 px para no recortarse (nunca menos: con menos de 16 px Safari hace zoom).
 - **Confirmada:**
-  - la fila con fondo `--dorado-tinte`;
-  - el círculo relleno en dorado con la palomita en lugar del número;
+  - la fila con fondo `--plata-tinte`;
+  - el círculo relleno de plata (con su degradado metálico) con la palomita en lugar del número;
   - el texto "Hecha" para lectores de pantalla;
   - los +/− se ocultan y solo queda el número. Así se distingue en escala de grises (CA-007-06a).
 - **Origen del valor** ("última vez", "de la rutina"): etiqueta debajo del número, en tinta suave.
@@ -156,12 +166,12 @@ Al presionar, el botón se oscurece un 8 % y baja al 97 % de escala en 120 ms. S
 - **Errores:** texto en `--error` junto a lo que falló.
 
 ### Gráficas
-- Línea de 2 px en dorado y puntos de 4 px; el elegido, de 6 px y relleno.
+- Línea de 2 px en plata y puntos de 4 px; el elegido, de 6 px y relleno.
   - *(pulido)* Puntos de 4,5 px y el elegido de 10 px con un aro del color de la superficie, más una guía punteada hasta abajo. Cada punto se toca en un círculo invisible de 18 px.
 - Rejilla con 3 líneas de `--linea`, sin ejes dibujados. *(pulido)* Sin caja de fondo detrás de la gráfica.
-- *(pulido, T-007-26)* Bajo la línea, un área de luz dorada que va del 20 % arriba a nada en la base.
+- *(pulido, T-007-26)* Bajo la línea, un área de luz plateada que va del 20 % arriba a nada en la base.
 - El objetivo va en línea discontinua en tinta suave.
-- Las barras de semanas: en `--superficie-2` y, si cumplen la meta, en dorado.
+- Las barras de semanas: en `--superficie-2` y, si cumplen la meta, de metal (degradado de `--plata-alto` a `--plata`).
 
 ### Estado vacío
 Una frase y una acción principal, sin ilustraciones.
@@ -179,7 +189,7 @@ Son propios, en SVG dentro de la app (RNF-007-05): trazo de 1,75, extremos redon
 - Todo dura entre 150 y 200 ms, con salida suave (`cubic-bezier(.2,.8,.2,1)`).
   - *(pulido)* La curva pasa a `cubic-bezier(.23, 1, .32, 1)`: arranca más rápido y frena más suave, así la app responde al instante. Los toques duran 120 ms (`--duracion-toque`); lo que se desliza usa `--curva-deslizar` (la del iPhone).
 - Cambiar de pantalla es un fundido de 150 ms. Confirmar una serie llena el ✓ en 150 ms.
-  - *(pulido)* La pantalla entra en 220 ms: aparece y sube 6 px. Al confirmar, el círculo se llena de dorado y la palomita crece y se dibuja de izquierda a derecha en 260 ms. Se anima la palomita, nunca el botón: el círculo mide 44 × 44 todo el tiempo.
+  - *(pulido)* La pantalla entra en 220 ms: aparece y sube 6 px. Al confirmar, el círculo se llena de plata y la palomita crece y se dibuja de izquierda a derecha en 260 ms. Se anima la palomita, nunca el botón: el círculo mide 44 × 44 todo el tiempo.
   - *(pulido)* Al presionar, se marca al instante (0 ms) y al soltar se desvanece: lo que se toca decenas de veces por sesión (+/−, filas, pestañas) nunca hace esperar.
   - *(pulido)* El menú de cuenta nace desde su botón (arriba a la derecha), en 180 ms.
   - *(pulido, T-007-27)* Lo que llega después del esqueleto aparece con un fundido de 240 ms, sin moverse.
@@ -187,6 +197,7 @@ Son propios, en SVG dentro de la app (RNF-007-05): trazo de 1,75, extremos redon
     - En Progreso, las 12 semanas crecen desde la base, de la más vieja a esta semana (560 ms, 28 ms entre una y otra), y su número aparece cuando la barra ya llegó. Después crecen las barras de grupos.
     - En las gráficas, la línea se dibuja de la primera sesión a la última en 900 ms, el área de luz aparece con ella y los puntos al final.
     - Solo al llegar los datos: cambiar la meta no lo repite; cambiar de "Serie más pesada" a "Volumen", o registrar un peso, vuelve a dibujar la línea.
+  - *(pulido, T-007-31)* En Acceso, la presentación: el logo aparece desde 0,92 de escala y después el nombre y el lema suben 8 px, escalonados 70 ms (520 ms). Se ve una vez por sesión.
 - Nada se anima al hacer desplazamiento, y nada se mueve solo. *(pulido)* La única excepción es la barra compacta del encabezado, que aparece cuando el título sale; no sigue al dedo.
 - Con "Reducir movimiento", todo es instantáneo (RNF-007-04).
 
