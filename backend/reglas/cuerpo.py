@@ -17,9 +17,12 @@ UN_DECIMAL = Decimal("0.1")
 ESTATURA_MINIMA = 100
 ESTATURA_MAXIMA = 250
 
-# RN-003-02 (OMS): límite inferior de cada categoría.
+# RN-009-08 (OMS, adultos; reemplaza a RN-003-02): límite inferior de cada
+# categoría, de mayor a menor. Por debajo de 18,5 es "Bajo peso".
 CATEGORIAS = [
-    (Decimal("30"), "Obesidad"),
+    (Decimal("40"), "Obesidad III"),
+    (Decimal("35"), "Obesidad II"),
+    (Decimal("30"), "Obesidad I"),
     (Decimal("25"), "Sobrepeso"),
     (Decimal("18.5"), "Normal"),
 ]
@@ -73,7 +76,7 @@ def imc_para_mostrar(valor: Decimal) -> Decimal:
 
 
 def categoria_de_imc(valor: Decimal) -> str:
-    """RN-003-02: se decide con el IMC exacto, nunca con el redondeado."""
+    """RN-009-08: se decide con el IMC exacto, nunca con el redondeado."""
     for limite, nombre in CATEGORIAS:
         if valor >= limite:
             return nombre

@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
 | **Creado** | 2026-12-02 |
-| **Avance** | 0 de 28 |
+| **Avance** | 1 de 28 con código (T-009-01). Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -17,7 +17,7 @@
 
 Todas en `backend/reglas/`, sin importar Django (P5). Pruebas en `backend/tests/reglas/`.
 
-- [ ] **T-009-01** IMC en 6 categorías.
+- [x] **T-009-01** IMC en 6 categorías.
   - `reglas/cuerpo.py`: `categoria_de_imc` con Bajo peso, Normal, Sobrepeso, Obesidad I, II y III.
   - Cumple: RN-009-08, RF-009-11. Hecho cuando: CA-009-11a pasa con su tabla de bordes a 200 cm (la categoría sale del IMC exacto, no del redondeado) y las pruebas de la 003 siguen en verde.
 - [ ] **T-009-02** Racha. [P]
@@ -116,4 +116,5 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-009-01 | **Prueba primero:** la tabla de CA-003-05b se amplió a los 10 bordes de CA-009-11a (estatura 200 cm) y se vio fallar en 5 (de 30 en adelante todo decía "Obesidad"). **Código:** `CATEGORIAS` pasa a 5 límites ordenados de mayor a menor (40, 35, 30, 25, 18,5); la función que recorre la lista no cambió, solo los datos. La categoría se sigue decidiendo con el IMC exacto: 139,9 kg da 34,975, se muestra 35,0 y aún es Obesidad I. **Comprobado:** servidor 728 en verde (3 omitidas, piden PostgreSQL). Ninguna pantalla compara el nombre de la categoría, así que el celular no cambia | IA |
 | | | | |
