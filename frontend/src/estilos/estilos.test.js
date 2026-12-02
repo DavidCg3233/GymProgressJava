@@ -87,7 +87,30 @@ const PARES_DE_TEXTO = [
   ['tinta-suave', 'dorado-tinte'],
   // T-007-23: la pestaña elegida del control segmentado.
   ['tinta', 'elegido'],
+  // T-007-26: el botón principal se ilumina desde arriba; su texto debe leerse en toda la altura.
+  ['sobre-acento', 'acento-alto'],
 ]
+
+// --- T-007-25: mientras llegan los datos se ve la forma de la pantalla ------
+
+describe('carga con esqueleto (T-007-25)', () => {
+  const ESQUELETO = join(SRC, 'componentes', 'Esqueleto.vue')
+  const vistas = conEstilos.filter((ruta) => ruta.endsWith('.vue') && ruta !== ESQUELETO)
+
+  it('ninguna pantalla muestra "Cargando…" como texto suelto', () => {
+    const conTexto = vistas.filter((ruta) => />\s*Cargando…\s*</.test(readFileSync(ruta, 'utf8')))
+
+    expect(conTexto).toEqual([])
+  })
+
+  it('el esqueleto se anuncia a los lectores de pantalla y sus bloques no', () => {
+    const esqueleto = readFileSync(ESQUELETO, 'utf8')
+
+    expect(esqueleto).toMatch(/role="status"/)
+    expect(esqueleto).toMatch(/class="solo-lector">Cargando…</)
+    expect(esqueleto).toMatch(/aria-hidden="true"/)
+  })
+})
 
 describe('contraste (RNF-007-01)', () => {
   it('la fórmula de WCAG da 21:1 entre blanco y negro', () => {

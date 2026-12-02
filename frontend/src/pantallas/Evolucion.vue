@@ -3,6 +3,7 @@
 import { computed, onMounted, ref } from 'vue'
 
 import Encabezado from '../componentes/Encabezado.vue'
+import Esqueleto from '../componentes/Esqueleto.vue'
 import Explicacion from '../componentes/Explicacion.vue'
 import GraficaDeLinea from '../componentes/GraficaDeLinea.vue'
 import { cargarEvolucion, mensajeDeProgreso } from '../estado/progreso.js'
@@ -58,10 +59,12 @@ onMounted(cargar)
       <button class="boton boton--ancho" type="button" @click="cargar">Reintentar</button>
     </template>
 
-    <p v-else-if="!datos" class="suave">Cargando…</p>
+    <Esqueleto v-else-if="!datos" forma="grafica" />
 
-    <section v-else class="tarjeta">
-      <div class="selector" role="group" aria-label="Qué graficar">
+    <section v-else class="tarjeta al-llegar">
+      <!-- T-007-25: el mismo control segmentado de Progreso; la marca se desliza a la opción elegida. -->
+      <div class="selector" :class="{ 'selector--segunda': modo === 'volumen' }" role="group" aria-label="Qué graficar">
+        <span class="selector__marca" aria-hidden="true" />
         <button
           v-for="opcion in [
             { valor: 'pesada', texto: 'Serie más pesada' },
@@ -91,25 +94,47 @@ onMounted(cargar)
   flex-wrap: wrap;
 }
 
+/* Igual que las pestañas de Progreso (DESIGN.md, Control segmentado). */
 .selector {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border: 1px solid var(--linea);
+  padding: 2px;
   border-radius: var(--radio);
-  overflow: hidden;
+  background: var(--superficie-2);
+}
+
+.selector__marca {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border-radius: calc(var(--radio) - 2px);
+  background: var(--elegido);
+  box-shadow: var(--sombra-elegida);
+  transition: transform 280ms var(--curva-deslizar);
+}
+
+.selector--segunda .selector__marca {
+  transform: translateX(100%);
 }
 
 .selector__opcion {
+  position: relative;
   min-height: var(--tamano-toque);
   border: 0;
-  background: var(--superficie);
-  color: var(--tinta);
+  background: none;
+  color: var(--tinta-suave);
+  font-size: 15px;
+  font-weight: 500;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--duracion) ease;
 }
 
 .selector__opcion--activa {
-  background: var(--acento);
-  color: var(--sobre-acento);
+  color: var(--tinta);
   font-weight: 600;
 }
 </style>

@@ -3,7 +3,9 @@
 import { onMounted, ref } from 'vue'
 
 import Encabezado from '../componentes/Encabezado.vue'
+import Esqueleto from '../componentes/Esqueleto.vue'
 import GuardarComoRutina from '../componentes/GuardarComoRutina.vue'
+import Icono from '../componentes/Icono.vue'
 import { cargarHistorial, cargarSesion, eliminarSesion } from '../estado/sesion.js'
 import { NOMBRE_SESION_LIBRE } from '../reglas/textos.js'
 
@@ -121,12 +123,14 @@ onMounted(() => cargar(1))
     <Encabezado titulo="Historial" />
 
     <p v-if="error" class="mensaje mensaje--error" role="alert">{{ error }}</p>
+    <!-- T-007-25: la primera página llega del servidor; mientras, la silueta de la lista. -->
+    <Esqueleto v-else-if="cargando && sesiones.length === 0" forma="lista" />
     <p v-else-if="!cargando && sesiones.length === 0" class="suave">
       Aún no tienes sesiones terminadas. La primera aparecerá aquí.
     </p>
 
     <!-- T-007-14: la lista es un grupo de filas, como en Ajustes del iPhone. -->
-    <ul v-if="sesiones.length" class="grupo">
+    <ul v-if="sesiones.length" class="grupo al-llegar">
       <li v-for="sesion in sesiones" :key="sesion.id">
         <button class="grupo__fila registro" type="button" @click="abrir(sesion.id)">
           <span class="grupo__texto">
@@ -136,7 +140,7 @@ onMounted(() => cargar(1))
               {{ sesion.series }} {{ sesion.series === 1 ? 'serie' : 'series' }}
             </span>
           </span>
-          <span class="registro__ir" aria-hidden="true">›</span>
+          <Icono class="registro__ir" nombre="derecha" :tamano="18" />
         </button>
       </li>
     </ul>
@@ -149,7 +153,7 @@ onMounted(() => cargar(1))
 
 <style scoped>
 .registro__ir {
-  font-size: 22px;
+  flex: none;
   color: var(--tinta-suave);
 }
 
