@@ -263,7 +263,7 @@ onMounted(cargar)
   width: 10px;
   height: 10px;
   border-radius: 2px;
-  background: linear-gradient(180deg, var(--plata-alto), var(--plata));
+  background: var(--logro);
 }
 
 .cifra {
@@ -327,9 +327,9 @@ onMounted(cargar)
   }
 }
 
-/* T-007-28: la semana cumplida es de metal, iluminada desde arriba. */
+/* RN-009-14: la semana que cumple la meta, en verde. */
 .semanas__semana--cumple .semanas__barra {
-  background: linear-gradient(180deg, var(--plata-alto), var(--plata));
+  background: var(--logro);
 }
 
 .semanas__semana:last-child .semanas__cifra {

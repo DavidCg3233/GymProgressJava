@@ -29,7 +29,7 @@ const largo = computed(() =>
   grafica.value.puntos.reduce((total, punto, i, puntos) => (i === 0 ? 0 : total + Math.hypot(punto.x - puntos[i - 1].x, punto.y - puntos[i - 1].y)), 0),
 )
 
-// T-007-26: la luz bajo la línea, de la plata arriba a nada en la base.
+// T-007-26: la luz bajo la línea, del blanco arriba a nada en la base (RN-009-13: las líneas de las gráficas van en blanco).
 const BASE = AREA.alto - AREA.margen
 const area = computed(() => {
   const puntos = grafica.value.puntos
@@ -143,7 +143,7 @@ watch(
 
 .grafica__linea {
   fill: none;
-  stroke: var(--plata);
+  stroke: var(--tinta);
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -170,12 +170,12 @@ watch(
 }
 
 .grafica__luz-arriba {
-  stop-color: var(--plata);
+  stop-color: var(--tinta);
   stop-opacity: 0.2;
 }
 
 .grafica__luz-abajo {
-  stop-color: var(--plata);
+  stop-color: var(--tinta);
   stop-opacity: 0;
 }
 
@@ -192,14 +192,14 @@ watch(
 }
 
 .grafica__punto {
-  fill: var(--plata);
+  fill: var(--tinta);
   pointer-events: none;
   transition: r var(--duracion) var(--curva);
   /* Los puntos aparecen cuando la línea ya pasó por ellos. */
   animation: encender-area 240ms ease 600ms backwards;
 }
 
-/* El elegido: relleno de plata con un aro del color de la superficie, para que se despegue de la línea. */
+/* El elegido: relleno blanco con un aro del color de la superficie, para que se despegue de la línea. */
 .grafica__punto--elegido {
   stroke: var(--superficie);
   stroke-width: 2.5;

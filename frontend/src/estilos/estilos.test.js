@@ -1,4 +1,5 @@
 // Las fichas de diseño mandan (T-007-01, T-007-02 · RN-007-04 · RNF-007-01 · DESIGN.md, sección 2).
+// Desde la spec 009: un solo tema oscuro con la paleta de David (T-009-12 · RN-009-13, 14 · CA-009-17b).
 //
 // Lee los archivos como texto: así la regla vale para cualquier pantalla nueva.
 
@@ -36,18 +37,80 @@ describe('los colores salen de las fichas', () => {
   })
 })
 
-// --- T-007-02: contraste medido en los dos temas -----------------------------
+// --- T-009-12: un solo tema, con la paleta de David (RN-009-13) --------------
 
-function fichasDe(bloque) {
-  return Object.fromEntries([...bloque.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map(([, nombre, hex]) => [nombre, hex]))
+const css = () => readFileSync(FICHAS, 'utf8')
+
+function fichas() {
+  const raiz = css().match(/:root\s*\{([^}]*)\}/)[1]
+  return Object.fromEntries([...raiz.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map(([, nombre, valor]) => [nombre, valor.trim()]))
 }
 
-function temas() {
-  const css = readFileSync(FICHAS, 'utf8')
-  const claro = css.match(/:root\s*\{([^}]*)\}/)
-  const oscuro = css.match(/prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([^}]*)\}/)
-  return { claro: fichasDe(claro[1]), oscuro: fichasDe(oscuro[1]) }
+// RN-009-13: los 5 de la paleta; RN-009-14: el verde; RF-009-18: el rojo de los errores.
+const PALETA = ['#0F0F0F', '#1A1A1A', '#2B2B2B', '#36454F', '#051229']
+const VERDE = '#22C55E'
+const ROJO = '#FF8B7B'
+
+const aRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+const hex = (rgb) => '#' + rgb.map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase()
+
+/** Blanco, negro y sus grises: los tres canales casi iguales (el gris de zinc lleva una pizca de azul). */
+const esGris = (rgb) => Math.max(...rgb) - Math.min(...rgb) <= 12
+
+function permitido(rgb) {
+  return esGris(rgb) || [...PALETA, VERDE, ROJO].includes(hex(rgb))
 }
+
+function coloresDe(texto) {
+  const hexes = [...texto.matchAll(/#[0-9a-fA-F]{6}\b/g)].map(([valor]) => aRgb(valor))
+  const rgbas = [...texto.matchAll(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/g)].map(([, r, g, b]) => [r, g, b].map(Number))
+  return [...hexes, ...rgbas]
+}
+
+/** Un color con transparencia (rgba) pintado sobre un fondo opaco. */
+function sobre(valor, fondo) {
+  const rgba = valor.match(/rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/)
+  if (!rgba) return valor
+  const alfa = Number(rgba[4])
+  return hex(aRgb(fondo).map((c, i) => Math.round(Number(rgba[i + 1]) * alfa + c * (1 - alfa))))
+}
+
+describe('un solo tema oscuro (RF-009-17)', () => {
+  it('no hay tema claro: sin prefers-color-scheme y con color-scheme: dark', () => {
+    expect(css()).not.toMatch(/prefers-color-scheme/)
+    expect(css()).toMatch(/color-scheme:\s*dark\s*;/)
+  })
+
+  it('CA-009-17a: fondo Onyx, tarjetas Obsidian y texto blanco', () => {
+    expect(fichas()).toMatchObject({ fondo: '#0F0F0F', superficie: '#1A1A1A', tinta: '#FFFFFF' })
+  })
+
+  it('CA-009-17b: los únicos colores son los de la paleta, blanco y grises, el verde y el rojo de error', () => {
+    const fuera = coloresDe(css()).filter((rgb) => !permitido(rgb)).map(hex)
+
+    expect(fuera).toEqual([])
+  })
+
+  it('el verde es el de logro y el rojo, el de error', () => {
+    expect(fichas()).toMatchObject({ logro: VERDE, error: ROJO })
+  })
+
+  it('no queda ninguna ficha de plata ni de aviso (T-007-28 se reemplaza)', () => {
+    const conPlata = conEstilos.filter((ruta) => /var\(--(plata|aviso)/.test(readFileSync(ruta, 'utf8')))
+
+    expect(conPlata).toEqual([])
+    expect(Object.keys(fichas()).filter((nombre) => /^plata|^aviso/.test(nombre))).toEqual([])
+  })
+
+  it('toda ficha que se usa existe', () => {
+    const todo = [FICHAS, ...conEstilos].map((ruta) => readFileSync(ruta, 'utf8')).join('\n')
+    // También las que pone el código con :style, como '--orden': indice.
+    const definidas = new Set([...todo.matchAll(/(--[a-z0-9-]+)['"]?\s*:/g)].map(([, nombre]) => nombre))
+    const usadas = new Set([...todo.matchAll(/var\(\s*(--[a-z0-9-]+)/g)].map(([, nombre]) => nombre))
+
+    expect([...usadas].filter((nombre) => !definidas.has(nombre))).toEqual([])
+  })
+})
 
 function luminancia(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -60,37 +123,36 @@ export function contraste(a, b) {
   return (claro + 0.05) / (oscuro + 0.05)
 }
 
-// Cada texto sobre cada fondo donde puede aparecer (DESIGN.md, sección 5).
+// Cada texto sobre cada fondo donde puede aparecer (DESIGN.md, sección 5 · plan 009, 4.4).
+// El gris (--tinta-suave) nunca va sobre Charcoal (--elegido, --linea): da 3,9.
 const PARES_DE_TEXTO = [
   ['tinta', 'fondo'],
   ['tinta', 'superficie'],
   ['tinta', 'superficie-2'],
+  ['tinta', 'elegido'],
+  ['tinta', 'tinte'],
   ['tinta', 'acento-tinte'],
   ['tinta-suave', 'fondo'],
   ['tinta-suave', 'superficie'],
   ['tinta-suave', 'superficie-2'],
+  ['tinta-suave', 'tinte'],
   ['tinta-suave', 'acento-tinte'],
   ['acento', 'fondo'],
   ['acento', 'superficie'],
   ['acento', 'acento-tinte'],
   ['sobre-acento', 'acento'],
-  ['error', 'fondo'],
-  ['error', 'superficie'],
-  ['aviso', 'fondo'],
-  ['aviso', 'superficie'],
-  // T-007-28: la plata reemplaza al dorado en lo que celebra o marca estado.
-  ['plata', 'fondo'],
-  ['plata', 'superficie'],
-  ['plata', 'plata-tinte'],
-  ['sobre-plata', 'plata'],
-  ['tinta', 'plata-tinte'],
-  ['tinta-suave', 'plata-tinte'],
-  // Lo plateado lleva un degradado metálico: su texto debe leerse también en la parte más clara.
-  ['sobre-plata', 'plata-alto'],
-  // T-007-23: la pestaña elegida del control segmentado.
-  ['tinta', 'elegido'],
   // T-007-26: el botón principal se ilumina desde arriba; su texto debe leerse en toda la altura.
   ['sobre-acento', 'acento-alto'],
+  ['error', 'fondo'],
+  ['error', 'superficie'],
+  // RN-009-14: el verde como texto ("+2,5 kg") y el texto sobre el verde, en Onyx.
+  ['logro', 'fondo'],
+  ['logro', 'superficie'],
+  ['logro', 'superficie-2'],
+  ['sobre-logro', 'logro'],
+  // La fila de una serie confirmada lleva un velo verde sobre la tarjeta.
+  ['tinta', 'logro-tinte'],
+  ['tinta-suave', 'logro-tinte'],
 ]
 
 // --- T-007-25: mientras llegan los datos se ve la forma de la pantalla ------
@@ -142,17 +204,10 @@ describe('contraste (RNF-007-01)', () => {
     expect(contraste('#FFFFFF', '#000000')).toBeCloseTo(21, 5)
   })
 
-  it('los dos temas tienen las mismas fichas', () => {
-    const { claro, oscuro } = temas()
+  it.each(PARES_DE_TEXTO)('--%s sobre --%s llega a 4,5:1', (texto, fondo) => {
+    const todas = fichas()
+    const base = sobre(todas[fondo], todas.superficie)
 
-    expect(Object.keys(oscuro).sort()).toEqual(Object.keys(claro).sort())
+    expect(contraste(todas[texto], base)).toBeGreaterThanOrEqual(4.5)
   })
-
-  for (const tema of ['claro', 'oscuro']) {
-    it.each(PARES_DE_TEXTO)(`${tema}: --%s sobre --%s llega a 4,5:1`, (texto, fondo) => {
-      const fichas = temas()[tema]
-
-      expect(contraste(fichas[texto], fichas[fondo])).toBeGreaterThanOrEqual(4.5)
-    })
-  }
 })

@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
 | **Creado** | 2026-12-02 |
-| **Avance** | 11 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 12 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -58,7 +58,7 @@ Todas en `backend/reglas/`, sin importar Django (P5). Pruebas en `backend/tests/
 
 ## Fase 4 — Paleta y barra inferior
 
-- [ ] **T-009-12** Paleta de David, solo oscuro.
+- [x] **T-009-12** Paleta de David, solo oscuro.
   - `fichas.css` en un solo bloque con `color-scheme: dark`; las fichas `--plata*` pasan a `--logro`; la prueba de colores cambia a "un solo tema y solo colores permitidos".
   - Cumple: RF-009-17, RF-009-18, RN-009-13, RN-009-14, RNF-009-04. Hecho cuando: CA-009-17b pasa (prueba en rojo primero: hoy hay dos temas y la plata); CA-009-17a (con el teléfono en claro, la app sigue oscura) y 18a (la serie confirmada en verde) se ven en el navegador.
 - [ ] **T-009-13** Color de la barra del sistema, manifiesto, íconos y `DESIGN.md`.
@@ -116,6 +116,7 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-009-12 | **Prueba primero:** 13 en rojo: sin tema claro y con `color-scheme: dark`, CA-009-17a (Onyx, Obsidian, blanco), CA-009-17b (solo la paleta, blanco y grises, el verde y el rojo; también los `rgba`), sin fichas de plata ni de aviso, toda ficha que se usa existe, y 24 pares de contraste en un solo tema (el gris nunca sobre Charcoal; el texto sobre el velo verde de la serie se mide pintado sobre la tarjeta). **Tropiezo:** al escribir la prueba se coló un carácter invisible (un retroceso) dentro de la expresión de colores y la prueba de CA-009-17b pasaba sin mirar nada; la encontré porque pasaba con el ámbar todavía en el archivo. Una prueba que pasa cuando no debe es peor que una que falla. **Código:** `fichas.css` en un bloque; `--logro`, `--sobre-logro`, `--logro-tinte` y `--tinte` nuevas; `--plata*` y `--aviso` fuera. **Decisión que cambia el plan:** el plan decía que el punto de la franja de sesión pasaba a verde, pero RN-009-14 dice que el verde es solo lo logrado; una sesión abierta no es un logro, así que va en blanco. La referencia de récord del editor de rutinas tampoco es un récord nuevo: va en blanco. **Comprobado en el navegador** (demo, 375 px, teléfono en tema claro): fondo rgb(15,15,15) y texto blanco; al confirmar una serie, el círculo es verde #22C55E, la palomita Onyx y la fila con el velo verde; 0 errores en consola. Vitest 471 | IA |
 | 2026-12-02 | T-009-11 | **Prueba primero:** 8 pruebas en rojo sin el módulo, con el servidor falso y el IndexedDB simulado de `sesion.test.js`: con señal trae y muestra; CA-RNF-009-02a (abrí a las 7:40 con señal, a las 9:15 sin señal: veo lo guardado y "Actualizado hoy a las 7:40"); sin nada guardado no inventa; un 502 es como no tener señal; otro error deja el tablero y su mensaje; CA-009-09c (elijo sentadilla y al volver a abrir se pide con `?fuerza=sentadilla`); la clave va escapada (`press de banca & más`); y al salir de la cuenta no queda ni el tablero ni el ejercicio. **Código:** `cargarTablero`, `elegirEjercicio` y `olvidarTablero`. Las dos claves viven en el mismo almacén que la sesión, así que `borrarTodo` ya las borra; `olvidarDatosLocales` solo suma limpiar lo que está en pantalla. **Decisión:** un error que no es de conexión no rompe el inicio: el tablero es secundario, "Hoy toca" sigue funcionando. Comprobado: Vitest 492 en verde | IA |
 | 2026-12-02 | T-009-10 | **Prueba primero:** 23 pruebas en rojo sin el módulo: CA-009-11b (24,8 → 32,7 % del ancho), 11c (13,1 y 48 se pegan a los bordes), los 6 tramos que cubren la barra sin huecos, los kilos con punto de miles, el cambio con signo, la mejora y CA-RNF-009-02a ("Actualizado hoy a las 7:40", ayer, o con su fecha). **Código:** `posicionEnLaBarra` es una regla de tres de 15 a 45 recortada a 0–100; `tramosDelImc` sale de los mismos cortes, así barra y categorías nunca se contradicen. **Detalle:** el formato del sistema escribe "28 de nov"; la fecha corta se arma a mano ("28 nov"). El menos de "−5 %" es el signo tipográfico, no un guion. Comprobado: 23 pruebas en verde | IA |
 | 2026-12-02 | T-009-09 | **Pruebas:** el tablero entra en las de sin acceso (401) y contraseña temporal (403); otra cuenta con sesión, meta, estatura y peso no deja nada en el mío (`vacio` y peso null); y pedir `?fuerza=sentadilla` cuando la sentadilla es de otra cuenta da mi press, con mis opciones y solo mis 300 kg. **Sin rojo:** pasaron desde el principio, porque la vista hereda los permisos de la base de la API y `_filas` ya filtra por usuario; quedan como guardia por si un cambio futuro lo rompe. **Tropiezo:** la primera versión dependía de la fecha real (en enero el 9 de noviembre saldría del mapa); el reloj quedó fijo. Comprobado: 74 pruebas de progreso en verde | IA |

@@ -25,13 +25,13 @@
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   /* Lo que el navegador dibuja solo también lleva la paleta (T-007-19). */
-  accent-color: var(--plata);
+  accent-color: var(--tinta);
   scrollbar-width: thin;
   scrollbar-color: var(--linea) transparent;
 }
 
 ::selection {
-  background: var(--plata-tinte);
+  background: var(--elegido);
   color: var(--tinta);
 }
 
@@ -103,7 +103,7 @@ textarea {
 
 input,
 textarea {
-  caret-color: var(--plata);
+  caret-color: var(--tinta);
 }
 
 /* Cada pantalla entra con un fundido corto (DESIGN.md, sección 7): sube 6 px y aparece.
@@ -276,11 +276,11 @@ button.grupo__fila:active {
   text-align: right;
 }
 
-/* Lo hecho o logrado: el toque de plata (DESIGN.md, sección 2 · T-007-28). */
+/* Lo hecho o logrado: el verde (RN-009-14). */
 .logrado {
   font-size: 13px;
   font-weight: 600;
-  color: var(--plata);
+  color: var(--logro);
 }
 
 /* Encabezado de un grupo o de una columna. */
@@ -455,7 +455,7 @@ button.grupo__fila:active {
   height: 8px;
   margin-right: var(--espacio-2);
   border-radius: 50%;
-  background: var(--aviso);
+  background: var(--tinta);
   vertical-align: 1px;
 }
 
