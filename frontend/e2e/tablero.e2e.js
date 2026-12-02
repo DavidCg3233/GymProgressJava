@@ -170,3 +170,94 @@ test.describe('el inicio como tablero (RF-009-01, 02, 13)', () => {
     await expect(sesionLibre(page).or(continuar(page))).toBeEnabled()
   })
 })
+
+// --- T-009-16: la racha y las cifras de la semana ----------------------------
+
+const VERDE = 'rgb(34, 197, 94)'
+const GRIS = 'rgb(161, 161, 170)'
+const colorDe = (localizador) => localizador.evaluate((el) => getComputedStyle(el).color)
+const conSemana = (semana, racha = CON_DATOS.racha) => ({ ...CON_DATOS, racha, semana: { ...CON_DATOS.semana, ...semana } })
+
+test.describe('la racha y las cifras de la semana (RF-009-03, 04)', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test('CA-009-04a: racha, sesiones frente a la meta, volumen con su cambio en verde y series', async ({ page }) => {
+    await servirTablero(page, CON_DATOS)
+    await entrar(page)
+    const tablero = tableroDe(page)
+
+    await expect(tablero.getByRole('button', { name: /Racha/ })).toContainText('3 semanas')
+    await expect(tablero.getByRole('button', { name: /Sesiones/ })).toContainText('1 de 4')
+    await expect(tablero.getByRole('button', { name: /Volumen/ })).toContainText('2.580 kg')
+    await expect(tablero.getByRole('button', { name: /Series/ })).toContainText('6')
+    // RN-009-14: un volumen que sube es un logro.
+    expect(await colorDe(tablero.getByText('+20 %'))).toBe(VERDE)
+  })
+
+  test('RNF-009-05: cada cifra explica cómo se calcula al tocarla', async ({ page }) => {
+    await servirTablero(page, CON_DATOS)
+    await entrar(page)
+    const volumen = tableroDe(page).getByRole('button', { name: /Volumen/ })
+
+    await volumen.click()
+
+    await expect(volumen).toHaveAttribute('aria-expanded', 'true')
+    await expect(tableroDe(page).getByText(/semana pasada hasta el mismo día/)).toBeVisible()
+    await tableroDe(page).getByRole('button', { name: /Racha/ }).click()
+    await expect(volumen).toHaveAttribute('aria-expanded', 'false')
+    await expect(tableroDe(page).getByText(/Semanas seguidas/)).toBeVisible()
+  })
+
+  test('CA-009-03b y 04b: racha en 0, volumen que baja en gris y sin porcentaje si la semana pasada fue 0', async ({ page }) => {
+    let datos = conSemana({ cambio_volumen: -5 }, 0)
+    await servirTablero(page, () => datos)
+    await entrar(page)
+    const tablero = tableroDe(page)
+
+    await expect(tablero.getByText('Empieza tu racha esta semana')).toBeVisible()
+    expect(await colorDe(tablero.getByText('−5 %'))).toBe(GRIS)
+
+    datos = conSemana({ cambio_volumen: null })
+    await page.reload()
+    await expect(tablero.getByRole('button', { name: /Volumen/ })).toContainText('2.580 kg')
+    await expect(tablero.getByRole('button', { name: /Volumen/ })).not.toContainText('%')
+  })
+
+  test('CA-009-04c: con meta 4 y 2 sesiones el anillo está lleno a la mitad; al cumplir, se pone verde', async ({ page }) => {
+    let datos = conSemana({ sesiones: 2, meta: 4 })
+    await servirTablero(page, () => datos)
+    await entrar(page)
+    // El anillo es dibujo (aria-hidden): el botón ya dice "2 de 4".
+    await expect(tableroDe(page).getByRole('button', { name: /Sesiones/ })).toContainText('2 de 4')
+    const anillo = tableroDe(page).locator('.anillo')
+
+    await expect.poll(() => anillo.getAttribute('data-lleno')).toBe('0.5')
+    await expect
+      .poll(() => anillo.locator('.anillo__avance').evaluate((c) => parseFloat(getComputedStyle(c).strokeDashoffset) / c.getTotalLength()))
+      .toBeCloseTo(0.5, 1)
+
+    datos = conSemana({ sesiones: 4, meta: 4 })
+    await page.reload()
+    const lleno = tableroDe(page).locator('.anillo[data-lleno="1"]')
+    await expect.poll(() => lleno.locator('.anillo__avance').evaluate((c) => getComputedStyle(c).stroke)).toBe(VERDE)
+  })
+
+  test('sin meta: las sesiones de la semana sin anillo', async ({ page }) => {
+    await servirTablero(page, conSemana({ sesiones: 2, meta: null }))
+    await entrar(page)
+
+    await expect(tableroDe(page).getByRole('button', { name: /Sesiones/ })).toContainText('2')
+    await expect(tableroDe(page).locator('.anillo')).toHaveCount(0)
+  })
+
+  test('CA-RNF-009-03a: con "Reducir movimiento" las cifras aparecen en su valor final', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await servirTablero(page, CON_DATOS)
+    await entrar(page)
+    const volumen = tableroDe(page).getByRole('button', { name: /Volumen/ })
+
+    await volumen.waitFor()
+    // Se lee una sola vez, sin esperar: si contara, aún no habría llegado.
+    expect(await volumen.innerText()).toContain('2.580 kg')
+  })
+})

@@ -8,6 +8,7 @@ import { onMounted } from 'vue'
 
 import { cargarTablero, tablero } from '../estado/tablero.js'
 import { textoDeActualizado } from '../reglas/tablero.js'
+import CifrasDeLaSemana from './CifrasDeLaSemana.vue'
 import Esqueleto from './Esqueleto.vue'
 
 onMounted(cargarTablero)
@@ -28,7 +29,9 @@ onMounted(cargarTablero)
       <p v-if="tablero.sinConexion" class="tablero__actualizado suave">
         {{ textoDeActualizado(tablero.actualizado, new Date()) }}
       </p>
-      <!-- T-009-16 a 22: las tarjetas, en el orden de RF-009-02. -->
+      <!-- Las tarjetas, en el orden de RF-009-02. -->
+      <CifrasDeLaSemana :racha="tablero.datos.racha" :semana="tablero.datos.semana" />
+      <!-- T-009-17 a 22: mapa, volumen, grupos, récords, fuerza y peso. -->
     </template>
 
     <!-- Sin señal y sin nada guardado: un aviso tranquilo, nunca una pantalla de error. -->

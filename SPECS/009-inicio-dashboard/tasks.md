@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
 | **Creado** | 2026-12-02 |
-| **Avance** | 15 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 16 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -75,7 +75,7 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 - [x] **T-009-15** Inicio reordenado y el armazón del tablero.
   - `Inicio.vue` (sesión libre siempre visible), `Tablero.vue`, la forma `tablero` de `Esqueleto` y los estados: cargando, sin señal con su hora y sin sesiones.
   - Cumple: RF-009-01, 02, 13, 14, RNF-009-01, 02. Hecho cuando: CA-009-01a y 01b (orden, con y sin sesión abierta) y 13a (cuenta nueva) pasan en el navegador, y "Hoy toca" no espera al tablero.
-- [ ] **T-009-16** Racha y cifras de la semana.
+- [x] **T-009-16** Racha y cifras de la semana.
   - `CifrasDeLaSemana.vue` y `usarConteo.js` (cuenta hasta su valor; valor final de una vez con movimiento reducido).
   - Cumple: RF-009-03, 04, RNF-009-03, 05. Hecho cuando: con la cuenta demo se ven la racha, el anillo de sesiones, el volumen con su porcentaje (verde si sube, gris si baja) y las series; cada cifra explica cómo se calcula al tocarla.
 - [ ] **T-009-17** Mapa de constancia.
@@ -116,6 +116,7 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-009-16 | Cifras de la semana y usarConteo. Decisiones: sin meta no hay anillo, solo el número; la cifra que se explica se marca con borde blanco y no con Charcoal (verde y gris no llegan a 4,5:1 sobre Charcoal); la racha va en blanco (RN-009-14 no la lista como logro). | IA |
 | 2026-12-02 | T-009-15 | Armazón del tablero y sus estados. Decisiones: la sección se titula "Tu progreso"; las e2e del tablero simulan su respuesta con route y el service worker bloqueado; 01b descarta la sesión que abre y espera a que el servidor la cierre. | IA |
 | 2026-12-02 | T-009-14 | Halo y escala de la pestaña elegida. Decisión: e2e/ayudas.js con `entrar` compartido y workers: 1 para que las e2e no dependan del orden; la elegida no cede al tocarla. DESIGN.md anota el halo como la única excepción a "nunca un halo". | IA |
 | 2026-12-02 | T-009-13 | **Prueba primero:** 3 en rojo en `logo.test.js`: index.html con un solo `theme-color` Onyx sin `media`, `color-scheme: dark` y la barra de estado del iPhone en negro; el manifiesto sobre Onyx; y el cuadro del favicon en Sable. **Código:** index.html, `vite.config.js` y `scripts/iconos.mjs` (el cuadro pasa de negro a Sable); los 5 íconos regenerados y revisados a ojo (el monograma metálico se lee bien sobre el azul noche). `DESIGN.md`: la sección 2 se reescribe con la paleta, el verde y el rojo; las piezas que eran de plata (fila de serie, franja, gráficas) quedan descritas con sus colores nuevos. **Comprobado:** Vitest 474 y la compilación: `dist/` trae el favicon y el manifiesto con `theme_color` #0F0F0F. **No** comprobado: el ícono en la pantalla de inicio de tu iPhone (T-009-26) | IA |
