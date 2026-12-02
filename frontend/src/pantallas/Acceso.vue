@@ -27,10 +27,11 @@ async function enviar() {
 <template>
   <main class="pantalla acceso">
     <!-- T-007-15: la marca arriba, el formulario como un grupo. -->
+    <!-- T-007-24: la marca grande arriba y el formulario abajo, donde llega el pulgar. -->
     <header class="acceso__marca">
       <span class="acceso__raya" aria-hidden="true"></span>
       <h1>GymProgress</h1>
-      <p class="suave">Tus series, con o sin señal.</p>
+      <p class="suave acceso__lema">Tus series, con o sin señal.</p>
     </header>
 
     <form class="tarjeta" @submit.prevent="enviar">
@@ -59,29 +60,57 @@ async function enviar() {
       </button>
     </form>
 
-    <p class="suave">Las cuentas las crea el dueño de la app. Si olvidaste tu contraseña, pídele una temporal.</p>
+    <p class="suave acceso__nota">Las cuentas las crea el dueño de la app. Si olvidaste tu contraseña, pídele una temporal.</p>
   </main>
 </template>
 
 <style scoped>
 .acceso {
-  min-height: 90dvh;
-  align-content: center;
+  min-height: calc(100dvh - env(safe-area-inset-top));
+  grid-template-rows: 1fr auto auto;
+  padding-top: var(--espacio-8);
+  padding-bottom: calc(var(--espacio-6) + env(safe-area-inset-bottom));
 }
 
 .acceso__marca {
+  align-self: center;
   display: grid;
-  gap: var(--espacio-1);
+  gap: var(--espacio-2);
 }
 
 .acceso__raya {
-  width: 32px;
-  height: 4px;
+  width: 28px;
+  height: 3px;
+  margin-bottom: var(--espacio-2);
   border-radius: 2px;
   background: var(--dorado);
 }
 
 .acceso__marca h1 {
-  font-size: 34px;
+  font-size: 44px;
+  line-height: 48px;
+  letter-spacing: -0.035em;
+}
+
+.acceso__lema {
+  font-size: 17px;
+}
+
+.acceso form {
+  padding: var(--espacio-5) var(--espacio-4) var(--espacio-4);
+  gap: var(--espacio-4);
+}
+
+.acceso__nota {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* En una pantalla grande (un portátil) todo va junto y centrado. */
+@media (min-width: 600px) and (min-height: 640px) {
+  .acceso {
+    grid-template-rows: auto;
+    align-content: center;
+  }
 }
 </style>
