@@ -173,6 +173,7 @@ def test_ca_003_01a_peso_actual_cambio_e_imc(api):
         "fecha": HOY,
         "cambio": {"kg": 1.0, "direccion": "bajo"},
         "imc": {"valor": 25.8, "categoria": "Sobrepeso"},
+        "imc_anterior": None,
         "objetivo": None,
     }
 
@@ -221,3 +222,48 @@ def test_el_actual_es_el_de_fecha_mas_reciente_no_el_ultimo_escrito(api):
     pesar(api, "2026-10-01", 83)  # se registra después un peso viejo
 
     assert datos(api)["resumen"]["actual"] == 79.0
+
+
+# --- IMC de hace 30 días (T-009-07) -------------------------------------------
+
+
+def dos_de_diciembre(api, reloj):
+    """Adelanta el reloj y vuelve a entrar: el acceso se vence a los 7 días."""
+    reloj._ahora = datetime(2026, 12, 2, 12, tzinfo=ZoneInfo("America/Bogota"))
+    api.client.force_login(api.cuenta, backend=BACKEND)
+
+
+def ca_009_12a(api, reloj):
+    dos_de_diciembre(api, reloj)
+    api.put(f"{URL}estatura/", estatura=175)
+    for fecha, peso in [("2026-10-31", 80), ("2026-11-02", 79), ("2026-11-20", 78), ("2026-12-01", 77.5)]:
+        assert pesar(api, fecha, peso).status_code == 200
+
+
+def test_ca_009_12a_el_imc_de_hace_30_dias_es_el_del_registro_mas_reciente_de_entonces(api, miercoles):
+    ca_009_12a(api, miercoles)
+
+    resumen = datos(api)["resumen"]
+
+    assert resumen["imc"] == {"valor": 25.3, "categoria": "Sobrepeso"}
+    assert resumen["imc_anterior"] == {"valor": 25.8, "categoria": "Sobrepeso"}
+
+
+def test_ca_009_12b_sin_registros_de_hace_30_dias_no_hay_imc_anterior(api, miercoles):
+    dos_de_diciembre(api, miercoles)
+    api.put(f"{URL}estatura/", estatura=175)
+    pesar(api, "2026-11-03", 79)
+    pesar(api, "2026-12-01", 77.5)
+
+    assert datos(api)["resumen"]["imc_anterior"] is None
+
+
+def test_el_imc_anterior_usa_la_estatura_de_hoy_y_sin_ella_no_hay(api, miercoles):
+    ca_009_12a(api, miercoles)
+    api.put(f"{URL}estatura/", estatura=180)
+
+    assert datos(api)["resumen"]["imc_anterior"] == {"valor": 24.4, "categoria": "Normal"}
+
+    api.cuenta.estatura_cm = None
+    api.cuenta.save(update_fields=["estatura_cm"])
+    assert datos(api)["resumen"]["imc_anterior"] is None

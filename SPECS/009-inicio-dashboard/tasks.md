@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
 | **Creado** | 2026-12-02 |
-| **Avance** | 6 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 7 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -38,7 +38,7 @@ Todas en `backend/reglas/`, sin importar Django (P5). Pruebas en `backend/tests/
 
 ## Fase 2 — API
 
-- [ ] **T-009-07** El peso trae el IMC de hace 30 días.
+- [x] **T-009-07** El peso trae el IMC de hace 30 días.
   - `cuerpo/servicios.resumen` suma `imc_anterior`.
   - Cumple: RN-009-10, RF-009-12. Hecho cuando: CA-009-12a (25,8 frente a 25,3) y 12b (sin registro de hace 30 días: `null`) pasan en `tests/cuerpo/test_api_peso.py`.
 - [ ] **T-009-08** `GET /api/progreso/tablero/`.
@@ -116,6 +116,7 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-009-07 | **Prueba primero:** CA-009-12a (hoy 2 dic, 175 cm: actual 25,3 y de hace 30 días 25,8, el del 2 nov, que cuenta porque son 30 días justos), 12b (el registro más viejo es del 3 nov: null) y que usa la estatura de hoy (con 180 cm, 24,4 Normal; sin estatura, null). Comprobado en rojo quitando el código: fallan las 4 (la de la 003 porque su respuesta ahora tiene la clave nueva). **Código:** `resumen(usuario, registros, hoy)`: como `registros` ya viene del más reciente al más antiguo, el primero con fecha de hace 30 días o más es el que toca. El IMC (valor y categoría) pasó a `_imc` para no escribir la misma cuenta dos veces. **Tropiezo:** adelantar el reloj de la prueba 3 semanas vencía el acceso (7 días) y daba 401; la prueba vuelve a entrar después de mover el reloj. Comprobado: 54 pruebas de cuerpo en verde | IA |
 | 2026-12-02 | T-009-06 | **Prueba primero:** CA-009-09a (100 × 5 → 116,7; 110 × 3 → 121,0; la de 15 reps no cuenta), 09b (125 × 1 → 125,0), 09c en el servidor (6 y 6 sesiones: gana el press, el más reciente), 09d (solo peso corporal: sin opciones ni ejercicio), la regla nueva 3 (opciones con puntos, por nombre sin importar tildes) y la 2 (elegido sin puntos, de otra cuenta, vacío o ninguno → el de por defecto); rojo sin las funciones. **Código:** `fuerza_de_serie` es Epley con `Decimal` (así 116,666… redondea bien a 116,7); `_puntos` arma, por ejercicio, la mayor fuerza de cada sesión en las 12 semanas, y de ahí salen la gráfica, las opciones y el de por defecto, para que las tres usen el mismo criterio de "se puede graficar". El de por defecto solo elige entre ejercicios con puntos: si no, unas dominadas frecuentes darían una tarjeta vacía. Comprobado: 45 pruebas del tablero y 293 de reglas en verde | IA |
 | 2026-12-02 | T-009-05 | **Prueba primero:** CA-009-08a (curl "+2 reps" y press inclinado "+2,5 kg", del más nuevo al más viejo; sin el remo, que es la primera vez, ni la sentadilla, de hace 43 días), 08b (empate), 08c (sin recientes: el último, la sentadilla del 20 oct), la regla nueva 1 y bordes: menos peso con más reps no supera (manda el peso), en peso corporal la mejora son reps, una sesión floja no baja el récord, máximo 3 y 30 días justos cuentan. **Código:** `records_superados` agrupa por ejercicio y por sesión en orden de tiempo; en cada sesión toma la mejor serie (`mejor_serie` de la 004) y la compara con `supera` de la 008 contra el récord con el que llegaste. Reutiliza las dos reglas: si un día cambia qué es "superar", cambia en un solo lugar. `records_del_inicio` corta en 3 y en 30 días. Comprobado: 30 pruebas del tablero en verde | IA |
 | 2026-12-02 | T-009-04 | **Prueba primero:** CA-009-05a (el 25 nov con dos sesiones sale una vez; el 30 sí, el 1 dic no) y los bordes: el mapa empieza el lunes 14 sep (12 semanas exactas), el domingo 13 sep y el jueves 3 dic (futuro) quedan fuera; rojo sin las funciones. **Código:** `inicio_del_mapa(hoy)` y `dias_entrenados(fechas, hoy)`: un conjunto de fechas (así un día no se repite) filtrado entre el inicio del mapa y hoy, en orden. Que los cuadritos del jueves al domingo no se pinten lo hace la pantalla: el servidor solo manda días entrenados. Comprobado: 19 pruebas del tablero en verde | IA |
