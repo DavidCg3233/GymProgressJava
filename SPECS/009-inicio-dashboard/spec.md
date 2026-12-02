@@ -341,7 +341,7 @@ La semana pasada, de lunes a miércoles: 2.150 kg (completa: 4.000 kg).
 - **Then** se ve en gris, no en verde ni en rojo.
 
 **CA-009-18c** (RF-009-18)
-- **When** escribo un peso de 500 kg
+- **When** escribo un peso de 600 kg (fuera de 0 a 500, RN-006-02)
 - **Then** el mensaje de error se ve en rojo, y es lo único rojo de la pantalla.
 
 **CA-RNF-009-02a** (RNF-009-02)
