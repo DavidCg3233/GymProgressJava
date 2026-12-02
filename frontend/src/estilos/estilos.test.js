@@ -114,6 +114,29 @@ describe('carga con esqueleto (T-007-25)', () => {
   })
 })
 
+// --- T-007-32: nada de estilos escritos en el HTML ----------------------------
+// En producción la política de contenido dice `style-src 'self'` (RNF-SEG-05):
+// el navegador ignora todo `style="…"` fijo y lo que dependía de él se rompe.
+// Vue convierte los `style` fijos en HTML; los `:style` los aplica por código, que sí se permite.
+
+describe('la pantalla cumple la política de contenido (T-007-32)', () => {
+  const plantillas = conEstilos.filter((ruta) => ruta.endsWith('.vue'))
+
+  it('ningún componente escribe un style="…" fijo en su plantilla', () => {
+    const conEstiloFijo = plantillas.filter((ruta) => /(^|\s)style="/m.test(readFileSync(ruta, 'utf8')))
+
+    expect(conEstiloFijo).toEqual([])
+  })
+
+  it('index.html no trae estilos ni scripts escritos dentro', () => {
+    const indice = readFileSync(join(SRC, '..', 'index.html'), 'utf8')
+
+    expect(indice).not.toMatch(/\sstyle="/)
+    expect(indice).not.toMatch(/<style[\s>]/)
+    expect(indice).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/)
+  })
+})
+
 describe('contraste (RNF-007-01)', () => {
   it('la fórmula de WCAG da 21:1 entre blanco y negro', () => {
     expect(contraste('#FFFFFF', '#000000')).toBeCloseTo(21, 5)

@@ -19,24 +19,24 @@ const BARRAS = [30, 55, 40, 70, 45, 80, 60, 35, 75, 50, 65, 90]
       <!-- Inicio: saludo, lo que toca hoy, sesión libre y últimas sesiones. -->
       <template v-if="forma === 'inicio'">
         <div class="esqueleto__pila">
-          <span class="esqueleto__bloque" style="width: 62%; height: 32px" />
-          <span class="esqueleto__bloque" style="width: 42%; height: 15px" />
+          <span class="esqueleto__bloque ancho-62 alto-32" />
+          <span class="esqueleto__bloque ancho-42 alto-15" />
         </div>
         <div class="esqueleto__pila">
-          <span class="esqueleto__bloque esqueleto__etiqueta" style="width: 22%" />
+          <span class="esqueleto__bloque esqueleto__etiqueta ancho-22" />
           <div class="grupo esqueleto__caja">
-            <span class="esqueleto__bloque" style="width: 55%; height: 28px" />
-            <span class="esqueleto__bloque" style="width: 30%; height: 15px" />
+            <span class="esqueleto__bloque ancho-55 alto-28" />
+            <span class="esqueleto__bloque ancho-30 alto-15" />
             <span class="esqueleto__bloque esqueleto__boton" />
           </div>
         </div>
         <span class="esqueleto__bloque esqueleto__boton esqueleto__boton--suelto" />
         <div class="esqueleto__pila">
-          <span class="esqueleto__bloque esqueleto__etiqueta" style="width: 34%" />
+          <span class="esqueleto__bloque esqueleto__etiqueta ancho-34" />
           <div class="grupo">
             <div v-for="n in 3" :key="n" class="esqueleto__fila">
               <span class="esqueleto__bloque" :style="{ width: `${48 - n * 6}%` }" />
-              <span class="esqueleto__bloque" style="width: 22%; height: 15px" />
+              <span class="esqueleto__bloque ancho-22 alto-15" />
             </div>
           </div>
         </div>
@@ -45,26 +45,26 @@ const BARRAS = [30, 55, 40, 70, 45, 80, 60, 35, 75, 50, 65, 90]
       <!-- Progreso: esta semana con sus barras, series por grupo y récords. -->
       <template v-else-if="forma === 'progreso'">
         <div class="tarjeta">
-          <span class="esqueleto__bloque" style="width: 38%; height: 22px" />
-          <span class="esqueleto__bloque" style="width: 58%; height: 28px" />
+          <span class="esqueleto__bloque ancho-38 alto-22" />
+          <span class="esqueleto__bloque ancho-58 alto-28" />
           <span class="esqueleto__bloque esqueleto__campo" />
           <div class="esqueleto__barras">
             <span v-for="(alto, indice) in BARRAS" :key="indice" class="esqueleto__bloque" :style="{ height: `${alto}%` }" />
           </div>
         </div>
         <div class="tarjeta">
-          <span class="esqueleto__bloque" style="width: 64%; height: 22px" />
+          <span class="esqueleto__bloque ancho-64 alto-22" />
           <div v-for="n in 4" :key="n" class="esqueleto__grupo">
-            <span class="esqueleto__bloque" style="height: 15px" />
+            <span class="esqueleto__bloque alto-15" />
             <span class="esqueleto__bloque" :style="{ width: `${100 - n * 18}%`, height: '6px' }" />
-            <span class="esqueleto__bloque" style="height: 15px" />
+            <span class="esqueleto__bloque alto-15" />
           </div>
         </div>
         <div class="tarjeta">
-          <span class="esqueleto__bloque" style="width: 30%; height: 22px" />
+          <span class="esqueleto__bloque ancho-30 alto-22" />
           <div v-for="n in 3" :key="n" class="esqueleto__pila esqueleto__record">
             <span class="esqueleto__bloque" :style="{ width: `${56 - n * 5}%` }" />
-            <span class="esqueleto__bloque" style="width: 38%; height: 15px" />
+            <span class="esqueleto__bloque ancho-38 alto-15" />
           </div>
         </div>
       </template>
@@ -74,7 +74,7 @@ const BARRAS = [30, 55, 40, 70, 45, 80, 60, 35, 75, 50, 65, 90]
         <div class="tarjeta">
           <div class="esqueleto__dos">
             <div v-for="n in 2" :key="n" class="esqueleto__pila">
-              <span class="esqueleto__bloque" style="width: 45%; height: 13px" />
+              <span class="esqueleto__bloque ancho-45 alto-13" />
               <span class="esqueleto__bloque esqueleto__campo" />
             </div>
           </div>
@@ -83,8 +83,8 @@ const BARRAS = [30, 55, 40, 70, 45, 80, 60, 35, 75, 50, 65, 90]
         <div class="tarjeta">
           <div class="esqueleto__tres">
             <div v-for="n in 3" :key="n" class="esqueleto__pila">
-              <span class="esqueleto__bloque" style="width: 55%; height: 15px" />
-              <span class="esqueleto__bloque" style="width: 80%; height: 22px" />
+              <span class="esqueleto__bloque ancho-55 alto-15" />
+              <span class="esqueleto__bloque ancho-80 alto-22" />
             </div>
           </div>
           <span class="esqueleto__bloque esqueleto__lienzo" />
@@ -97,8 +97,8 @@ const BARRAS = [30, 55, 40, 70, 45, 80, 60, 35, 75, 50, 65, 90]
           <span class="esqueleto__bloque esqueleto__campo" />
           <span class="esqueleto__bloque esqueleto__lienzo" />
           <div class="esqueleto__extremos">
-            <span class="esqueleto__bloque" style="width: 28%; height: 15px" />
-            <span class="esqueleto__bloque" style="width: 28%; height: 15px" />
+            <span class="esqueleto__bloque ancho-28 alto-15" />
+            <span class="esqueleto__bloque ancho-28 alto-15" />
           </div>
         </div>
       </template>
@@ -167,6 +167,29 @@ const BARRAS = [30, 55, 40, 70, 45, 80, 60, 35, 75, 50, 65, 90]
     transform: translateX(100%);
   }
 }
+
+/*
+ * Medidas de cada renglón (T-007-32). Van en clases y no en el atributo style: la política
+ * de contenido de producción ignora los estilos escritos en el HTML. Las que salen
+ * de una cuenta (:style) sí se aplican, porque Vue las pone por código.
+ */
+.ancho-22 { width: 22%; }
+.ancho-28 { width: 28%; }
+.ancho-30 { width: 30%; }
+.ancho-34 { width: 34%; }
+.ancho-38 { width: 38%; }
+.ancho-42 { width: 42%; }
+.ancho-45 { width: 45%; }
+.ancho-55 { width: 55%; }
+.ancho-58 { width: 58%; }
+.ancho-62 { width: 62%; }
+.ancho-64 { width: 64%; }
+.ancho-80 { width: 80%; }
+.alto-13 { height: 13px; }
+.alto-15 { height: 15px; }
+.alto-22 { height: 22px; }
+.alto-28 { height: 28px; }
+.alto-32 { height: 32px; }
 
 .esqueleto__etiqueta {
   height: 12px;
