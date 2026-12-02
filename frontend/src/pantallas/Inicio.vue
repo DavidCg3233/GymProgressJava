@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import Encabezado from '../componentes/Encabezado.vue'
 import EstadoDeSincronizacion from '../componentes/EstadoDeSincronizacion.vue'
 import GuardarComoRutina from '../componentes/GuardarComoRutina.vue'
+import Icono from '../componentes/Icono.vue'
 import MenuDeCuenta from '../componentes/MenuDeCuenta.vue'
 import { acceso } from '../estado/acceso.js'
 import { empezarSesionDesdeRutina, empezarSesionLibre, estado } from '../estado/sesion.js'
@@ -114,7 +115,10 @@ function empezar() {
             <span class="suave">
               {{ rutina.ejercicios.length }} {{ rutina.ejercicios.length === 1 ? 'ejercicio' : 'ejercicios' }}
             </span>
-            <span v-if="hechas.includes(rutina.id)" class="logrado">✓ Hecha hoy</span>
+            <span v-if="hechas.includes(rutina.id)" class="logrado inicio__hecha">
+              <Icono nombre="palomita" :tamano="14" :grosor="2.5" />
+              Hecha hoy
+            </span>
           </div>
           <button
             class="boton boton--ancho"
@@ -159,18 +163,26 @@ function empezar() {
 <style scoped>
 .inicio__hoy {
   display: grid;
-  gap: var(--espacio-3);
-  padding: var(--espacio-4);
+  gap: var(--espacio-4);
+  padding: var(--espacio-5) var(--espacio-4) var(--espacio-4);
 }
 
 .inicio__rutina {
   display: grid;
-  gap: 2px;
+  gap: var(--espacio-1);
 }
 
+/* Lo que toca hoy es lo más grande del Inicio después del saludo. */
 .inicio__nombre {
-  font-size: 24px;
-  line-height: 28px;
-  font-weight: 600;
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.inicio__hecha {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
 }
 </style>
