@@ -261,3 +261,72 @@ test.describe('la racha y las cifras de la semana (RF-009-03, 04)', () => {
     expect(await volumen.innerText()).toContain('2.580 kg')
   })
 })
+
+// --- T-009-17 a 19: constancia, volumen por semana y series por grupo ---------
+
+/** Contraste WCAG entre dos colores "rgb(r, g, b)". */
+function contraste(a, b) {
+  const luz = (rgb) => {
+    const [r, g, bl] = rgb.match(/\d+/g).slice(0, 3).map((c) => {
+      const v = Number(c) / 255
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+  }
+  const [claro, oscuro] = [luz(a), luz(b)].sort((x, y) => y - x)
+  return (claro + 0.05) / (oscuro + 0.05)
+}
+
+test.describe('las gráficas del tablero (RF-009-05, 06, 07)', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test.beforeEach(async ({ page }) => {
+    await servirTablero(page, CON_DATOS)
+    await entrar(page)
+  })
+
+  test('CA-009-05a: el mapa marca los días entrenados, no el 1 dic, y deja sin pintar los que aún no llegan', async ({ page }) => {
+    const mapa = tableroDe(page).locator('.mapa')
+    const estado = (fecha) => mapa.locator(`[data-fecha="${fecha}"]`).getAttribute('data-estado')
+
+    await expect(mapa.locator('[data-fecha]')).toHaveCount(84)
+    await expect(mapa).toHaveAttribute('aria-label', '2 días entrenados en las últimas 12 semanas')
+    expect(await estado('2026-11-25')).toBe('entrenado')
+    expect(await estado('2026-11-30')).toBe('entrenado')
+    expect(await estado('2026-12-01')).toBe('libre')
+    for (const fecha of ['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']) {
+      expect(await estado(fecha)).toBe('futuro')
+    }
+
+    // RNF-009-04: el cuadrito marcado se distingue 3:1 de la tarjeta.
+    const marcado = await mapa.locator('[data-estado="entrenado"]').first().evaluate((el) => getComputedStyle(el).backgroundColor)
+    const tarjeta = await mapa.evaluate((el) => getComputedStyle(el.closest('.tarjeta')).backgroundColor)
+    expect(contraste(marcado, tarjeta)).toBeGreaterThanOrEqual(3)
+  })
+
+  test('CA-009-06a: 8 barras en orden, la semana sin entrenar vacía y la actual "en curso"', async ({ page }) => {
+    const barras = tableroDe(page).locator('.volumen__semana')
+
+    await expect(barras).toHaveCount(8)
+    expect(await barras.evaluateAll((todas) => todas.map((b) => Number(b.dataset.volumen)))).toEqual([
+      3100, 0, 3800, 4200, 3900, 4400, 4000, 2580,
+    ])
+    expect(await barras.nth(1).getAttribute('data-alto')).toBe('0')
+    await expect(barras.nth(7)).toHaveClass(/volumen__semana--actual/)
+    await expect(barras.nth(7)).toContainText('en curso')
+    await expect(barras.nth(6)).not.toContainText('en curso')
+  })
+
+  test('CA-009-07a: en el inicio, las series por grupo de mayor a menor, también las de 0', async ({ page }) => {
+    const filas = tableroDe(page).locator('.grupos__grupo')
+
+    await expect(filas).toHaveText([/Pecho\s*9/, /Bíceps\s*4/, /Pierna\s*0/])
+  })
+
+  test('T-009-19: Progreso sigue mostrando sus series por grupo con la misma pieza', async ({ page }) => {
+    await page.locator('nav[aria-label="Secciones"] button', { hasText: 'Progreso' }).click()
+
+    const tarjeta = page.locator('.tarjeta', { has: page.getByRole('heading', { name: 'Series por grupo esta semana' }) })
+    await expect(tarjeta.locator('.grupos__grupo').first()).toBeVisible()
+  })
+})

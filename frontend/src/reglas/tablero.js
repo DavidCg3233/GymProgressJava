@@ -61,3 +61,40 @@ export function textoDeActualizado(momento, ahora = new Date()) {
 }
 
 const medianoche = (fecha) => new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()).getTime()
+
+// --- T-009-17: el mapa de constancia (RF-009-05, RN-009-05) -------------------
+
+const DIAS_DEL_MAPA = 12 * 7
+
+/** "2026-12-02" como fecha local (sin pasar por UTC, que la correría un día). */
+const fechaDe = (iso) => {
+  const [anio, mes, dia] = iso.split('-').map(Number)
+  return new Date(anio, mes - 1, dia)
+}
+const isoDe = (fecha) =>
+  `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`
+
+/**
+ * Los 84 cuadritos del mapa, de lunes a domingo, desde `desde` (un lunes).
+ * Cada uno: `entrenado`, `libre` o `futuro` (aún no llega: no se pinta).
+ */
+export function diasDelMapa(desde, hoy, entrenados) {
+  const marcados = new Set(entrenados)
+  const inicio = fechaDe(desde)
+  return Array.from({ length: DIAS_DEL_MAPA }, (_, indice) => {
+    const fecha = isoDe(new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + indice))
+    const estado = fecha > hoy ? 'futuro' : marcados.has(fecha) ? 'entrenado' : 'libre'
+    return { fecha, estado }
+  })
+}
+
+// --- T-009-18: el volumen por semana (RF-009-06) ------------------------------
+
+/** Alto de cada barra en %, frente a la semana más alta. */
+export function alturasDeVolumen(volumenes) {
+  const mayor = Math.max(0, ...volumenes)
+  return volumenes.map((volumen) => (mayor === 0 ? 0 : Math.round((volumen / mayor) * 100)))
+}
+
+/** "2026-11-30" → "30 nov". */
+export const fechaCortaDe = (iso) => fechaCorta(fechaDe(iso))

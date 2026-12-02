@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
 | **Creado** | 2026-12-02 |
-| **Avance** | 16 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 19 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -78,13 +78,13 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 - [x] **T-009-16** Racha y cifras de la semana.
   - `CifrasDeLaSemana.vue` y `usarConteo.js` (cuenta hasta su valor; valor final de una vez con movimiento reducido).
   - Cumple: RF-009-03, 04, RNF-009-03, 05. Hecho cuando: con la cuenta demo se ven la racha, el anillo de sesiones, el volumen con su porcentaje (verde si sube, gris si baja) y las series; cada cifra explica cómo se calcula al tocarla.
-- [ ] **T-009-17** Mapa de constancia.
+- [x] **T-009-17** Mapa de constancia.
   - `MapaDeConstancia.vue`: 12 columnas por 7 filas.
   - Cumple: RF-009-05. Hecho cuando: los días entrenados de la cuenta demo coinciden con su historial y los cuadritos marcados tienen 3:1 contra la tarjeta.
-- [ ] **T-009-18** Volumen por semana. [P]
+- [x] **T-009-18** Volumen por semana. [P]
   - `BarrasDeVolumen.vue`: 8 barras, la actual resaltada y marcada "en curso".
   - Cumple: RF-009-06. Hecho cuando: las 8 barras coinciden con la respuesta del servidor y las vacías se ven en 0.
-- [ ] **T-009-19** Series por grupo, compartida con Progreso.
+- [x] **T-009-19** Series por grupo, compartida con Progreso.
   - `BarrasDeGrupos.vue` sale de Progreso y la usan las dos pantallas.
   - Cumple: RF-009-07, RN-004-09. Hecho cuando: Progreso se ve igual que antes y el Inicio muestra los grupos de la semana de mayor a menor.
 - [ ] **T-009-20** Récords recientes. [P]
@@ -116,6 +116,9 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-009-19 | Series por grupo compartidas: BarrasDeGrupos.vue sale de Progreso y la usan Progreso y el Inicio, sin cambiar su aspecto. Mismo commit que T-009-17 y 18. | IA |
+| 2026-12-02 | T-009-17 | Mapa de constancia: 84 cuadritos, el día entrenado en blanco (RN-009-14 no lo lista como logro) y los que aún no llegan solo con borde. Decisión: con "Reducir movimiento" tampoco hay retrasos escalonados (regla global de base.css). | IA |
+| 2026-12-02 | T-009-18 | Volumen por semana: 8 barras, la actual en blanco con "en curso" y las demás en gris; lista oculta para lectores de pantalla. Mismo commit que T-009-17 y 19 (tocan los mismos archivos). | IA |
 | 2026-12-02 | T-009-16 | Cifras de la semana y usarConteo. Decisiones: sin meta no hay anillo, solo el número; la cifra que se explica se marca con borde blanco y no con Charcoal (verde y gris no llegan a 4,5:1 sobre Charcoal); la racha va en blanco (RN-009-14 no la lista como logro). | IA |
 | 2026-12-02 | T-009-15 | Armazón del tablero y sus estados. Decisiones: la sección se titula "Tu progreso"; las e2e del tablero simulan su respuesta con route y el service worker bloqueado; 01b descarta la sesión que abre y espera a que el servidor la cierre. | IA |
 | 2026-12-02 | T-009-14 | Halo y escala de la pestaña elegida. Decisión: e2e/ayudas.js con `entrar` compartido y workers: 1 para que las e2e no dependan del orden; la elegida no cede al tocarla. DESIGN.md anota el halo como la única excepción a "nunca un halo". | IA |

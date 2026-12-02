@@ -3,6 +3,7 @@
 // Lo calcula el servidor: sin conexión se avisa y se puede reintentar.
 import { computed, onMounted, ref } from 'vue'
 
+import BarrasDeGrupos from '../componentes/BarrasDeGrupos.vue'
 import Encabezado from '../componentes/Encabezado.vue'
 import Esqueleto from '../componentes/Esqueleto.vue'
 import Explicacion from '../componentes/Explicacion.vue'
@@ -50,7 +51,6 @@ const estaSemana = computed(() => datos.value?.semanas.at(-1)?.sesiones ?? 0)
 const mayorSemana = computed(() =>
   Math.max(1, datos.value?.meta ?? 0, ...(datos.value?.semanas ?? []).map((semana) => semana.sesiones)),
 )
-const mayorGrupo = computed(() => Math.max(1, ...(datos.value?.grupos ?? []).map((grupo) => grupo.series)))
 
 async function cargar() {
   error.value = ''
@@ -172,13 +172,7 @@ onMounted(cargar)
           <h2>Series por grupo esta semana</h2>
           <Explicacion :texto="EXPLICACIONES.grupos" />
         </header>
-        <ul class="grupos">
-          <li v-for="(grupo, indice) in datos.grupos" :key="grupo.nombre" class="grupos__grupo" :style="{ '--orden': indice }">
-            <span>{{ grupo.nombre }}</span>
-            <span class="grupos__barra"><span :style="{ width: `${(grupo.series / mayorGrupo) * 100}%` }" /></span>
-            <strong>{{ grupo.series }}</strong>
-          </li>
-        </ul>
+        <BarrasDeGrupos :grupos="datos.grupos" />
       </section>
 
       <!-- RF-004-04: tocar un récord abre su gráfica (RF-004-09). -->
@@ -340,51 +334,6 @@ onMounted(cargar)
 .semanas__pie {
   margin: 0;
   font-size: 0.75rem;
-}
-
-.grupos {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--espacio-2);
-}
-
-.grupos__grupo {
-  display: grid;
-  grid-template-columns: 6.5rem 1fr 2rem;
-  align-items: center;
-  gap: var(--espacio-2);
-}
-
-.grupos__grupo strong {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Barras finas y en tinta suave: el número de la derecha es lo que se lee. */
-.grupos__barra {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--superficie-2);
-  overflow: hidden;
-}
-
-.grupos__barra span {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--tinta-suave);
-  /* T-007-27: crecen desde la izquierda, después de las semanas. */
-  transform-origin: left;
-  animation: crecer-grupo 560ms var(--curva) backwards;
-  animation-delay: calc(200ms + var(--orden) * 40ms);
-}
-
-@keyframes crecer-grupo {
-  from {
-    transform: scaleX(0);
-  }
 }
 
 .record {

@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  alturasDeVolumen,
   CORTES_DEL_IMC,
+  diasDelMapa,
   posicionEnLaBarra,
   textoDeActualizado,
   textoDeCambio,
@@ -103,5 +105,53 @@ describe('cuándo se actualizó (RNF-009-02)', () => {
     expect(textoDeActualizado(new Date(2026, 10, 28, 18, 0).toISOString(), ahora)).toBe(
       'Actualizado el 28 nov a las 18:00',
     )
+  })
+})
+
+// --- T-009-17: el mapa de constancia (RF-009-05, RN-009-05) -------------------
+
+
+describe('diasDelMapa', () => {
+  // CA-009-05a: hoy es miércoles 2 de diciembre; el mapa empieza el lunes 14 de septiembre.
+  const dias = diasDelMapa('2026-09-14', '2026-12-02', ['2026-11-25', '2026-11-30'])
+  const de = (fecha) => dias.find((dia) => dia.fecha === fecha)
+
+  it('son 84 cuadritos, de lunes a domingo, desde el lunes de hace 11 semanas', () => {
+    expect(dias).toHaveLength(84)
+    expect(dias[0].fecha).toBe('2026-09-14')
+    expect(dias[6].fecha).toBe('2026-09-20')
+    expect(dias.at(-1).fecha).toBe('2026-12-06')
+  })
+
+  it('CA-009-05a: marca los días entrenados, no el 1 dic, y del 3 al 6 dic aún no llegan', () => {
+    expect(de('2026-11-25').estado).toBe('entrenado')
+    expect(de('2026-11-30').estado).toBe('entrenado')
+    expect(de('2026-12-01').estado).toBe('libre')
+    expect(de('2026-12-02').estado).toBe('libre')
+    expect(['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'].map((fecha) => de(fecha).estado)).toEqual([
+      'futuro',
+      'futuro',
+      'futuro',
+      'futuro',
+    ])
+  })
+
+  it('cruza el cambio de mes y de año sin saltarse días', () => {
+    const enero = diasDelMapa('2026-11-16', '2027-02-03', [])
+    expect(enero.map((dia) => dia.fecha)).toContain('2026-12-31')
+    expect(enero.map((dia) => dia.fecha)).toContain('2027-01-01')
+    expect(new Set(enero.map((dia) => dia.fecha)).size).toBe(84)
+  })
+})
+
+// --- T-009-18: el volumen por semana (RF-009-06) ------------------------------
+
+describe('alturasDeVolumen', () => {
+  it('la semana más alta llena la barra y las demás van en proporción', () => {
+    expect(alturasDeVolumen([3100, 0, 3800, 4200, 3900, 4400, 4000, 2580])).toEqual([70, 0, 86, 95, 89, 100, 91, 59])
+  })
+
+  it('sin volumen en ninguna semana, todas vacías (sin dividir entre 0)', () => {
+    expect(alturasDeVolumen([0, 0, 0])).toEqual([0, 0, 0])
   })
 })

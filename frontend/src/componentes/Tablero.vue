@@ -8,8 +8,11 @@ import { onMounted } from 'vue'
 
 import { cargarTablero, tablero } from '../estado/tablero.js'
 import { textoDeActualizado } from '../reglas/tablero.js'
+import BarrasDeGrupos from './BarrasDeGrupos.vue'
+import BarrasDeVolumen from './BarrasDeVolumen.vue'
 import CifrasDeLaSemana from './CifrasDeLaSemana.vue'
 import Esqueleto from './Esqueleto.vue'
+import MapaDeConstancia from './MapaDeConstancia.vue'
 
 onMounted(cargarTablero)
 </script>
@@ -30,8 +33,37 @@ onMounted(cargarTablero)
         {{ textoDeActualizado(tablero.actualizado, new Date()) }}
       </p>
       <!-- Las tarjetas, en el orden de RF-009-02. -->
-      <CifrasDeLaSemana :racha="tablero.datos.racha" :semana="tablero.datos.semana" />
-      <!-- T-009-17 a 22: mapa, volumen, grupos, récords, fuerza y peso. -->
+      <div class="tablero__tarjetas">
+        <CifrasDeLaSemana :racha="tablero.datos.racha" :semana="tablero.datos.semana" />
+
+        <section class="tarjeta" aria-labelledby="titulo-constancia">
+          <header class="tablero__titulo">
+            <h3 id="titulo-constancia">Constancia</h3>
+            <span class="suave">Últimas 12 semanas</span>
+          </header>
+          <MapaDeConstancia
+            :desde="tablero.datos.constancia.desde"
+            :hoy="tablero.datos.hoy"
+            :dias-entrenados="tablero.datos.constancia.dias_entrenados"
+          />
+        </section>
+
+        <section class="tarjeta" aria-labelledby="titulo-volumen">
+          <header class="tablero__titulo">
+            <h3 id="titulo-volumen">Volumen por semana</h3>
+            <span class="suave">kg</span>
+          </header>
+          <BarrasDeVolumen :semanas="tablero.datos.volumen_por_semana" />
+        </section>
+
+        <section class="tarjeta" aria-labelledby="titulo-grupos">
+          <header class="tablero__titulo">
+            <h3 id="titulo-grupos">Series por grupo esta semana</h3>
+          </header>
+          <BarrasDeGrupos :grupos="tablero.datos.grupos" />
+        </section>
+        <!-- T-009-20 a 22: récords, fuerza y peso. -->
+      </div>
     </template>
 
     <!-- Sin señal y sin nada guardado: un aviso tranquilo, nunca una pantalla de error. -->
@@ -44,6 +76,22 @@ onMounted(cargarTablero)
 </template>
 
 <style scoped>
+.tablero__tarjetas {
+  display: grid;
+  gap: var(--espacio-3);
+}
+
+.tablero__titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+}
+
+.tablero__titulo span {
+  font-size: 13px;
+}
+
 .tablero__aviso {
   padding: var(--espacio-4);
 }

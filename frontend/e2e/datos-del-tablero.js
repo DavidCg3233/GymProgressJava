@@ -9,19 +9,22 @@ export const CON_DATOS = {
   racha: 3,
   semana: { sesiones: 1, meta: 4, volumen: 2580, cambio_volumen: 20, series: 6 },
   constancia: { desde: '2026-09-14', dias_entrenados: ['2026-11-25', '2026-11-30'] },
+  // CA-009-06a.
   volumen_por_semana: [
     { inicio: '2026-10-12', volumen: 3100 },
     { inicio: '2026-10-19', volumen: 0 },
-    { inicio: '2026-10-26', volumen: 4200 },
-    { inicio: '2026-11-02', volumen: 3900 },
-    { inicio: '2026-11-09', volumen: 4400 },
-    { inicio: '2026-11-16', volumen: 2150 },
-    { inicio: '2026-11-23', volumen: 5000 },
+    { inicio: '2026-10-26', volumen: 3800 },
+    { inicio: '2026-11-02', volumen: 4200 },
+    { inicio: '2026-11-09', volumen: 3900 },
+    { inicio: '2026-11-16', volumen: 4400 },
+    { inicio: '2026-11-23', volumen: 4000 },
     { inicio: '2026-11-30', volumen: 2580 },
   ],
+  // CA-009-07a.
   grupos: [
     { nombre: 'Pecho', series: 9 },
-    { nombre: 'Espalda', series: 6 },
+    { nombre: 'Bíceps', series: 4 },
+    { nombre: 'Pierna', series: 0 },
   ],
   records: {
     recientes: [
