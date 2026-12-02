@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-02) |
 | **Creado** | 2026-12-02 |
-| **Avance** | 25 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 26 de 28 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD donde hay lógica: primero la prueba, verla fallar, después el código.
@@ -109,13 +109,14 @@ Cada tarea suma su caso a `frontend/e2e/tablero.e2e.js` antes del componente. Lo
 
 - [x] **T-009-25** Recorrer a mano todos los criterios de aceptación de la spec, en Edge y WebKit a tamaño de iPhone, con la compilación y la cuenta demo.
 - [ ] **T-009-26** [D] Probar en tu iPhone: el tablero, la barra inferior, el tema oscuro con el teléfono en claro y el ícono nuevo en la pantalla de inicio.
-- [ ] **T-009-27** Actualizar `SPECS/README.md`, el README si cambió cómo se usa, y la nota del cerebro.
+- [x] **T-009-27** Actualizar `SPECS/README.md`, el README si cambió cómo se usa, y la nota del cerebro.
 - [ ] **T-009-28** Despliegue: PR a `main`, las cuatro revisiones de CI en verde (comprobadas por la API), fusiona David y se revisa producción.
 
 ## Bitácora
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-02 | T-009-27 | SPECS/README al día; README sin cambios (es de la v1.0); cerebro: fila de la 009 y pendientes de David. | IA |
 | 2026-12-02 | T-009-25 | Todos los CA con prueba o recorridos: e2e 31/31 en WebKit y en Edge; 18a y 18c a mano en los dos. CA-009-18c corregido de 500 a 600 kg (500 es válido por RN-006-02). | IA |
 | 2026-12-02 | T-009-24 | Entrada medida en el navegador (máx. 680 ms); anillo sin estirar la fila; marcador anterior gris y corto; 'Sobrep.' abreviado como 'Ob. I'. taste: copy y sistema sin cambios; impeccable (Operate): detect limpio; emil: duraciones y curva --curva; scroll-craft: no aplica a una app; Playwright: 375 px y escritorio. | IA |
 | 2026-12-02 | T-009-23 | Títulos de tarjeta como botones con flecha; tarjeta entera tocable donde no hay otros controles; desde el Inicio, "atrás" de Evolución vuelve al Inicio. | IA |
