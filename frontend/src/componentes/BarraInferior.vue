@@ -66,12 +66,51 @@ const emit = defineEmits(['ir'])
   font-weight: 600;
 }
 
-/* Al tocar un destino, su ícono cede un poco (T-007-19). */
-.barra__destino .icono {
-  transition: transform var(--duracion-toque) var(--curva);
+/*
+ * La pestaña elegida crece un 12 % y se enciende un halo detrás de su ícono
+ * (T-009-14 · RF-009-16 · RN-009-12). Solo se animan transform y opacity: la
+ * caja del botón no cambia y las demás pestañas no se mueven. Con "Reducir
+ * movimiento" la regla global de base.css quita la animación, no el estado.
+ */
+.barra__destino {
+  position: relative;
+  isolation: isolate;
 }
 
-.barra__destino:active .icono {
+.barra__destino::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 2px;
+  width: 56px;
+  height: 32px;
+  margin-left: -28px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--halo), transparent);
+  opacity: 0;
+  transform: scale(0.7);
+  transition:
+    opacity var(--duracion-pestana) var(--curva),
+    transform var(--duracion-pestana) var(--curva);
+  pointer-events: none;
+}
+
+.barra__destino--actual::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.barra__destino .icono {
+  transition: transform var(--duracion-pestana) var(--curva);
+}
+
+.barra__destino--actual .icono {
+  transform: scale(1.12);
+}
+
+/* Al tocar un destino, su ícono cede un poco (T-007-19); la elegida ya está arriba y no cede. */
+.barra__destino:not(.barra__destino--actual):active .icono {
   transform: scale(0.88);
   transition-duration: 0ms;
 }

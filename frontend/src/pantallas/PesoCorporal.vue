@@ -3,6 +3,7 @@
 // Todo pide conexión: si falta, se dice y lo escrito se queda en su campo.
 import { computed, onMounted, ref } from 'vue'
 
+import BarraDeImc from '../componentes/BarraDeImc.vue'
 import Esqueleto from '../componentes/Esqueleto.vue'
 import GraficaDeLinea from '../componentes/GraficaDeLinea.vue'
 import Icono from '../componentes/Icono.vue'
@@ -188,12 +189,9 @@ onMounted(cargar)
             <strong v-if="textoDelCambio">{{ textoDelCambio }}</strong>
             <span v-else>Primer registro</span>
           </div>
-          <div v-if="datos.resumen.imc">
-            <span class="suave">IMC</span>
-            <strong>{{ String(datos.resumen.imc.valor).replace('.', ',') }}</strong>
-            <span class="suave">{{ datos.resumen.imc.categoria }}</span>
-          </div>
         </div>
+        <!-- RF-009-11 (T-009-22): la barra del IMC, la misma del Inicio, en lugar del IMC en texto. -->
+        <BarraDeImc v-if="datos.resumen.imc" :imc="datos.resumen.imc" :anterior="datos.resumen.imc_anterior" />
         <!-- RN-003-09 -->
         <p v-if="datos.resumen.imc" class="suave aclaracion">El IMC es orientativo: no distingue músculo de grasa.</p>
 
@@ -307,7 +305,7 @@ onMounted(cargar)
 
 .datos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--espacio-2);
 }
 

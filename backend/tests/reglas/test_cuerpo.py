@@ -1,7 +1,7 @@
-"""Reglas del cuerpo: peso, estatura, fecha, IMC y objetivo (T-003-01).
+"""Reglas del cuerpo: peso, estatura, fecha, IMC y objetivo (T-003-01, T-009-01).
 
 Spec 003 · RN-003-01 a 05, 08 · plan 003, secciones 5 y 6.
-Las tablas son las de CA-003-05b y CA-003-13a.
+Las tablas son las de CA-009-11a (amplía CA-003-05b) y CA-003-13a.
 """
 
 from datetime import date
@@ -127,11 +127,16 @@ def test_ca_003_01a_imc_de_79_kg_con_175_cm():
         ("99.9", "24.975", "25.0", "Normal"),
         ("100.0", "25", "25.0", "Sobrepeso"),
         ("119.9", "29.975", "30.0", "Sobrepeso"),
-        ("120.0", "30", "30.0", "Obesidad"),
+        ("120.0", "30", "30.0", "Obesidad I"),
+        ("139.9", "34.975", "35.0", "Obesidad I"),
+        ("140.0", "35", "35.0", "Obesidad II"),
+        ("159.9", "39.975", "40.0", "Obesidad II"),
+        ("160.0", "40", "40.0", "Obesidad III"),
     ],
     ids=lambda valor: str(valor),
 )
-def test_ca_003_05b_la_categoria_se_decide_sin_redondear(peso, exacto, mostrado, categoria):
+def test_ca_009_11a_seis_categorias_decididas_sin_redondear(peso, exacto, mostrado, categoria):
+    # CA-009-11a amplía CA-003-05b: RN-009-08 reemplaza a RN-003-02 (6 categorías de la OMS).
     valor = imc(D(peso), 200)
 
     assert valor == D(exacto)

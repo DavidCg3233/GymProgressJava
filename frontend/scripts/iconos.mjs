@@ -5,8 +5,7 @@
 // Usa la misma geometría que Logo.vue (src/componentes/logo.js) y dibuja cada ícono con
 // WebKit, el motor de Safari, que ya está instalado para las pruebas de Playwright.
 // Escribe en public/: favicon.svg, icono-192.png, icono-512.png, icono-maskable-512.png
-// y apple-touch-icon.png. Los colores son los del tema oscuro de fichas.css: el ícono
-// es el mismo con el teléfono en claro o en oscuro.
+// y apple-touch-icon.png. Los colores son los de fichas.css (spec 009: un solo tema oscuro).
 
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +15,8 @@ import { webkit } from '@playwright/test'
 import { CAJA, GROSOR_LINEA, INCLINACION, LADO, LETRAS, LINEA, PUNTOS, RADIO_CUADRO, RADIO_FINAL, RADIO_NODO } from '../src/componentes/logo.js'
 
 const PUBLICO = fileURLToPath(new URL('../public/', import.meta.url))
-const NEGRO = '#0C0C0E'
+// RN-009-13: el cuadro del logo es Sable.
+const SABLE = '#051229'
 const METAL = ['#FFFFFF', '#D4D6DB', '#8B8E96', '#ECEDF0']
 
 // conRadio: cuadro redondeado con esquinas transparentes (navegador, Android "any").
@@ -37,7 +37,7 @@ function svgDelIcono({ conRadio, escala }) {
 <mask id="sin-grafica" maskUnits="userSpaceOnUse" x="-40" y="-20" width="200" height="160"><rect x="-40" y="-20" width="200" height="160" fill="white"/><use href="#grafica" fill="black" stroke="black"/></mask>
 <mask id="fuera" maskUnits="userSpaceOnUse" x="-40" y="-20" width="200" height="160"><rect x="-40" y="-20" width="200" height="160" fill="white"/><use href="#letras" fill="black"/></mask>
 </defs>
-<rect width="${LADO}" height="${LADO}" rx="${radio}" fill="${NEGRO}"/>
+<rect width="${LADO}" height="${LADO}" rx="${radio}" fill="${SABLE}"/>
 <rect width="${LADO}" height="${LADO}" rx="${radio}" fill="url(#brillo)"/>
 <g transform="${mover}">
 <use href="#letras" fill="url(#metal)" mask="url(#sin-grafica)"/>

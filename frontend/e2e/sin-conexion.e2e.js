@@ -1,16 +1,14 @@
 // Flujo completo sin conexión, en WebKit (T-006-34).
 // Spec 006 · CA-006-16a (nada se pierde y llega en orden) · CA-006-17a (abre y registra sin señal).
 //
-// Usa la cuenta del dueño recién creada, con su contraseña temporal: la prueba
-// la cambia (RNF-ACC-09) y sigue. Por eso solo se puede correr una vez por base.
+// Usa la cuenta del dueño recién creada: `entrar` cambia su contraseña temporal
+// (RNF-ACC-09) si ninguna prueba lo hizo antes. Espera una base sin sesiones.
 
 import { execSync } from 'node:child_process'
 
 import { expect, test } from '@playwright/test'
 
-const USUARIO = process.env.E2E_USUARIO ?? 'dueno'
-const TEMPORAL = process.env.E2E_CONTRASENA_TEMPORAL
-const NUEVA = 'Nueva-de-la-prueba-e2e-9'
+import { entrar, saludo, TEMPORAL } from './ayudas.js'
 
 /**
  * "Modo avión": el servidor deja de existir para el celular.
@@ -78,8 +76,6 @@ async function objetivosPequenos(pagina, { conCampos = true } = {}) {
   }, conCampos)
 }
 
-const saludo = (pagina) => pagina.getByRole('heading', { name: /^Hola/ })
-
 test('CA-006-16a y 17a: en modo avión se registra, se cierra, se abre y todo llega al volver la señal', async ({
   context,
   page,
@@ -91,16 +87,7 @@ test('CA-006-16a y 17a: en modo avión se registra, se cierra, se abre y todo ll
   )
 
   // --- Con señal: entrar y cambiar la contraseña temporal ---------------------
-  await page.goto('/')
-  await page.getByLabel('Usuario o correo').fill(USUARIO)
-  await page.getByLabel('Contraseña', { exact: true }).fill(TEMPORAL)
-  await page.getByRole('button', { name: 'Entrar' }).click()
-
-  await page.getByLabel('Contraseña temporal').fill(TEMPORAL)
-  await page.getByLabel('Contraseña nueva (mínimo 10 caracteres)').fill(NUEVA)
-  await page.getByLabel('Repite la contraseña nueva').fill(NUEVA)
-  await page.locator('form button[type="submit"]').click()
-  await expect(saludo(page)).toBeVisible()
+  await entrar(page)
 
   // RNF-007-02 en el Inicio, con la barra inferior (T-007-09).
   expect(await objetivosPequenos(page)).toEqual([])

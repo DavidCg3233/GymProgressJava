@@ -1,7 +1,8 @@
 <script setup>
 // Pantalla de inicio: lo primero es empezar o continuar la sesión (RNF-006-03).
-// Orden de la spec 004 (T-004-12): continuar → rutinas de hoy → sesión libre → últimas sesiones.
-// Todo sale de lo guardado en el celular: funciona sin señal (RNF-004-01).
+// Orden de la spec 009 (RF-009-01, 02): continuar → rutinas de hoy → sesión libre (siempre)
+// → tablero → últimas sesiones. Lo de entrenar sale de lo guardado en el celular y no
+// espera al tablero (RNF-004-01, RNF-009-01).
 import { computed, ref } from 'vue'
 
 import Encabezado from '../componentes/Encabezado.vue'
@@ -9,12 +10,13 @@ import EstadoDeSincronizacion from '../componentes/EstadoDeSincronizacion.vue'
 import GuardarComoRutina from '../componentes/GuardarComoRutina.vue'
 import Icono from '../componentes/Icono.vue'
 import MenuDeCuenta from '../componentes/MenuDeCuenta.vue'
+import Tablero from '../componentes/Tablero.vue'
 import { acceso } from '../estado/acceso.js'
 import { empezarSesionDesdeRutina, empezarSesionLibre, estado } from '../estado/sesion.js'
 import { fechaLocal, rutinasHechasHoy } from '../reglas/progreso.js'
 
 // Las demás secciones se abren desde la barra inferior (RF-007-01).
-const emit = defineEmits(['sesion', 'contrasena', 'rutinas'])
+const emit = defineEmits(['sesion', 'contrasena', 'rutinas', 'detalle'])
 
 // RF-004-01 y RN-004-11: rutinas que tienen marcado hoy (1 = lunes ... 7 = domingo).
 const ahora = new Date()
@@ -146,6 +148,9 @@ function empezar() {
         Empezar sesión libre
       </button>
     </template>
+
+    <!-- RF-009-02: el tablero, debajo de lo de entrenar y también con una sesión en curso. -->
+    <Tablero @detalle="emit('detalle', $event)" />
 
     <!-- RF-004-07: las 3 últimas sesiones terminadas. -->
     <section v-if="estado.recientes.length > 0" class="seccion">

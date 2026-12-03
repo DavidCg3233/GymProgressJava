@@ -32,7 +32,7 @@ class Peso(VistaDelCuerpo):
                 "estatura": request.user.estatura_cm,
                 "objetivo": float(objetivo) if objetivo is not None else None,
                 "registros": [_registro(registro) for registro in registros],
-                "resumen": servicios.resumen(request.user, registros),
+                "resumen": servicios.resumen(request.user, registros, timezone.localdate()),
             }
         )
 

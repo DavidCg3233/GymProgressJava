@@ -3,6 +3,7 @@
 // Lo calcula el servidor: sin conexión se avisa y se puede reintentar.
 import { computed, onMounted, ref } from 'vue'
 
+import BarrasDeGrupos from '../componentes/BarrasDeGrupos.vue'
 import Encabezado from '../componentes/Encabezado.vue'
 import Esqueleto from '../componentes/Esqueleto.vue'
 import Explicacion from '../componentes/Explicacion.vue'
@@ -14,6 +15,12 @@ import Evolucion from './Evolucion.vue'
 import PesoCorporal from './PesoCorporal.vue'
 
 const emit = defineEmits(['volver'])
+
+// RF-009-15: desde el tablero del Inicio se llega a una pestaña o a la evolución de un ejercicio.
+const props = defineProps({
+  // { pestana: 'entrenamiento' | 'peso' } o { ejercicio: { clave, nombre } }
+  detalle: { type: Object, default: null },
+})
 
 // T-003-10 y plan 003, 4.4: dos pestañas. La elegida se recuerda en el celular,
 // para que quien entra a pesarse vuelva directo a Peso. Es una preferencia, no un dato personal.
@@ -38,7 +45,10 @@ function elegirPestana(valor) {
 const datos = ref(null)
 const error = ref('')
 const errorDeMeta = ref('')
-const ejercicio = ref(null) // el récord tocado: abre su evolución (RF-004-09)
+const ejercicio = ref(props.detalle?.ejercicio ?? null) // el récord tocado: abre su evolución (RF-004-09)
+// Si se llegó a la evolución desde el Inicio, "atrás" vuelve al Inicio.
+const desdeElInicio = Boolean(props.detalle?.ejercicio)
+if (props.detalle?.pestana) elegirPestana(props.detalle.pestana)
 
 const opcionesDeMeta = Array.from({ length: META_MAXIMA - META_MINIMA + 1 }, (_, n) => n + META_MINIMA)
 
@@ -50,7 +60,6 @@ const estaSemana = computed(() => datos.value?.semanas.at(-1)?.sesiones ?? 0)
 const mayorSemana = computed(() =>
   Math.max(1, datos.value?.meta ?? 0, ...(datos.value?.semanas ?? []).map((semana) => semana.sesiones)),
 )
-const mayorGrupo = computed(() => Math.max(1, ...(datos.value?.grupos ?? []).map((grupo) => grupo.series)))
 
 async function cargar() {
   error.value = ''
@@ -77,7 +86,13 @@ onMounted(cargar)
 </script>
 
 <template>
-  <Evolucion v-if="ejercicio" :clave="ejercicio.clave" :nombre="ejercicio.nombre" @volver="ejercicio = null" />
+  <Evolucion
+    v-if="ejercicio"
+    :clave="ejercicio.clave"
+    :nombre="ejercicio.nombre"
+    :atras="desdeElInicio ? 'Inicio' : 'Progreso'"
+    @volver="desdeElInicio ? emit('volver') : (ejercicio = null)"
+  />
 
   <main v-else class="pantalla">
     <!-- T-007-12: sin botón "Inicio": la barra de abajo lleva a todas partes. -->
@@ -172,13 +187,7 @@ onMounted(cargar)
           <h2>Series por grupo esta semana</h2>
           <Explicacion :texto="EXPLICACIONES.grupos" />
         </header>
-        <ul class="grupos">
-          <li v-for="(grupo, indice) in datos.grupos" :key="grupo.nombre" class="grupos__grupo" :style="{ '--orden': indice }">
-            <span>{{ grupo.nombre }}</span>
-            <span class="grupos__barra"><span :style="{ width: `${(grupo.series / mayorGrupo) * 100}%` }" /></span>
-            <strong>{{ grupo.series }}</strong>
-          </li>
-        </ul>
+        <BarrasDeGrupos :grupos="datos.grupos" />
       </section>
 
       <!-- RF-004-04: tocar un récord abre su gráfica (RF-004-09). -->
@@ -263,7 +272,7 @@ onMounted(cargar)
   width: 10px;
   height: 10px;
   border-radius: 2px;
-  background: linear-gradient(180deg, var(--plata-alto), var(--plata));
+  background: var(--logro);
 }
 
 .cifra {
@@ -327,9 +336,9 @@ onMounted(cargar)
   }
 }
 
-/* T-007-28: la semana cumplida es de metal, iluminada desde arriba. */
+/* RN-009-14: la semana que cumple la meta, en verde. */
 .semanas__semana--cumple .semanas__barra {
-  background: linear-gradient(180deg, var(--plata-alto), var(--plata));
+  background: var(--logro);
 }
 
 .semanas__semana:last-child .semanas__cifra {
@@ -340,51 +349,6 @@ onMounted(cargar)
 .semanas__pie {
   margin: 0;
   font-size: 0.75rem;
-}
-
-.grupos {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--espacio-2);
-}
-
-.grupos__grupo {
-  display: grid;
-  grid-template-columns: 6.5rem 1fr 2rem;
-  align-items: center;
-  gap: var(--espacio-2);
-}
-
-.grupos__grupo strong {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Barras finas y en tinta suave: el número de la derecha es lo que se lee. */
-.grupos__barra {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--superficie-2);
-  overflow: hidden;
-}
-
-.grupos__barra span {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--tinta-suave);
-  /* T-007-27: crecen desde la izquierda, después de las semanas. */
-  transform-origin: left;
-  animation: crecer-grupo 560ms var(--curva) backwards;
-  animation-delay: calc(200ms + var(--orden) * 40ms);
-}
-
-@keyframes crecer-grupo {
-  from {
-    transform: scaleX(0);
-  }
 }
 
 .record {

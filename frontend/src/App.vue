@@ -67,7 +67,15 @@ function editarRutina(id) {
   vista.value = 'editor'
 }
 
+// RF-009-15: el detalle que pidió una tarjeta del tablero (una pestaña o un ejercicio).
+const detalle = ref(null)
+function abrirDetalle(pedido) {
+  ir('progreso')
+  detalle.value = pedido
+}
+
 function ir(destino) {
+  detalle.value = null
   estado.resumen = null
   if (destino === 'sesion' && vista.value !== 'sesion') {
     vistaAnterior.value = vista.value
@@ -125,7 +133,7 @@ const conFranja = computed(() => conBarra.value && muestraFranja(vistaVisible.va
     @cancelar="ir('rutinas')"
   />
 
-  <Progreso v-else-if="vista === 'progreso'" @volver="ir('inicio')" />
+  <Progreso v-else-if="vista === 'progreso'" :key="JSON.stringify(detalle)" :detalle="detalle" @volver="ir('inicio')" />
 
   <Catalogo v-else-if="vista === 'catalogo'" @volver="ir('rutinas')" />
 
@@ -136,6 +144,7 @@ const conFranja = computed(() => conBarra.value && muestraFranja(vistaVisible.va
     @sesion="ir('sesion')"
     @contrasena="ir('contrasena')"
     @rutinas="ir('rutinas')"
+    @detalle="abrirDetalle"
   />
   </div>
 

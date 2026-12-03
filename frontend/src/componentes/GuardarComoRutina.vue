@@ -243,11 +243,11 @@ const puedeGuardar = computed(
 
 .guardar__cambio--agrega,
 .guardar__cambio--mejora {
-  border-left-color: var(--plata) !important;
+  border-left-color: var(--logro) !important;
 }
 
 .guardar__listo {
   font-weight: 600;
-  color: var(--plata);
+  color: var(--logro);
 }
 </style>

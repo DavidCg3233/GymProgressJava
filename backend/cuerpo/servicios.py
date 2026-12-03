@@ -4,7 +4,7 @@ Las cuentas están en `reglas.cuerpo`; aquí solo se lee y se escribe.
 """
 
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from django.db import transaction
 from django.utils import timezone
@@ -16,6 +16,9 @@ from sesiones.servicios import Conflicto, NoEncontrado
 from .models import RegistroDePeso
 
 _FECHA = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+# RN-009-10.
+DIAS_DEL_IMC_ANTERIOR = 30
 
 
 def _hoy(ahora) -> date:
@@ -87,8 +90,11 @@ def historial(usuario) -> list[RegistroDePeso]:
     return list(RegistroDePeso.objects.filter(usuario=usuario).order_by("-fecha"))
 
 
-def resumen(usuario, registros: list[RegistroDePeso]) -> dict | None:
-    """RF-003-03 a 09 (plan 003, 4.3). Sin registros no hay nada que resumir."""
+def resumen(usuario, registros: list[RegistroDePeso], hoy: date) -> dict | None:
+    """RF-003-03 a 09 (plan 003, 4.3) y RF-009-12. Sin registros no hay nada que resumir.
+
+    `registros` va del más reciente al más antiguo (`historial`).
+    """
     if not registros:
         return None
     actual = registros[0]
@@ -98,14 +104,23 @@ def resumen(usuario, registros: list[RegistroDePeso]) -> dict | None:
         kg, direccion = reglas.cambio(registros[1].peso, actual.peso)
         cambio = {"kg": float(kg), "direccion": direccion}
 
-    imc = None
-    if usuario.estatura_cm:
-        exacto = reglas.imc(actual.peso, usuario.estatura_cm)
-        imc = {"valor": float(reglas.imc_para_mostrar(exacto)), "categoria": reglas.categoria_de_imc(exacto)}
+    imc = _imc(actual.peso, usuario.estatura_cm)
+    # RN-009-10: el registro más reciente de hace 30 días o más, con la estatura de hoy.
+    hace_30_dias = hoy - timedelta(days=DIAS_DEL_IMC_ANTERIOR)
+    anterior = next((registro for registro in registros if registro.fecha <= hace_30_dias), None)
+    imc_anterior = _imc(anterior.peso, usuario.estatura_cm) if anterior else None
 
     objetivo = None
     if usuario.peso_objetivo is not None:
         avance = reglas.hacia_el_objetivo(registros[-1].peso, actual.peso, usuario.peso_objetivo)
         objetivo = {**avance, "faltan": float(avance["faltan"])}
 
-    return {"actual": float(actual.peso), "fecha": actual.fecha.isoformat(), "cambio": cambio, "imc": imc, "objetivo": objetivo}
+    return {"actual": float(actual.peso), "fecha": actual.fecha.isoformat(), "cambio": cambio, "imc": imc, "imc_anterior": imc_anterior, "objetivo": objetivo}
+
+
+def _imc(peso, estatura_cm) -> dict | None:
+    """RN-003-01 y RN-009-08: valor con 1 decimal y categoría con el IMC exacto."""
+    if not estatura_cm:
+        return None
+    exacto = reglas.imc(peso, estatura_cm)
+    return {"valor": float(reglas.imc_para_mostrar(exacto)), "categoria": reglas.categoria_de_imc(exacto)}
