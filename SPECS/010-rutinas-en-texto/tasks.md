@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-05) |
 | **Creado** | 2026-12-05 |
-| **Avance** | 10 de 12 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 11 de 12 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -54,7 +54,7 @@
 - [x] **T-010-10** Flujo completo en WebKit.
   - `e2e/rutinas-en-texto.e2e.js`: importar con un ejercicio nuevo, guardar, compartir y volver a importar con otro nombre.
   - Cumple: CA-010-07a de punta a punta. Hecho cuando: pasa contra la imagen de producción en el CI, junto a la prueba de modo avión.
-- [ ] **T-010-11** Recorrido a 375 px y revisión de diseño de la pantalla nueva.
+- [x] **T-010-11** Recorrido a 375 px y revisión de diseño de la pantalla nueva.
   - Hecho cuando: todos los criterios se ven en el navegador, la pantalla respeta DESIGN.md (tema oscuro, verde solo en lo logrado, rojo solo en errores) y la consola no tiene errores.
 - [ ] **T-010-12** `[D]` En tu iPhone: pegar una rutina que te hayan mandado por WhatsApp, guardarla, y compartir otra por la hoja de compartir.
 
@@ -62,6 +62,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-05 | T-010-11 | Recorrido a 375 px con Playwright: 0 objetivos bajo 44 px, sin desborde ni errores de consola. Revisión contra DESIGN.md con impeccable (modo Operate) y emil; taste-skill y scroll-craft no aplican a pantallas de la app. | IA |
 | 2026-12-05 | T-010-10 | Prueba de flujo completo en WebKit; pasó dos veces seguidas contra la demo local. En CI corre con el trabajo «Imagen de producción». | IA |
 | 2026-12-05 | T-010-09 | Pantalla de importar. Probada en el navegador a 375 px: CA-010-01a, 03a, 04a y 05a, nombre con HTML como texto, guardar abre la rutina y compartir copia el texto exacto. La lógica quedó en funciones puras con 15 pruebas, sin agregar @vue/test-utils. | IA |
 | 2026-12-05 | T-010-08 | Botones en Mis rutinas; la pantalla que abre «Importar» se conecta en T-010-09. | IA |
