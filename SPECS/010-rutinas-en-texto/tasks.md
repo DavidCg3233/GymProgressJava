@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-05) |
 | **Creado** | 2026-12-05 |
-| **Avance** | 6 de 12 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 7 de 12 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -37,7 +37,7 @@
 - [x] **T-010-06** Importar desde el estado del celular.
   - `importarRutina(texto, grupos)` en `estado/rutinas.js`: llama al servidor y pone al día catálogo y rutinas.
   - Cumple: RF-010-05, RNF-010-01. Hecho cuando: CA-010-08a pasa en las pruebas del estado (sin conexión, el texto se conserva).
-- [ ] **T-010-07** Compartir como texto, con respaldo a copiar.
+- [x] **T-010-07** Compartir como texto, con respaldo a copiar.
   - Cumple: RF-010-06, RNF-010-01. Hecho cuando: con hoja de compartir se le pasa el texto de CA-010-06a; sin ella, o si falla, se copia y avisa "Copiado"; funciona sin conexión.
 
 ## Fase 4 — Pantallas
@@ -62,6 +62,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-05 | T-010-07 | Con hoja se le pasa el texto; sin ella, cerrada o con error, se copia; si copiar falla, responde "fallo" y la pantalla lo dirá. Safari exige llamarla dentro del mismo toque: queda anotado para la pantalla | IA |
 | 2026-12-05 | T-010-06 | CA-010-08a pasa en las pruebas del estado: sin conexión avisa y no cambia rutinas ni catálogo. Conservar el texto es de la pantalla (T-010-09) | IA |
 | 2026-12-05 | T-010-05 | Las 10 pruebas de bordes pasaron a la primera: el servicio de T-010-04 ya cubría la idempotencia, el todo o nada y lo ajeno. Servidor completo: 864 pruebas en verde | IA |
 | 2026-12-05 | T-010-04 | CA-010-02a, 04a, 04b y 05a pasan por la API. Cambio fuera del módulo: ErrorDeValidacion lleva una línea opcional y la respuesta 400 la incluye como "linea"; los demás errores no cambian | IA |
