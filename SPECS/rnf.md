@@ -29,6 +29,7 @@
 | RNF-ACC-08 | El usuario puede cambiar su contraseña escribiendo la actual. | — | R-12 |
 | RNF-ACC-09 | Si un usuario olvida su contraseña, el dueño le genera una temporal que debe cambiar al entrar. La del dueño se restablece desde el servidor. No hay correo de recuperación. Decidido 2026-11-09. | Se restablece una cuenta de prueba. | R-12 |
 | RNF-ACC-10 | De cada cuenta se guardan solo: nombre para mostrar, nombre de usuario (único), correo (único) y contraseña. Decidido 2026-11-09. | No existen más campos personales. | R-22 |
+| RNF-ACC-11 | **Aprobado por David el 2026-12-05.** En el panel del dueño, cada cuenta muestra su **última actividad** (el último día en que la app habló con el servidor con esa cuenta; se guarda como máximo una vez al día) y su **última sesión** de entrenamiento. Las dos columnas se pueden ordenar y hay un filtro "Inactivas hace más de 30 días". Hace falta porque el "último ingreso" de hoy no se mueve mientras el acceso recordado (RNF-ACC-03) siga vivo. | Una cuenta usada hoy muestra la fecha de hoy aunque no haya escrito su contraseña; una sin uso en 31 días aparece en el filtro; una sin sesiones muestra "—". | R-32 |
 
 ## Seguridad
 
