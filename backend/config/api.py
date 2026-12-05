@@ -42,7 +42,8 @@ class AccesoVigente(BasePermission):
 def responder_error(error: Exception, contexto) -> Response:
     """Convierte cualquier error en un mensaje para el usuario, sin detalles internos (RNF-SEG-09)."""
     if isinstance(error, ErrorDeValidacion):
-        return _respuesta(status.HTTP_400_BAD_REQUEST, error.mensaje, campo=error.campo)
+        extra = {} if error.linea is None else {"linea": error.linea}
+        return _respuesta(status.HTTP_400_BAD_REQUEST, error.mensaje, campo=error.campo, **extra)
     if isinstance(error, Conflicto):
         return _respuesta(status.HTTP_409_CONFLICT, error.mensaje, **error.extra)
     if isinstance(error, (NoEncontrado, Http404, exceptions.NotFound)):

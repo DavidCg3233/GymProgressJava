@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from reglas import ejercicios as reglas_de_ejercicios
 from reglas import rutinas as reglas_de_rutinas
+from reglas.rutina_en_texto import leer_rutina
 from reglas import series as reglas_de_series
 from reglas import sesion_a_rutina as reglas_de_sesion_a_rutina
 from reglas.progreso import SerieHecha
@@ -147,6 +148,60 @@ def duplicar_rutina(usuario, id, id_copia) -> Rutina:
         for previsto in original.ejercicios.all()
     )
     return copia
+
+
+@transaction.atomic
+def importar_rutina(usuario, id_rutina, texto, grupos) -> tuple[Rutina, list[Ejercicio]]:
+    """Spec 010: crea los ejercicios nuevos y la rutina del texto, todo o nada (RF-010-04, 05).
+
+    El servidor vuelve a leer el texto con la misma regla que la vista previa
+    (RNF-010-03). Repetir el pedido con el mismo `id_rutina` devuelve la misma
+    rutina, como `duplicar`, así un reintento sin señal no crea otra.
+    """
+    id_rutina = _uuid(id_rutina)
+    if id_rutina is None:
+        raise ErrorDeValidacion("id_rutina", "No pudimos entender la petición.")
+    existente = Rutina.objects.filter(pk=id_rutina).first()
+    if existente is not None:
+        if existente.usuario_id != usuario.pk:
+            raise NoEncontrado()
+        return existente, []
+    if not isinstance(texto, str):
+        raise ErrorDeValidacion("texto", "Pega el texto de la rutina.")
+    if grupos is None:
+        grupos = {}
+    if not isinstance(grupos, dict):
+        raise ErrorDeValidacion("grupos", "No pudimos entender la petición.")
+
+    leida = leer_rutina(texto)
+    for error in leida.errores:
+        raise ErrorDeValidacion("texto", error.mensaje, linea=error.numero)
+    for fila in leida.filas:
+        if fila.error:
+            raise ErrorDeValidacion("texto", fila.error, linea=fila.numero)
+
+    del_catalogo = {ejercicio.clave: ejercicio for ejercicio in Ejercicio.objects.filter(usuario=usuario)}
+    nuevos = []
+    previstos = []
+    for fila in leida.filas:
+        ejercicio = del_catalogo.get(fila.clave)
+        if ejercicio is None:
+            ejercicio = _ejercicio_nuevo(usuario, fila, grupos.get(fila.clave))
+            del_catalogo[fila.clave] = ejercicio
+            nuevos.append(ejercicio)
+        previstos.append({"ejercicio": str(ejercicio.pk), "series": fila.series, "reps": fila.reps, "peso": str(fila.peso)})
+
+    rutina = guardar_rutina(usuario, id_rutina, leida.nombre, leida.dias, previstos)
+    return rutina, nuevos
+
+
+def _ejercicio_nuevo(usuario, fila, id_grupo) -> Ejercicio:
+    """RF-010-04: el grupo lo elige el usuario en la vista previa, entre los suyos."""
+    if id_grupo in (None, ""):
+        raise ErrorDeValidacion("grupos", f"Elige el grupo muscular de {fila.nombre}.", linea=fila.numero)
+    if not GrupoMuscular.objects.filter(usuario=usuario, pk=_uuid(id_grupo)).exists():
+        raise ErrorDeValidacion("grupos", "Ese grupo no existe.", linea=fila.numero)
+    return guardar_ejercicio(usuario, uuid.uuid4(), fila.nombre, id_grupo)
 
 
 def _validar_previstos(usuario, ejercicios) -> list[dict]:
