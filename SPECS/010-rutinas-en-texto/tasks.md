@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-05) |
 | **Creado** | 2026-12-05 |
-| **Avance** | 8 de 12 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 9 de 12 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -45,7 +45,7 @@
 - [x] **T-010-08** Botones en Mis rutinas.
   - "Importar de texto" junto a "+ Nueva rutina"; "Compartir como texto" junto a "Duplicar".
   - Cumple: decisión 2, RF-010-06. Hecho cuando: los dos se ven a 375 px con 44 px de alto, y "Importar" abre la pantalla nueva.
-- [ ] **T-010-09** Pantalla de importar con vista previa.
+- [x] **T-010-09** Pantalla de importar con vista previa.
   - `ImportarRutina.vue`: texto con contador, "Revisar", vista previa con récord, "Nuevo" con grupo, errores con su línea, propuesta de un toque y nombre editable si se repite.
   - Cumple: RF-010-01, 03, 04, flujos 3a a 3e, RNF-010-03. Hecho cuando: CA-010-01a, 03a, 04a y 05a se ven en el navegador; "Guardar rutina" está deshabilitado mientras quede un error; un nombre `<img src=x onerror=alert(1)>` se ve como texto.
 
@@ -62,6 +62,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-05 | T-010-09 | Pantalla de importar. Probada en el navegador a 375 px: CA-010-01a, 03a, 04a y 05a, nombre con HTML como texto, guardar abre la rutina y compartir copia el texto exacto. La lógica quedó en funciones puras con 15 pruebas, sin agregar @vue/test-utils. | IA |
 | 2026-12-05 | T-010-08 | Botones en Mis rutinas; la pantalla que abre «Importar» se conecta en T-010-09. | IA |
 | 2026-12-05 | T-010-07 | Con hoja se le pasa el texto; sin ella, cerrada o con error, se copia; si copiar falla, responde "fallo" y la pantalla lo dirá. Safari exige llamarla dentro del mismo toque: queda anotado para la pantalla | IA |
 | 2026-12-05 | T-010-06 | CA-010-08a pasa en las pruebas del estado: sin conexión avisa y no cambia rutinas ni catálogo. Conservar el texto es de la pantalla (T-010-09) | IA |

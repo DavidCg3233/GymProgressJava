@@ -177,8 +177,11 @@ function eliminar(rutina) {
   font-size: 15px;
 }
 
+/* Spec 010: los dos caben en una línea a 375 px, sin partir el texto. */
 .nuevas > .boton {
   flex: 1;
+  padding: 0 var(--espacio-3);
+  white-space: nowrap;
 }
 
 .rutina__confirmar {

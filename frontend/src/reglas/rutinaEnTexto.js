@@ -46,19 +46,23 @@ const DIAS = { lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado:
 
 /**
  * RN-010-01: el nombre, los días y una fila por ejercicio, en el orden del texto.
- * Devuelve {nombre, dias, filas, errores}; cada error es {numero, mensaje}, con
- * numero null cuando no es de una línea.
+ * Devuelve {nombre, lineaDelNombre, dias, filas, errores}; cada error es
+ * {numero, mensaje}, con numero null cuando no es de una línea.
+ * `lineaDelNombre` es solo de esta copia: la pantalla la usa para cambiar el
+ * nombre en el texto (flujo 3d).
  */
 export function leerRutina(texto) {
   if (texto.length > LARGO_MAXIMO_DEL_TEXTO) {
     const mensaje = `El texto admite máximo 5.000 caracteres; tiene ${conPuntos(texto.length)}.`
-    return { nombre: '', dias: [], filas: [], errores: [{ numero: null, mensaje }] }
+    return { nombre: '', lineaDelNombre: null, dias: [], filas: [], errores: [{ numero: null, mensaje }] }
   }
   if (!texto.trim()) {
-    return { nombre: '', dias: [], filas: [], errores: [{ numero: null, mensaje: 'Pega el texto de la rutina.' }] }
+    const errores = [{ numero: null, mensaje: 'Pega el texto de la rutina.' }]
+    return { nombre: '', lineaDelNombre: null, dias: [], filas: [], errores }
   }
 
   let nombre = null
+  let lineaDelNombre = null
   let dias = []
   const filas = []
   const errores = []
@@ -78,6 +82,7 @@ export function leerRutina(texto) {
       }
     } else if (nombre === null && !esDeEjercicio(linea)) {
       nombre = linea
+      lineaDelNombre = numero
       try {
         validarNombreDeRutina(nombre)
       } catch (error) {
@@ -103,7 +108,35 @@ export function leerRutina(texto) {
   } else if (filas.length > MAXIMO_DE_EJERCICIOS) {
     errores.push({ numero: null, mensaje: `Máximo ${MAXIMO_DE_EJERCICIOS} ejercicios; hay ${filas.length}.` })
   }
-  return { nombre: nombre ?? '', dias, filas, errores }
+  return { nombre: nombre ?? '', lineaDelNombre, dias, filas, errores }
+}
+
+// --- Correcciones de la vista previa (flujos 3c y 3d) ------------------------
+// El servidor vuelve a leer el texto, así que cada corrección se hace en él.
+
+const lineasDe = (texto) => texto.split(/\r\n|\r|\n/)
+
+/** Flujo 3c: "12x4" pasa a "4x12" en la línea de esa fila; lo demás queda igual. */
+export function aceptarPropuesta(texto, fila) {
+  const lineas = lineasDe(texto)
+  const original = lineas[fila.numero - 1]
+  // El "@" se tapa con espacios del mismo largo: así las posiciones no cambian.
+  const sinArroba = original.replace(ARROBA, (arroba) => ' '.repeat(arroba.length))
+  const partes = [...sinArroba.matchAll(SERIES_X_REPS)].at(-1)
+  const inicio = partes.index + partes[1].length
+  const [series, reps] = fila.propuesta
+  lineas[fila.numero - 1] = `${original.slice(0, inicio)}${series}x${reps}${original.slice(partes.index + partes[0].length)}`
+  return lineas.join('\n')
+}
+
+/** Flujo 3d: cambia el nombre en su línea; si el texto no traía nombre, lo pone arriba. */
+export function cambiarNombre(texto, lineaDelNombre, nombre) {
+  const lineas = lineasDe(texto)
+  if (lineaDelNombre === null) {
+    return [nombre, ...lineas].join('\n')
+  }
+  lineas[lineaDelNombre - 1] = nombre
+  return lineas.join('\n')
 }
 
 /**
