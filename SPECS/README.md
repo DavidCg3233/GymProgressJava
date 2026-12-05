@@ -20,6 +20,7 @@ Proceso de la clase: requisitos → RF / RNF → épicas → historias → espec
 | 008 | [El récord manda y la sesión se vuelve rutina](008-record-y-sesion-a-rutina/spec.md) | Rutinas | **Aprobada** (2026-11-13) | [**Aprobado**](008-record-y-sesion-a-rutina/plan.md) (2026-11-13) | [Escritas](008-record-y-sesion-a-rutina/tasks.md) · 16 de 17 con código |
 | 009 | [Inicio como tablero](009-inicio-dashboard/spec.md) | Progreso | **Aprobada** (2026-12-02) | [**Aprobado**](009-inicio-dashboard/plan.md) (2026-12-02) | [Escritas](009-inicio-dashboard/tasks.md) · 27 de 28 con código |
 | 010 | [Rutinas en texto: importar y exportar](010-rutinas-en-texto/spec.md) | Rutinas | **Aprobada** (2026-12-05) | [En revisión](010-rutinas-en-texto/plan.md) (2026-12-05) | — |
+| 011 | [Ejercicios por tiempo y cualidades](011-ejercicios-por-tiempo/spec.md) | Rutinas, Sesiones | **En revisión** (2026-12-05) | — | — |
 | ~~001~~ | ~~Cuentas y acceso~~ | — | Retirada: es RNF → `rnf.md` | | |
 | ~~005~~ | ~~Perfil~~ | — | Retirada: es RNF → `rnf.md` | | |
 
@@ -27,7 +28,7 @@ Estados de un documento: `Borrador` → `En revisión` → `Aprobada` → `Imple
 
 ## Reglas
 
-1. **Una spec nueva** = copiar `_plantilla/` a `NNN-nombre-corto/` con el siguiente número (el próximo es 011).
+1. **Una spec nueva** = copiar `_plantilla/` a `NNN-nombre-corto/` con el siguiente número (el próximo es 012).
 2. `plan.md` no se crea hasta que `spec.md` esté `Aprobada`. `tasks.md` no se crea hasta que `plan.md` esté `Aprobado`.
 3. Los IDs nunca se reutilizan. Lo que se elimina se tacha y se deja con el motivo.
 4. Solo los RF tienen spec. Un RNF va a `rnf.md`.
