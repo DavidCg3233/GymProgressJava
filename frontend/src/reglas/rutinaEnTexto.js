@@ -12,6 +12,7 @@ import { claveDeEjercicio, validarNombreDeEjercicio } from './ejercicios.js'
 import { ErrorDeValidacion } from './errores.js'
 import {
   MAXIMO_DE_EJERCICIOS,
+  NOMBRES_DE_LOS_DIAS,
   SERIES_PREVISTAS_MAXIMAS,
   SERIES_PREVISTAS_MINIMAS,
   validarNombreDeRutina,
@@ -103,6 +104,24 @@ export function leerRutina(texto) {
     errores.push({ numero: null, mensaje: `Máximo ${MAXIMO_DE_EJERCICIOS} ejercicios; hay ${filas.length}.` })
   }
   return { nombre: nombre ?? '', dias, filas, errores }
+}
+
+/**
+ * RN-010-07: el texto que se comparte. Primera línea, el nombre; después
+ * "Días: …" si tiene; un ejercicio por línea con coma decimal, y "PC" si el
+ * peso es 0. leerRutina lo vuelve a leer igual (RF-010-07).
+ */
+export function escribirRutina({ nombre, dias = [], ejercicios }) {
+  const lineas = [nombre]
+  if (dias.length > 0) {
+    const nombres = [...dias].sort((a, b) => a - b).map((dia) => NOMBRES_DE_LOS_DIAS[dia - 1].toLowerCase())
+    lineas.push(`Días: ${nombres.join(', ')}`)
+  }
+  for (const { nombre: ejercicio, series, reps, peso } of ejercicios) {
+    const textoDePeso = Number(peso) === 0 ? PESO_CORPORAL : `${String(Number(peso)).replace('.', ',')} kg`
+    lineas.push(`${ejercicio} ${series}x${reps} ${textoDePeso}`)
+  }
+  return lineas.join('\n')
 }
 
 /** RF-010-03: mientras haya un error, no se guarda. */

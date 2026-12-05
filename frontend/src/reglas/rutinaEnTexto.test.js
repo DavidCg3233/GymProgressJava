@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { hayErrores, leerLinea, leerRutina } from './rutinaEnTexto.js'
+import { escribirRutina, hayErrores, leerLinea, leerRutina } from './rutinaEnTexto.js'
 
 // [línea, [nombre, series, reps, peso]]
 const LINEAS_BUENAS = [
@@ -161,5 +161,46 @@ describe('leerRutina', () => {
     expect(hayErrores(leerRutina('Pierna\nSentadilla 4x8'))).toBe(false)
     expect(hayErrores(leerRutina('Pierna\nSentadilla 12x4'))).toBe(true)
     expect(hayErrores(leerRutina('Sentadilla 4x8'))).toBe(true)
+  })
+})
+
+// --- T-010-03: escribir una rutina (RN-010-07, RF-010-07) --------------------------
+
+const PIERNA = {
+  nombre: 'Pierna',
+  dias: [1],
+  ejercicios: [
+    { nombre: 'Sentadilla', series: 4, reps: 8, peso: 82.5 },
+    { nombre: 'Zancadas', series: 3, reps: 12, peso: 0 },
+  ],
+}
+
+describe('escribirRutina', () => {
+  it('escribe el texto exacto de CA-010-06a', () => {
+    expect(escribirRutina(PIERNA)).toBe('Pierna\nDías: lunes\nSentadilla 4x8 82,5 kg\nZancadas 3x12 PC')
+  })
+
+  it('omite "Días:" si la rutina no tiene días, y escribe los días en orden', () => {
+    expect(escribirRutina({ ...PIERNA, dias: [] }).split('\n')[1]).toBe('Sentadilla 4x8 82,5 kg')
+    expect(escribirRutina({ ...PIERNA, dias: [6, 3, 7] }).split('\n')[1]).toBe('Días: miércoles, sábado, domingo')
+  })
+
+  it.each([
+    ['la de CA-010-06a', PIERNA],
+    ['todos los días y pesos de borde', {
+      nombre: 'Todo el cuerpo',
+      dias: [1, 2, 3, 4, 5, 6, 7],
+      ejercicios: [
+        { nombre: 'Press 45 grados', series: 10, reps: 100, peso: 500 },
+        { nombre: 'Curl', series: 1, reps: 1, peso: 0.5 },
+        { nombre: 'Fondos', series: 3, reps: 12, peso: 0 },
+      ],
+    }],
+  ])('lo exportado se vuelve a leer igual: %s (CA-010-07a)', (_, rutina) => {
+    const leida = leerRutina(escribirRutina(rutina))
+    expect(hayErrores(leida)).toBe(false)
+    expect(leida.nombre).toBe(rutina.nombre)
+    expect(leida.dias).toEqual(rutina.dias)
+    expect(leida.filas.map(({ nombre, series, reps, peso }) => ({ nombre, series, reps, peso }))).toEqual(rutina.ejercicios)
   })
 })

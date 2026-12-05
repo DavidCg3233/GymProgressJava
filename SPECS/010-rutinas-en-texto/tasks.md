@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-05) |
 | **Creado** | 2026-12-05 |
-| **Avance** | 2 de 12 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 3 de 12 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -20,7 +20,7 @@
 - [x] **T-010-02** Leer una rutina completa.
   - `leer_rutina`, `leer_dias` y `propuesta`.
   - Cumple: RN-010-01, 06, flujo 3c, RNF-010-02. Hecho cuando: CA-010-01a, 03a, 03c y 03d pasan en los dos lados, más días sin tildes ("miercoles") y un texto sin nombre.
-- [ ] **T-010-03** Escribir una rutina como texto.
+- [x] **T-010-03** Escribir una rutina como texto.
   - `escribirRutina`, solo en JavaScript.
   - Cumple: RN-010-07, RF-010-07. Hecho cuando: CA-010-06a da el texto exacto y CA-010-07a (escribir → leer) devuelve lo mismo.
 
@@ -62,5 +62,6 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-05 | T-010-03 | CA-010-06a da el texto exacto y CA-010-07a (escribir y volver a leer) devuelve lo mismo, con todos los días, 10x100, 500 kg, 0,5 kg y peso corporal | IA |
 | 2026-12-05 | T-010-02 | CA-010-01a, 03a, 03c y 03d pasan en Python y JS (51 casos por lado). Decidido al construir: el nombre puede estar en cualquier línea (la primera sin "series x reps"), y Python parte solo por saltos de línea, como JS, para que los números de línea coincidan | IA |
 | 2026-12-05 | T-010-01 | CA-010-01a, 01b, 01c y 03a a 03c pasan en Python y JS con la misma tabla. Agregado al construir: el nombre pierde un separador final ("Press militar - 4x10", "Press militar: 4x10"), y la versión JS no usa "lookbehind" porque Safari lo admite solo desde iOS 16.4 | IA |
