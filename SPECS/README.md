@@ -6,7 +6,7 @@ Proceso de la clase: requisitos → RF / RNF → épicas → historias → espec
 
 | Archivo | Qué es | Estado |
 |---|---|---|
-| [requirements.md](requirements.md) | Requisitos textuales del usuario, clasificados | 32 requisitos · R-31 y R-32 del 2026-12-05 |
+| [requirements.md](requirements.md) | Requisitos textuales del usuario, clasificados | 33 requisitos · R-31 a R-33 del 2026-12-05 |
 | [rnf.md](rnf.md) | Requisitos no funcionales, medibles | **Aprobado** (2026-11-09) |
 | [issues.md](issues.md) | Features, bugs y errores | Borrador |
 
@@ -19,7 +19,7 @@ Proceso de la clase: requisitos → RF / RNF → épicas → historias → espec
 | 007 | [Rediseño visual](007-rediseno-visual/spec.md) | Diseño | **Aprobada** (2026-11-11) · con [DESIGN.md](../DESIGN.md) y su [muestra](../docs/diseno/muestra.html) | [**Aprobado**](007-rediseno-visual/plan.md) (2026-11-11) | [Escritas](007-rediseno-visual/tasks.md) · 15 de 18 con código |
 | 008 | [El récord manda y la sesión se vuelve rutina](008-record-y-sesion-a-rutina/spec.md) | Rutinas | **Aprobada** (2026-11-13) | [**Aprobado**](008-record-y-sesion-a-rutina/plan.md) (2026-11-13) | [Escritas](008-record-y-sesion-a-rutina/tasks.md) · 16 de 17 con código |
 | 009 | [Inicio como tablero](009-inicio-dashboard/spec.md) | Progreso | **Aprobada** (2026-12-02) | [**Aprobado**](009-inicio-dashboard/plan.md) (2026-12-02) | [Escritas](009-inicio-dashboard/tasks.md) · 27 de 28 con código |
-| 010 | [Rutinas en texto: importar y exportar](010-rutinas-en-texto/spec.md) | Rutinas | **Aprobada** (2026-12-05) | Por escribir | — |
+| 010 | [Rutinas en texto: importar y exportar](010-rutinas-en-texto/spec.md) | Rutinas | **Aprobada** (2026-12-05) | [En revisión](010-rutinas-en-texto/plan.md) (2026-12-05) | — |
 | ~~001~~ | ~~Cuentas y acceso~~ | — | Retirada: es RNF → `rnf.md` | | |
 | ~~005~~ | ~~Perfil~~ | — | Retirada: es RNF → `rnf.md` | | |
 
