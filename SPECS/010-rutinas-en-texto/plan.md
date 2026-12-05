@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | **En revisión**: falta la aprobación de David |
+| **Estado** | **Aprobado** por David el 2026-12-05 |
 | **Spec** | [spec.md](spec.md) (Aprobada el 2026-12-05) |
 | **Stack** | El de siempre. Sin librerías nuevas y **sin cambios en la base de datos** |
 | **Creado** | 2026-12-05 |
@@ -129,4 +129,4 @@ Leer por partes, de derecha a izquierda, es lo que permite que un nombre lleve n
 4. **Pantallas:** botones en Mis rutinas, `ImportarRutina.vue` con su vista previa.
 5. **Cierre:** el recorrido en WebKit, la prueba de modo avión y tu iPhone.
 
-El detalle irá en `tasks.md`, que se escribe cuando apruebes este plan.
+El detalle está en [`tasks.md`](tasks.md).

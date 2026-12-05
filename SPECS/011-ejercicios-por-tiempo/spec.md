@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | **En revisión**: falta que David responda la sección 9 y la apruebe |
+| **Estado** | **Aprobada** por David el 2026-12-05 |
 | **Autor** | David Calambás |
 | **Creada** | 2026-12-05 |
 | **Requisitos de origen** | R-33 |
@@ -62,6 +62,7 @@ Son dos cosas distintas y se deciden por separado:
 | RF-011-09 | El sistema debe leer y escribir los ejercicios por tiempo en el texto de la spec 010 (RN-011-13). | CAMBIA (RN-010-02, 07) | HU-011-04 |
 | RF-011-10 | El sistema debe permitir ponerle a cada ejercicio una cualidad opcional: Fuerza, Potencia, Velocidad o Resistencia (RN-011-14). | NUEVO | HU-011-05 |
 | RF-011-11 | El sistema debe mostrar la cualidad de cada ejercicio en el catálogo y en la rutina, y filtrar el catálogo por cualidad. | NUEVO | HU-011-05 |
+| RF-011-12 | El catálogo de base debe incluir ejercicios por tiempo (RN-011-15). | CAMBIA (catálogo de la 002) | HU-011-01 |
 
 ## 5. Reglas de negocio y datos — *Complementos*
 
@@ -70,8 +71,8 @@ Son dos cosas distintas y se deciden por separado:
 | RN-011-01 | **Tipo de control:** reps o tiempo. Es del ejercicio, no de la rutina. Los ejercicios que ya existen, y los 40 de base, son de reps. |
 | RN-011-02 | **"Gana"**, solo en ejercicios por tiempo: más tiempo (plancha, colgarse de la barra) o menos tiempo (sprint, remo a una distancia). Decidido 2026-12-05 (decisión 1). |
 | RN-011-03 | El tipo de control y "Gana" solo se cambian mientras el ejercicio no tenga series registradas. El nombre, el grupo y la cualidad se pueden cambiar siempre. |
-| RN-011-04 | **Tiempo de una serie:** de 1 s a 60 min (3.600 s), con una décima de segundo ("13,8 s"). Los botones suman o restan 5 s. Se muestra como "45 s" hasta 59,9 s y como "1:30" desde 60 s. Decidido 2026-12-05 (decisión 6; las décimas están en la pregunta 2). |
-| RN-011-05 | **Distancia,** opcional: de 1 m a 50 km, en metros enteros. Se muestra como "100 m" o "1,5 km". Vacía significa sin distancia. Decidido 2026-12-05 (decisión 2; el rango está en la pregunta 3). |
+| RN-011-04 | **Tiempo de una serie:** de 1 s a 60 min (3.600 s), con una décima de segundo ("13,8 s"). Los botones suman o restan 5 s. Se muestra como "45 s" hasta 59,9 s y como "1:30" desde 60 s. Decidido 2026-12-05 (decisiones 6 y 8). |
+| RN-011-05 | **Distancia,** opcional: de 1 m a 50 km, en metros enteros. Se muestra como "100 m" o "1,5 km". Vacía significa sin distancia. Decidido 2026-12-05 (decisiones 2 y 9). |
 | RN-011-06 | **Peso** en un ejercicio por tiempo: opcional, con la misma regla que hoy (0 a 500 kg en múltiplos de 0,5; 0 = sin peso). Decidido 2026-12-05 (decisión 5). |
 | RN-011-07 | Las series, el orden, la confirmación, "Quitar" y "Deshacer" funcionan igual que en los ejercicios por reps (spec 006 y 008). |
 | RN-011-08 | **Récord, si gana más tiempo:** más peso gana; con el mismo peso, más tiempo; si siguen empatadas, la más antigua. Es la misma idea de RN-004-03 con el tiempo en el lugar de las reps. La distancia no cuenta. |
@@ -80,7 +81,8 @@ Son dos cosas distintas y se deciden por separado:
 | RN-011-11 | **Evolución en Progreso:** el mejor tiempo de cada sesión, en segundos. En los de menos tiempo, una línea por distancia, con un selector de distancia; empieza en la más usada. |
 | RN-011-12 | **Tablero y estadísticas:** el volumen (peso × reps) y la fuerza estimada usan solo ejercicios por reps. Series por grupo cuenta todas las series confirmadas. La constancia cuenta las sesiones como hoy. Récords recientes incluye los de tiempo ("Plancha · 75 s", "Sprint 100 m · 13,8 s"). |
 | RN-011-13 | **Texto** (spec 010): una línea por tiempo es `<nombre> <series>x<tiempo> [<distancia>] [<peso> kg]`. El tiempo se escribe "45s", "45 s", "1:30", "2min" o "13,8s"; la distancia, "100m" o "1,5km". Ejemplos: `Plancha 3x45s`, `Sprint 6x15s 100m`, `Plancha 3x60s 10 kg`. Un ejercicio que existe como reps y llega con tiempo, o al revés, es un error de esa línea. Un ejercicio nuevo con tiempo se crea por tiempo y pregunta "Gana". Al exportar, el tiempo sale como "45s" o "1:30" y la distancia como "100m". |
-| RN-011-14 | **Cualidad:** opcional, una por ejercicio, en el catálogo: Fuerza, Potencia, Velocidad o Resistencia. Los ejercicios que ya existen empiezan sin cualidad. Decidido 2026-12-05 (decisión 3). |
+| RN-011-14 | **Cualidad:** opcional, una por ejercicio, en el catálogo: Fuerza, Potencia, Velocidad o Resistencia. Solo es etiqueta y filtro. Los ejercicios que ya existen empiezan sin cualidad. Decidido 2026-12-05 (decisiones 3 y 7). |
+| RN-011-15 | **Catálogo de base** (decisión 10): Plancha pasa a ser por tiempo (Abdomen, gana más tiempo, Resistencia), y se agregan Sprint (Pierna, gana menos tiempo, Velocidad) y Remo ergómetro (Espalda, gana menos tiempo, Resistencia). Una cuenta nueva los recibe así. En una cuenta que ya existe se agregan los que falten, sin tocar los que ya tiene (RN-002 y RNF-011-01). Su "Plancha" pasa a tiempo solo si no tiene series registradas; si tiene, sigue por reps (RN-011-03), porque hasta hoy los segundos de la plancha se anotaban como reps. |
 
 ## 6. Requerimientos no funcionales — *Complementos*
 
@@ -95,7 +97,8 @@ Son dos cosas distintas y se deciden por separado:
 - **Cronómetro o temporizador dentro de la app.** El tiempo se escribe. Decidido 2026-12-05 (decisión 4): durante un sprint no se puede manejar el celular, y el retraso entre tocar "empezar" y "parar" ensuciaría el tiempo. Se mide con un reloj o con alguien más.
 - Ejercicios que se miden solo por distancia, sin tiempo (por ejemplo, "caminé 5 km").
 - Ritmo (min/km), velocidad calculada, intervalos y descansos programados.
-- Estadísticas por cualidad en Progreso (ver pregunta 1).
+- Estadísticas por cualidad en Progreso (decisión 7).
+- Convertir las series de una "Plancha" registrada como reps a segundos. Se puede pedir aparte.
 - Una cualidad distinta para el mismo ejercicio en cada rutina (decisión 3).
 
 ## 8. Criterios de aceptación — *Pruebas*
@@ -175,26 +178,31 @@ Son dos cosas distintas y se deciden por separado:
 - **When** le pongo Velocidad a "Sprint" y filtro el catálogo por Velocidad
 - **Then** solo aparece Sprint, y en sus rutinas se ve la etiqueta "Velocidad"; "Press de banca" sigue sin cualidad.
 
+**CA-011-12a** (verifica RF-011-12, RN-011-15)
+- **Given** una cuenta nueva, y una cuenta que ya existe con "Plancha" con 3 series registradas como reps
+- **When** abro el catálogo en cada una
+- **Then** en la nueva, Plancha es por tiempo y están Sprint y Remo ergómetro; en la que ya existía también aparecen Sprint y Remo ergómetro, pero su Plancha sigue por reps con sus 3 series intactas.
+
 **CA-011-11a** (verifica RNF-011-01, RNF-011-02)
 - **Given** una cuenta con sesiones, rutinas y una sesión en curso sin enviar en el celular, de antes de esta versión
 - **When** se actualiza la app
 - **Then** todas las series, sesiones y rutinas siguen iguales, por reps, y la sesión en curso se envía sin errores.
 
-## 9. Preguntas abiertas
+## 9. Decisiones
 
-Decisiones del 2026-12-05: 1 **b** (cada ejercicio dice si gana más o menos), 2 **b** (con distancia), 3 **a** (una cualidad por ejercicio), 4 **a** (sin cronómetro), 5 **a** (peso opcional), 6 **a** (1 s a 60 min, ±5 s). Quedan:
+Primera ronda, 2026-12-05: 1 **b** (cada ejercicio dice si gana más o menos), 2 **b** (con distancia), 3 **a** (una cualidad por ejercicio), 4 **a** (sin cronómetro), 5 **a** (peso opcional), 6 **a** (1 s a 60 min, ±5 s). Segunda ronda, 2026-12-05, numerada a continuación:
 
 | # | Pregunta | Opciones | Decisión |
 |---|---|---|---|
-| 1 | ¿La cualidad es solo etiqueta y filtro, o también una estadística en Progreso ("esta semana: 70 % fuerza, 30 % resistencia")? | a) Solo etiqueta y filtro. b) También la estadística. **Recomiendo a**: primero ver si la usas, y la estadística sería otra spec. | |
-| 2 | ¿El tiempo lleva décimas? Un sprint de 100 m se mide en 13,8 s. | a) Sí, una décima, siempre. b) Solo segundos enteros. **Recomiendo a**: sin décimas, 13,8 y 14,2 serían iguales. | |
-| 3 | ¿Distancia de 1 m a 50 km, en metros enteros? | a) Sí. b) Otro rango. **Recomiendo a**: cubre desde un arrastre de trineo hasta una media maratón. | |
-| 4 | ¿Agrego ejercicios por tiempo al catálogo de base? | a) Sí: Plancha (más tiempo, Abdomen), Sprint y Remo ergómetro (menos tiempo). b) No, cada quien crea los suyos. **Recomiendo a**, y tú los editas o borras. | |
+| 7 | ¿La cualidad es solo etiqueta y filtro, o también una estadística en Progreso ("esta semana: 70 % fuerza, 30 % resistencia")? | a) Solo etiqueta y filtro. b) También la estadística. **Recomiendo a**: primero ver si la usas, y la estadística sería otra spec. | **a** |
+| 8 | ¿El tiempo lleva décimas? Un sprint de 100 m se mide en 13,8 s. | a) Sí, una décima, siempre. b) Solo segundos enteros. **Recomiendo a**: sin décimas, 13,8 y 14,2 serían iguales. | **a** |
+| 9 | ¿Distancia de 1 m a 50 km, en metros enteros? | a) Sí. b) Otro rango. **Recomiendo a**: cubre desde un arrastre de trineo hasta una media maratón. | **a** |
+| 10 | ¿Agrego ejercicios por tiempo al catálogo de base? | a) Sí: Plancha (más tiempo, Abdomen), Sprint y Remo ergómetro (menos tiempo). b) No, cada quien crea los suyos. **Recomiendo a**, y tú los editas o borras. | **a** (RN-011-15) |
 
 ## 10. Checklist antes de aprobar
 
-- [ ] No queda ningún `[DAVID]` ni `[DECIDIR]`.
+- [x] No queda ningún `[DAVID]` ni `[DECIDIR]`.
 - [x] No se menciona ninguna tecnología.
 - [x] Cada RF tiene al menos un CA, y cada CA tiene datos concretos.
 - [x] Hay al menos un CA de error por cada dato que el usuario escribe.
-- [ ] Puedo explicarle cada requerimiento a alguien que no conoce la app.
+- [x] Puedo explicarle cada requerimiento a alguien que no conoce la app. Aprobada por David el 2026-12-05.
