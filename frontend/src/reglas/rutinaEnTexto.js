@@ -10,7 +10,13 @@
 
 import { claveDeEjercicio, validarNombreDeEjercicio } from './ejercicios.js'
 import { ErrorDeValidacion } from './errores.js'
-import { SERIES_PREVISTAS_MAXIMAS, SERIES_PREVISTAS_MINIMAS, validarSeriesPrevistas } from './rutinas.js'
+import {
+  MAXIMO_DE_EJERCICIOS,
+  SERIES_PREVISTAS_MAXIMAS,
+  SERIES_PREVISTAS_MINIMAS,
+  validarNombreDeRutina,
+  validarSeriesPrevistas,
+} from './rutinas.js'
 import { REPETICIONES_MAXIMAS, REPETICIONES_MINIMAS, validarPeso, validarRepeticiones } from './series.js'
 
 // RN-010-04: "@2" (RIR) o "@8" (RPE), en cualquier lugar de la línea.
@@ -29,6 +35,102 @@ const PESO_CON_OTRA_UNIDAD = /^\d+(?:[.,]\d+)?\s*[^\d\s]+$/
 const SEPARADORES_AL_FINAL = /[\s\-–:·,]+$/
 
 export const PESO_CORPORAL = 'PC'
+
+// RNF-010-02.
+export const LARGO_MAXIMO_DEL_TEXTO = 5000
+
+// RN-010-01: "Días: lunes, jueves".
+const LINEA_DE_DIAS = /^d[ií]as\s*:(.*)$/i
+const DIAS = { lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6, domingo: 7 }
+
+/**
+ * RN-010-01: el nombre, los días y una fila por ejercicio, en el orden del texto.
+ * Devuelve {nombre, dias, filas, errores}; cada error es {numero, mensaje}, con
+ * numero null cuando no es de una línea.
+ */
+export function leerRutina(texto) {
+  if (texto.length > LARGO_MAXIMO_DEL_TEXTO) {
+    const mensaje = `El texto admite máximo 5.000 caracteres; tiene ${conPuntos(texto.length)}.`
+    return { nombre: '', dias: [], filas: [], errores: [{ numero: null, mensaje }] }
+  }
+  if (!texto.trim()) {
+    return { nombre: '', dias: [], filas: [], errores: [{ numero: null, mensaje: 'Pega el texto de la rutina.' }] }
+  }
+
+  let nombre = null
+  let dias = []
+  const filas = []
+  const errores = []
+  const vistas = new Set()
+  texto.split(/\r\n|\r|\n/).forEach((cruda, indice) => {
+    const numero = indice + 1
+    const linea = cruda.trim()
+    if (!linea) {
+      return
+    }
+    const deDias = LINEA_DE_DIAS.exec(linea)
+    if (deDias) {
+      try {
+        dias = leerDias(deDias[1])
+      } catch (error) {
+        errores.push({ numero, mensaje: mensajeDe(error) })
+      }
+    } else if (nombre === null && !esDeEjercicio(linea)) {
+      nombre = linea
+      try {
+        validarNombreDeRutina(nombre)
+      } catch (error) {
+        errores.push({ numero, mensaje: mensajeDe(error) })
+      }
+    } else {
+      const fila = { ...leerLinea(linea), numero }
+      if (fila.error === null) {
+        if (vistas.has(fila.clave)) {
+          fila.error = `${fila.nombre} aparece dos veces.`
+        }
+        vistas.add(fila.clave)
+      }
+      filas.push(fila)
+    }
+  })
+
+  if (nombre === null) {
+    errores.push({ numero: null, mensaje: 'Escribe el nombre de la rutina en la primera línea.' })
+  }
+  if (filas.length === 0) {
+    errores.push({ numero: null, mensaje: 'Agrega al menos un ejercicio.' })
+  } else if (filas.length > MAXIMO_DE_EJERCICIOS) {
+    errores.push({ numero: null, mensaje: `Máximo ${MAXIMO_DE_EJERCICIOS} ejercicios; hay ${filas.length}.` })
+  }
+  return { nombre: nombre ?? '', dias, filas, errores }
+}
+
+/** RF-010-03: mientras haya un error, no se guarda. */
+export function hayErrores(rutina) {
+  return rutina.errores.length > 0 || rutina.filas.some((fila) => fila.error !== null)
+}
+
+/** Lee "lunes, jueves" o "Miercoles y SÁBADO": sin tildes ni mayúsculas, sin repetir. */
+export function leerDias(texto) {
+  const palabras = texto.split(/[,\s]+/).filter((palabra) => palabra && palabra.toLowerCase() !== 'y')
+  const dias = new Set()
+  for (const palabra of palabras) {
+    const dia = DIAS[claveDeEjercicio(palabra)]
+    if (dia === undefined) {
+      throw new ErrorDeValidacion('dias', `No entendí el día «${palabra}».`)
+    }
+    dias.add(dia)
+  }
+  return [...dias].sort((a, b) => a - b)
+}
+
+function esDeEjercicio(linea) {
+  return [...linea.replace(ARROBA, ' ').matchAll(SERIES_X_REPS)].length > 0
+}
+
+function conPuntos(numero) {
+  return String(numero).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}
 
 /**
  * Lee una línea de ejercicio. Devuelve {nombre, clave, series, reps, peso, error, propuesta}.
@@ -97,7 +199,8 @@ function caben(series, reps) {
 }
 
 function resultado({ nombre = '', clave = '', series = null, reps = null, peso = null, error = null, propuesta = null }) {
-  return { nombre, clave, series, reps, peso, error, propuesta }
+  // `numero` es la línea en el texto pegado; leerRutina la llena.
+  return { nombre, clave, series, reps, peso, error, propuesta, numero: 0 }
 }
 
 function mensajeDe(error) {

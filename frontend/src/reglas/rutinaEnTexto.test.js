@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { leerLinea } from './rutinaEnTexto.js'
+import { hayErrores, leerLinea, leerRutina } from './rutinaEnTexto.js'
 
 // [línea, [nombre, series, reps, peso]]
 const LINEAS_BUENAS = [
@@ -73,5 +73,93 @@ describe('leerLinea', () => {
     expect(leida.error).not.toBeNull()
     expect(leida.error.toLowerCase()).toContain(fragmento.toLowerCase())
     expect(leida.propuesta).toEqual(propuesta)
+  })
+})
+
+// --- T-010-02: la rutina completa (RN-010-01, 06, RNF-010-02) ---------------------
+
+describe('leerRutina', () => {
+  it('lee nombre, días y ejercicios (CA-010-01a)', () => {
+    const rutina = leerRutina('Pecho y tríceps\nDías: lunes, jueves\nPress de banca 4x12 @2 50 kg')
+    expect(rutina.errores).toEqual([])
+    expect([rutina.nombre, rutina.dias]).toEqual(['Pecho y tríceps', [1, 4]])
+    expect(rutina.filas.map((f) => [f.numero, f.nombre, f.series, f.reps, f.peso])).toEqual([
+      [3, 'Press de banca', 4, 12, 50],
+    ])
+  })
+
+  it.each([
+    ['Días: lunes, jueves', [1, 4]],
+    ['dias: Miercoles y SÁBADO', [3, 6]],
+    ['Días: domingo lunes', [1, 7]],
+    ['Días: lunes, lunes', [1]],
+    ['Días:', []],
+  ])('lee «%s» sin tildes ni mayúsculas', (linea, dias) => {
+    expect(leerRutina(`Pierna\n${linea}\nSentadilla 4x8`).dias).toEqual(dias)
+  })
+
+  it('un día que no existe es un error con su línea', () => {
+    const rutina = leerRutina('Pierna\nDías: lunes, funday\nSentadilla 4x8')
+    expect(rutina.errores.map((e) => [e.numero, e.mensaje.includes('funday')])).toEqual([[2, true]])
+  })
+
+  it('las líneas vacías se ignoran pero cuentan para el número', () => {
+    const rutina = leerRutina('Pierna\r\n\r\nSentadilla 4x8 80 kg\r\n   \r\nZancadas 3x12')
+    expect(rutina.filas.map((f) => f.numero)).toEqual([3, 5])
+    expect(rutina.errores).toEqual([])
+  })
+
+  it('sin nombre se pide uno', () => {
+    const rutina = leerRutina('Sentadilla 4x8 80 kg')
+    expect(rutina.nombre).toBe('')
+    expect(rutina.errores.some((e) => e.mensaje.includes('nombre de la rutina'))).toBe(true)
+  })
+
+  it('un nombre de rutina de más de 50 es un error', () => {
+    expect(leerRutina('P'.repeat(51) + '\nSentadilla 4x8').errores.map((e) => e.numero)).toEqual([1])
+  })
+
+  it('otra línea sin series después del nombre es un ejercicio con error (CA-010-03c)', () => {
+    const rutina = leerRutina('Pecho\nPress de banca 50 kg\nFondos 3x10')
+    expect(rutina.nombre).toBe('Pecho')
+    expect(rutina.filas.map((f) => [f.numero, f.error !== null])).toEqual([
+      [2, true],
+      [3, false],
+    ])
+    expect(rutina.filas[0].error).toContain('Falta series x reps')
+  })
+
+  it('un ejercicio repetido marca la segunda vez', () => {
+    const rutina = leerRutina('Pecho\nPress de banca 4x12\npress de BANCA 3x10')
+    expect(rutina.filas[0].error).toBeNull()
+    expect(rutina.filas[1].error).toContain('aparece dos veces')
+  })
+
+  it('más de 20 ejercicios es un error', () => {
+    const lineas = Array.from({ length: 21 }, (_, i) => `Ejercicio ${i + 1} 3x10`).join('\n')
+    expect(leerRutina(`Larga\n${lineas}`).errores.some((e) => e.mensaje.includes('Máximo 20 ejercicios'))).toBe(true)
+  })
+
+  it('sin ejercicios es un error', () => {
+    expect(leerRutina('Solo el nombre').errores.some((e) => e.mensaje.includes('al menos un ejercicio'))).toBe(true)
+  })
+
+  it.each(['', '   \n  \n'])('un texto vacío no tiene vista previa (CA-010-03d)', (texto) => {
+    const rutina = leerRutina(texto)
+    expect(rutina.filas).toEqual([])
+    expect(rutina.errores.map((e) => e.mensaje)).toEqual(['Pega el texto de la rutina.'])
+  })
+
+  it('un texto de más de 5.000 caracteres no se lee (RNF-010-02)', () => {
+    const rutina = leerRutina('Pierna\nSentadilla 4x8\n' + 'x'.repeat(5000))
+    expect(rutina.filas).toEqual([])
+    expect(rutina.errores[0].mensaje).toContain('5.000')
+    expect(leerRutina(('Pierna\nSentadilla 4x8\n' + ' '.repeat(5000)).slice(0, 5000)).errores).toEqual([])
+  })
+
+  it('hayErrores dice si se puede guardar', () => {
+    expect(hayErrores(leerRutina('Pierna\nSentadilla 4x8'))).toBe(false)
+    expect(hayErrores(leerRutina('Pierna\nSentadilla 12x4'))).toBe(true)
+    expect(hayErrores(leerRutina('Sentadilla 4x8'))).toBe(true)
   })
 })

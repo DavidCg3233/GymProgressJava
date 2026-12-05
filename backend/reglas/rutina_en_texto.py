@@ -10,12 +10,18 @@ tabla de pruebas. Los límites no se copian: se usan las reglas de la 002 y la 0
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
 from .ejercicios import clave_de_ejercicio, validar_nombre_de_ejercicio
 from .errores import ErrorDeValidacion
-from .rutinas import SERIES_PREVISTAS_MAXIMAS, SERIES_PREVISTAS_MINIMAS, validar_series_previstas
+from .rutinas import (
+    MAXIMO_DE_EJERCICIOS,
+    SERIES_PREVISTAS_MAXIMAS,
+    SERIES_PREVISTAS_MINIMAS,
+    validar_nombre_de_rutina,
+    validar_series_previstas,
+)
 from .series import REPETICIONES_MAXIMAS, REPETICIONES_MINIMAS, validar_peso, validar_repeticiones
 
 # RN-010-04: "@2" (RIR) o "@8" (RPE), en cualquier lugar de la línea.
@@ -33,6 +39,16 @@ _SEPARADORES_AL_FINAL = " -–:·,"
 
 PESO_CORPORAL = "PC"
 
+# RNF-010-02.
+LARGO_MAXIMO_DEL_TEXTO = 5000
+
+# Igual que en JavaScript: solo saltos de línea, no los demás separadores de Unicode.
+_SALTO_DE_LINEA = re.compile(r"\r\n|\r|\n")
+
+# RN-010-01: "Días: lunes, jueves".
+_LINEA_DE_DIAS = re.compile(r"^d[ií]as\s*:(.*)$", re.IGNORECASE)
+_DIAS = {"lunes": 1, "martes": 2, "miercoles": 3, "jueves": 4, "viernes": 5, "sabado": 6, "domingo": 7}
+
 
 @dataclass(frozen=True)
 class Linea:
@@ -46,6 +62,91 @@ class Linea:
     error: str | None = None
     # Flujo 3c: (series, reps) al revés, cuando así sí caben.
     propuesta: tuple[int, int] | None = None
+    # Número de la línea en el texto pegado, contando las vacías.
+    numero: int = 0
+
+
+@dataclass(frozen=True)
+class ErrorDelTexto:
+    """Un error que no es de un ejercicio: el nombre, los días o el texto entero."""
+
+    numero: int | None
+    mensaje: str
+
+
+@dataclass(frozen=True)
+class RutinaLeida:
+    nombre: str = ""
+    dias: list[int] = field(default_factory=list)
+    filas: list[Linea] = field(default_factory=list)
+    errores: list[ErrorDelTexto] = field(default_factory=list)
+
+    @property
+    def hay_errores(self) -> bool:
+        """RF-010-03: mientras haya uno, no se guarda."""
+        return bool(self.errores) or any(fila.error for fila in self.filas)
+
+
+def leer_rutina(texto: str) -> RutinaLeida:
+    """RN-010-01: el nombre, los días y una fila por ejercicio, en el orden del texto."""
+    if len(texto) > LARGO_MAXIMO_DEL_TEXTO:
+        mensaje = f"El texto admite máximo 5.000 caracteres; tiene {len(texto):,}.".replace(",", ".")
+        return RutinaLeida(errores=[ErrorDelTexto(None, mensaje)])
+    if not texto.strip():
+        return RutinaLeida(errores=[ErrorDelTexto(None, "Pega el texto de la rutina.")])
+
+    nombre: str | None = None
+    dias: list[int] = []
+    filas: list[Linea] = []
+    errores: list[ErrorDelTexto] = []
+    vistas: set[str] = set()
+    for numero, cruda in enumerate(_SALTO_DE_LINEA.split(texto), start=1):
+        linea = cruda.strip()
+        if not linea:
+            continue
+        de_dias = _LINEA_DE_DIAS.match(linea)
+        if de_dias:
+            try:
+                dias = leer_dias(de_dias.group(1))
+            except ErrorDeValidacion as error:
+                errores.append(ErrorDelTexto(numero, error.mensaje))
+        elif nombre is None and not _es_de_ejercicio(linea):
+            nombre = linea
+            try:
+                validar_nombre_de_rutina(nombre)
+            except ErrorDeValidacion as error:
+                errores.append(ErrorDelTexto(numero, error.mensaje))
+        else:
+            fila = replace(leer_linea(linea), numero=numero)
+            if fila.error is None:
+                if fila.clave in vistas:
+                    fila = replace(fila, error=f"{fila.nombre} aparece dos veces.")
+                vistas.add(fila.clave)
+            filas.append(fila)
+
+    if nombre is None:
+        errores.append(ErrorDelTexto(None, "Escribe el nombre de la rutina en la primera línea."))
+    if not filas:
+        errores.append(ErrorDelTexto(None, "Agrega al menos un ejercicio."))
+    elif len(filas) > MAXIMO_DE_EJERCICIOS:
+        errores.append(ErrorDelTexto(None, f"Máximo {MAXIMO_DE_EJERCICIOS} ejercicios; hay {len(filas)}."))
+    return RutinaLeida(nombre=nombre or "", dias=dias, filas=filas, errores=errores)
+
+
+def leer_dias(texto: str) -> list[int]:
+    """Lee "lunes, jueves" o "Miercoles y SÁBADO": sin tildes ni mayúsculas, sin repetir."""
+    palabras = [palabra for palabra in re.split(r"[,\s]+", texto) if palabra and palabra.casefold() != "y"]
+    dias = set()
+    for palabra in palabras:
+        dia = _DIAS.get(clave_de_ejercicio(palabra))
+        if dia is None:
+            raise ErrorDeValidacion("dias", f"No entendí el día «{palabra}».")
+        dias.add(dia)
+    return sorted(dias)
+
+
+def _es_de_ejercicio(linea: str) -> bool:
+    return bool(_SERIES_X_REPS.search(_ARROBA.sub(" ", linea)))
 
 
 def leer_linea(texto: str) -> Linea:

@@ -9,7 +9,7 @@ from decimal import Decimal
 
 import pytest
 
-from reglas.rutina_en_texto import leer_linea
+from reglas.rutina_en_texto import leer_linea, leer_rutina
 
 D = Decimal
 
@@ -85,3 +85,100 @@ def test_una_linea_que_no_se_puede_leer_dice_por_que(linea, fragmento, propuesta
     assert leida.error is not None
     assert fragmento.lower() in leida.error.lower()
     assert leida.propuesta == propuesta
+
+
+# --- T-010-02: la rutina completa (RN-010-01, 06, RNF-010-02) --------------------
+
+
+def test_lee_nombre_dias_y_ejercicios():
+    # CA-010-01a.
+    rutina = leer_rutina("Pecho y tríceps\nDías: lunes, jueves\nPress de banca 4x12 @2 50 kg")
+    assert rutina.errores == []
+    assert (rutina.nombre, rutina.dias) == ("Pecho y tríceps", [1, 4])
+    assert [(f.numero, f.nombre, f.series, f.reps, f.peso) for f in rutina.filas] == [
+        (3, "Press de banca", 4, 12, D("50"))
+    ]
+
+
+@pytest.mark.parametrize(
+    "linea,dias",
+    [
+        ("Días: lunes, jueves", [1, 4]),
+        ("dias: Miercoles y SÁBADO", [3, 6]),
+        ("Días: domingo lunes", [1, 7]),
+        ("Días: lunes, lunes", [1]),
+        ("Días:", []),
+    ],
+)
+def test_lee_los_dias_sin_tildes_ni_mayusculas(linea, dias):
+    assert leer_rutina(f"Pierna\n{linea}\nSentadilla 4x8").dias == dias
+
+
+def test_un_dia_que_no_existe_es_un_error_con_su_linea():
+    rutina = leer_rutina("Pierna\nDías: lunes, funday\nSentadilla 4x8")
+    assert [(e.numero, "funday" in e.mensaje) for e in rutina.errores] == [(2, True)]
+
+
+def test_las_lineas_vacias_se_ignoran_pero_cuentan_para_el_numero():
+    rutina = leer_rutina("Pierna\r\n\r\nSentadilla 4x8 80 kg\r\n   \r\nZancadas 3x12")
+    assert [f.numero for f in rutina.filas] == [3, 5]
+    assert rutina.errores == []
+
+
+def test_sin_nombre_se_pide_uno():
+    rutina = leer_rutina("Sentadilla 4x8 80 kg")
+    assert rutina.nombre == ""
+    assert any("nombre de la rutina" in e.mensaje for e in rutina.errores)
+
+
+def test_un_nombre_de_rutina_de_mas_de_50_es_un_error():
+    rutina = leer_rutina("P" * 51 + "\nSentadilla 4x8")
+    assert [e.numero for e in rutina.errores] == [1]
+
+
+def test_otra_linea_sin_series_despues_del_nombre_es_un_ejercicio_con_error():
+    # CA-010-03c: "Press de banca 50 kg".
+    rutina = leer_rutina("Pecho\nPress de banca 50 kg\nFondos 3x10")
+    assert rutina.nombre == "Pecho"
+    assert [(f.numero, f.error is not None) for f in rutina.filas] == [(2, True), (3, False)]
+    assert "Falta series x reps" in rutina.filas[0].error
+
+
+def test_un_ejercicio_repetido_marca_la_segunda_vez():
+    # CA-010-03c y RN-002-03, sin distinguir mayúsculas ni tildes.
+    rutina = leer_rutina("Pecho\nPress de banca 4x12\npress de BANCA 3x10")
+    assert rutina.filas[0].error is None
+    assert "aparece dos veces" in rutina.filas[1].error
+
+
+def test_mas_de_20_ejercicios_es_un_error():
+    lineas = "\n".join(f"Ejercicio {n} 3x10" for n in range(1, 22))
+    rutina = leer_rutina(f"Larga\n{lineas}")
+    assert any("Máximo 20 ejercicios" in e.mensaje for e in rutina.errores)
+
+
+def test_sin_ejercicios_es_un_error():
+    rutina = leer_rutina("Solo el nombre")
+    assert any("al menos un ejercicio" in e.mensaje for e in rutina.errores)
+
+
+@pytest.mark.parametrize("texto", ["", "   \n  \n"])
+def test_un_texto_vacio_no_tiene_vista_previa(texto):
+    # CA-010-03d.
+    rutina = leer_rutina(texto)
+    assert rutina.filas == []
+    assert [e.mensaje for e in rutina.errores] == ["Pega el texto de la rutina."]
+
+
+def test_un_texto_de_mas_de_5000_caracteres_no_se_lee():
+    # CA-010-03d y RNF-010-02.
+    rutina = leer_rutina("Pierna\nSentadilla 4x8\n" + "x" * 5000)
+    assert rutina.filas == []
+    assert "5.000" in rutina.errores[0].mensaje
+    assert leer_rutina(("Pierna\nSentadilla 4x8\n" + " " * 5000)[:5000]).errores == []
+
+
+def test_hay_errores_dice_si_se_puede_guardar():
+    assert not leer_rutina("Pierna\nSentadilla 4x8").hay_errores
+    assert leer_rutina("Pierna\nSentadilla 12x4").hay_errores
+    assert leer_rutina("Sentadilla 4x8").hay_errores
