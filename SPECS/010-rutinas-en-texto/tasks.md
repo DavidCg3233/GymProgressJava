@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-05) |
 | **Creado** | 2026-12-05 |
-| **Avance** | 9 de 12 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 10 de 12 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -51,7 +51,7 @@
 
 ## Fase 5 — Cierre
 
-- [ ] **T-010-10** Flujo completo en WebKit.
+- [x] **T-010-10** Flujo completo en WebKit.
   - `e2e/rutinas-en-texto.e2e.js`: importar con un ejercicio nuevo, guardar, compartir y volver a importar con otro nombre.
   - Cumple: CA-010-07a de punta a punta. Hecho cuando: pasa contra la imagen de producción en el CI, junto a la prueba de modo avión.
 - [ ] **T-010-11** Recorrido a 375 px y revisión de diseño de la pantalla nueva.
@@ -62,6 +62,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-05 | T-010-10 | Prueba de flujo completo en WebKit; pasó dos veces seguidas contra la demo local. En CI corre con el trabajo «Imagen de producción». | IA |
 | 2026-12-05 | T-010-09 | Pantalla de importar. Probada en el navegador a 375 px: CA-010-01a, 03a, 04a y 05a, nombre con HTML como texto, guardar abre la rutina y compartir copia el texto exacto. La lógica quedó en funciones puras con 15 pruebas, sin agregar @vue/test-utils. | IA |
 | 2026-12-05 | T-010-08 | Botones en Mis rutinas; la pantalla que abre «Importar» se conecta en T-010-09. | IA |
 | 2026-12-05 | T-010-07 | Con hoja se le pasa el texto; sin ella, cerrada o con error, se copia; si copiar falla, responde "fallo" y la pantalla lo dirá. Safari exige llamarla dentro del mismo toque: queda anotado para la pantalla | IA |
