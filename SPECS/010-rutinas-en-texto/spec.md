@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | **En revisión**: falta que David responda la sección 9 y la apruebe |
+| **Estado** | **Aprobada** por David el 2026-12-05 |
 | **Autor** | David Calambás |
 | **Creada** | 2026-12-05 |
 | **Requisitos de origen** | R-31 |
@@ -29,7 +29,7 @@ La mayoría de la gente anota y se pasa sus rutinas como texto corto: "Press de 
 ## 3. Flujos — *Cómo*
 
 **Principal: importar**
-1. En Rutinas toco "Importar de texto".
+1. En la lista de Rutinas, junto a "Nueva rutina", toco "Importar de texto" (decisión 2).
 2. Pego el texto y toco "Revisar".
 3. Veo la vista previa: el nombre de la rutina, los días y una fila por ejercicio con series, reps y peso, más mi récord si el ejercicio ya existe (spec 008).
 4. Toco "Guardar rutina" y quedo en la rutina nueva.
@@ -51,7 +51,7 @@ La mayoría de la gente anota y se pasa sus rutinas como texto corto: "Press de 
 | ID | Requerimiento | Origen | Historia |
 |---|---|---|---|
 | RF-010-01 | Cuando pego un texto y toco "Revisar", el sistema debe mostrar una vista previa de la rutina, sin guardar nada todavía. | NUEVO | HU-010-01 |
-| RF-010-02 | El sistema debe leer cada línea de ejercicio según RN-010-02 a 06 y reconocer el ejercicio en mi catálogo según RN-002-07. | NUEVO | HU-010-01 |
+| RF-010-02 | El sistema debe leer cada línea de ejercicio según RN-010-02 a 06 y RN-010-09, y reconocer el ejercicio en mi catálogo según RN-002-07. | NUEVO | HU-010-01 |
 | RF-010-03 | Mientras una línea tenga un error, el sistema debe mostrar su número y el motivo, y no debe permitir guardar. | NUEVO | HU-010-01 |
 | RF-010-04 | Cuando un ejercicio no esté en mi catálogo, el sistema debe pedirme su grupo muscular y crearlo al guardar la rutina. | NUEVO | HU-010-01 |
 | RF-010-05 | Cuando toco "Guardar rutina", el sistema debe crear una rutina nueva, con las mismas reglas que si la armara a mano (RN-002-01 a 09). | NUEVO | HU-010-01 |
@@ -70,6 +70,7 @@ La mayoría de la gente anota y se pasa sus rutinas como texto corto: "Press de 
 | RN-010-06 | **Errores por línea:** sin "series x reps", series o reps fuera de rango, peso fuera de rango o que no es múltiplo de 0,5, el mismo ejercicio dos veces (RN-002-03), más de 20 ejercicios (RN-002-03), ninguno, o nombre de ejercicio de más de 50 caracteres (RN-002-07). |
 | RN-010-07 | **Formato de exportación:** primera línea, el nombre; segunda, "Días: …" (se omite si la rutina no tiene días); después, un ejercicio por línea: `<nombre> <series>x<reps> <peso> kg`, con coma decimal ("52,5 kg") y "PC" cuando el peso es 0. Nada más: ni récords, ni notas, ni "@". |
 | RN-010-08 | Importar siempre crea una rutina **nueva**: nunca modifica una existente. |
+| RN-010-09 | **Rango de reps** ("4x8-12", también con "–" o "a"): se toma el **mínimo** (8), que debe cumplir RN-002-05. El rango no se guarda; al exportar sale solo el número. Decidido 2026-12-05 (decisión 1). |
 
 ## 6. Requerimientos no funcionales — *Complementos*
 
@@ -83,7 +84,7 @@ La mayoría de la gente anota y se pasa sus rutinas como texto corto: "Press de 
 
 - Compartir rutinas **dentro** de la app o entre cuentas. El texto sale del celular como cualquier nota, así que no contradice `docs/vision.md` §6 ("compartir rutinas" se refiere a lo social dentro de la app).
 - Exportar o importar **sesiones** hechas (solo rutinas).
-- Guardar RIR o RPE, rangos de reps ("8-12", ver pregunta 1), superseries, descansos y ejercicios por tiempo.
+- Guardar RIR o RPE, guardar el rango de reps (se importa su mínimo, RN-010-09), superseries, descansos y ejercicios por tiempo.
 - Importar un archivo, una foto o varias rutinas de un solo texto.
 - Actualizar una rutina existente desde texto (RN-010-08).
 
@@ -98,6 +99,11 @@ La mayoría de la gente anota y se pasa sus rutinas como texto corto: "Press de 
 - **Given** cualquier catálogo
 - **When** las líneas son `Remo 4 X 10 52,5kg`, `Curl 3×15 12.5` y `Dominadas 3x8`
 - **Then** se leen como 4×10 con 52,5 kg, 3×15 con 12,5 kg y 3×8 con peso corporal.
+
+**CA-010-01c** (verifica RN-010-09)
+- **Given** cualquier catálogo
+- **When** las líneas son `Remo 4x8-12 60 kg` y `Curl 3x10 a 15 12 kg`
+- **Then** se leen como 4×8 con 60 kg y 3×10 con 12 kg; y `Prensa 4x0-10` sale en rojo porque 0 reps no existe.
 
 **CA-010-02a** (verifica RF-010-05)
 - **Given** la vista previa de CA-010-01a sin errores
@@ -154,17 +160,17 @@ La mayoría de la gente anota y se pasa sus rutinas como texto corto: "Press de 
 - **When** toco "Guardar rutina" en la vista previa
 - **Then** el sistema dice que hace falta conexión y el texto pegado sigue ahí. "Compartir como texto" sí funciona.
 
-## 9. Preguntas abiertas
+## 9. Decisiones
 
 | # | Pregunta | Opciones | Decisión |
 |---|---|---|---|
-| 1 | ¿Qué hago con un rango de reps, como "4x8-12"? | a) Error: escribe un solo número. b) Tomar el mínimo (8). c) Tomar el máximo (12). **Recomiendo b**: empiezas por lo seguro y el récord sube solo (spec 008). | |
-| 2 | ¿Dónde va "Importar de texto"? | a) Botón en la lista de Rutinas, junto a "Nueva rutina". b) Dentro de "Nueva rutina". **Recomiendo a**: se encuentra sin abrir nada. | |
+| 1 | ¿Qué hago con un rango de reps, como "4x8-12"? | a) Error: escribe un solo número. b) Tomar el mínimo (8). c) Tomar el máximo (12). | **b**, 2026-12-05: empiezas por lo seguro y el récord sube solo (spec 008). Queda en RN-010-09. |
+| 2 | ¿Dónde va "Importar de texto"? | a) Botón en la lista de Rutinas, junto a "Nueva rutina". b) Dentro de "Nueva rutina". | **a**, 2026-12-05: se encuentra sin abrir nada. |
 
 ## 10. Checklist antes de aprobar
 
-- [ ] No queda ningún `[DAVID]` ni `[DECIDIR]`.
+- [x] No queda ningún `[DAVID]` ni `[DECIDIR]`.
 - [x] No se menciona ninguna tecnología.
 - [x] Cada RF tiene al menos un CA, y cada CA tiene datos concretos.
 - [x] Hay al menos un CA de error por cada dato que el usuario escribe.
-- [ ] Puedo explicarle cada requerimiento a alguien que no conoce la app.
+- [x] Puedo explicarle cada requerimiento a alguien que no conoce la app. Aprobada por David el 2026-12-05.
