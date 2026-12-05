@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-05) |
 | **Creado** | 2026-12-05 |
-| **Avance** | 4 de 12 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 5 de 12 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -29,7 +29,7 @@
 - [x] **T-010-04** Importar una rutina.
   - `POST /api/rutinas/importar/`: lee el texto con la regla de Python, crea los ejercicios nuevos y la rutina en una transacción.
   - Cumple: RF-010-04, 05, RN-010-08. Hecho cuando: CA-010-02a, 04a, 04b y 05a pasan por la API.
-- [ ] **T-010-05** Bordes y permisos de importar.
+- [x] **T-010-05** Bordes y permisos de importar.
   - Cumple: RNF-ACC-06, RNF-010-02, 03. Hecho cuando: repetir el pedido devuelve la misma rutina; un grupo de otra cuenta responde 400 sin crear nada; 5.001 caracteres se rechaza; un error en la línea 5 no deja ejercicios nuevos sueltos; sin acceso responde 401.
 
 ## Fase 3 — Celular
@@ -62,6 +62,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-05 | T-010-05 | Las 10 pruebas de bordes pasaron a la primera: el servicio de T-010-04 ya cubría la idempotencia, el todo o nada y lo ajeno. Servidor completo: 864 pruebas en verde | IA |
 | 2026-12-05 | T-010-04 | CA-010-02a, 04a, 04b y 05a pasan por la API. Cambio fuera del módulo: ErrorDeValidacion lleva una línea opcional y la respuesta 400 la incluye como "linea"; los demás errores no cambian | IA |
 | 2026-12-05 | T-010-03 | CA-010-06a da el texto exacto y CA-010-07a (escribir y volver a leer) devuelve lo mismo, con todos los días, 10x100, 500 kg, 0,5 kg y peso corporal | IA |
 | 2026-12-05 | T-010-02 | CA-010-01a, 03a, 03c y 03d pasan en Python y JS (51 casos por lado). Decidido al construir: el nombre puede estar en cualquier línea (la primera sin "series x reps"), y Python parte solo por saltos de línea, como JS, para que los números de línea coincidan | IA |
