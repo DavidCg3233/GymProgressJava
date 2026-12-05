@@ -75,6 +75,17 @@ class DetalleDeRutina(VistaConDatos):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class ImportarRutina(VistaConDatos):
+    """POST /api/rutinas/importar/ (spec 010, RF-010-04, 05)."""
+
+    def post(self, request):
+        datos = self.datos()
+        rutina, nuevos = servicios.importar_rutina(
+            request.user, datos.get("id_rutina"), datos.get("texto"), datos.get("grupos")
+        )
+        return Response({"rutina": rutina_json(rutina), "ejercicios_nuevos": [ejercicio_json(e) for e in nuevos]})
+
+
 class DuplicarRutina(VistaConDatos):
     def post(self, request, id):
         copia = servicios.duplicar_rutina(request.user, id, self.datos().get("id_copia"))

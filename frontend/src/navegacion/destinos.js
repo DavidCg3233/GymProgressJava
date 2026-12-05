@@ -13,6 +13,7 @@ const SECCION_DE = {
   contrasena: 'inicio',
   editor: 'rutinas',
   catalogo: 'rutinas',
+  importar: 'rutinas',
 }
 
 /** Qué destino de la barra se marca mientras se ve `vista`. */
