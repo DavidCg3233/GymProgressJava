@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-12) |
 | **Creado** | 2026-12-12 |
-| **Avance** | 13 de 26 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 14 de 26 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -68,7 +68,7 @@
 - [x] **T-011-12** Catálogo: "Se mide en" y "Gana".
   - `Catalogo.vue`: elegir reps o tiempo y, si es tiempo, más o menos tiempo. Si ya tiene series, el control no se puede cambiar y la pantalla dice por qué.
   - Cumple: RF-011-01 a 03, flujo 1b. Hecho cuando: CA-011-01a, 01b y 03a se ven en el navegador a 375 px.
-- [ ] **T-011-13** Editor de rutina con tiempo.
+- [x] **T-011-13** Editor de rutina con tiempo.
   - `EditorDeRutina.vue`: un ejercicio por tiempo muestra tiempo con −5 s / +5 s, distancia opcional y peso, en lugar de reps.
   - Cumple: RF-011-04. Hecho cuando: CA-011-04a se ve en el navegador a 375 px y los botones miden 44 px.
 - [ ] **T-011-14** La serie por tiempo en la sesión.
@@ -117,6 +117,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-12 | T-011-13 | CA-011-04a se ve en el navegador a 375 px (demo): Sprint 6 × 15 s · 100 m y Plancha 3 × 45 s · 10 kg se guardan y vuelven iguales al editar; botones de 44 × 44, sin desborde. CA-011-04b en las pruebas de la regla. Nota: HU-011-03 pone «Récord: 75 s» de ejemplo, pero RN-011-04 dice «1:15» desde 60 s; seguí la RN. Celular: 700 en verde. | IA |
 | 2026-12-12 | T-011-12 | CA-011-01a, 01b y 03a se ven en el navegador a 375 px (demo): sin «Gana» pide elegirlo; con «Más tiempo» queda en el catálogo y Press de banca sigue por reps; con series, el control se bloquea con el motivo y el nombre sí cambia. Botones de 44 y 50 px, sin desborde ni errores en consola. Celular 680 y servidor con 9 casos nuevos de la regla. | IA |
 | 2026-12-12 | T-011-11 | CA-011-06c y CA-011-05b pasan en las pruebas del estado (6 pruebas nuevas: récord por distancia, sin récord a esa distancia, catálogo y RN-011-16, envío sin señal una sola vez, récord de la plancha, tiempo inválido). Celular: 668 en verde y compila. | IA |
 | 2026-12-12 | T-011-10 | CA-011-11a pasa en las pruebas del estado: una sesión y un envío en cola guardados con la forma de antes quedan por reps y se envían sin errores (7 pruebas nuevas). Celular: 662 en verde y compila. | IA |

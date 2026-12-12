@@ -186,6 +186,19 @@ export function textoDeMedida({ peso, reps, tiempo = null, distancia = null }) {
   return partes.join(' · ')
 }
 
+/**
+ * HU-011-03 y CA-011-06a: "Récord: 75 s", "Récord: 100 m en 13,8 s" o
+ * "Récord: 40 s con 10 kg". Por reps, como siempre: "Récord: 70 kg × 6".
+ */
+export function textoDeRecord(record) {
+  if (record.tiempo === null || record.tiempo === undefined) {
+    return `Récord: ${textoDeMedida(record)}`
+  }
+  const tiempo = textoDeTiempo(Math.round(record.tiempo * 10))
+  const base = record.distancia ? `${textoDeDistancia(record.distancia)} en ${tiempo}` : tiempo
+  return `Récord: ${base}${record.peso > 0 ? ` con ${String(record.peso).replace('.', ',')} kg` : ''}`
+}
+
 /** 138 → "13,8"; 450 → "45": la décima solo si la hay. */
 function conDecima(decimas) {
   const enteros = Math.floor(decimas / 10)

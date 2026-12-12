@@ -17,7 +17,11 @@ const props = defineProps({
   minimo: { type: Number, required: true },
   maximo: { type: Number, required: true },
   decimales: { type: Boolean, default: false },
+  // Lo que lee el lector de pantalla si la etiqueta es una abreviatura ("s" → "segundos").
+  nombre: { type: String, default: '' },
 })
+
+const leido = computed(() => props.nombre || props.etiqueta)
 
 function mover(direccion) {
   const actual = Number(String(valor.value ?? '').replace(',', '.'))
@@ -39,7 +43,7 @@ const largo = computed(() => mostrado.value.length >= 5)
 <template>
   <div class="paso" data-control-unido>
     <!-- T-007-21: íconos propios en vez de los signos del teclado, con el mismo trazo de la app. -->
-    <button class="paso__boton" type="button" :aria-label="`Menos ${props.etiqueta}`" @click="mover(-1)">
+    <button class="paso__boton" type="button" :aria-label="`Menos ${leido}`" @click="mover(-1)">
       <Icono nombre="menos" :tamano="18" :grosor="2" />
     </button>
     <label class="paso__centro">
@@ -49,13 +53,13 @@ const largo = computed(() => mostrado.value.length >= 5)
         :class="{ 'paso__numero--largo': largo }"
         type="text"
         :inputmode="props.decimales ? 'decimal' : 'numeric'"
-        :aria-label="props.etiqueta"
+        :aria-label="leido"
         placeholder="–"
         @input="valor = $event.target.value"
       />
       <span class="paso__unidad" aria-hidden="true">{{ props.etiqueta }}</span>
     </label>
-    <button class="paso__boton" type="button" :aria-label="`Más ${props.etiqueta}`" @click="mover(1)">
+    <button class="paso__boton" type="button" :aria-label="`Más ${leido}`" @click="mover(1)">
       <Icono nombre="mas" :tamano="18" :grosor="2" />
     </button>
   </div>

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { textoDeMedida } from './series.js'
+import { textoDeMedida, textoDeRecord } from './series.js'
 
 describe('textoDeMedida', () => {
   it.each([
@@ -17,5 +17,21 @@ describe('textoDeMedida', () => {
     [{ peso: 2.5, reps: null, tiempo: 15, distancia: 100 }, '15 s · 100 m · 2,5 kg'],
   ])('%o se lee "%s"', (valores, texto) => {
     expect(textoDeMedida(valores)).toBe(texto)
+  })
+})
+
+// HU-011-03 y CA-011-06a: cómo se lee un récord.
+describe('textoDeRecord', () => {
+  it.each([
+    [{ peso: 70, reps: 6 }, 'Récord: 70 kg × 6'],
+    [{ peso: 0, reps: 12 }, 'Récord: peso corporal × 12'],
+    [{ peso: 0, tiempo: 45, distancia: null }, 'Récord: 45 s'],
+    // RN-011-04 manda sobre el ejemplo de HU-011-03 ("Récord: 75 s"): desde 60 s es "1:15".
+    [{ peso: 0, tiempo: 75, distancia: null }, 'Récord: 1:15'],
+    [{ peso: 0, tiempo: 13.8, distancia: 100 }, 'Récord: 100 m en 13,8 s'],
+    [{ peso: 10, tiempo: 40, distancia: null }, 'Récord: 40 s con 10 kg'],
+    [{ peso: 0, tiempo: 330, distancia: 1500 }, 'Récord: 1,5 km en 5:30'],
+  ])('%o se lee "%s"', (record, texto) => {
+    expect(textoDeRecord(record)).toBe(texto)
   })
 })
