@@ -169,6 +169,9 @@ def evolucion(usuario, clave) -> dict:
     suyas = _por_ejercicio(_filas(usuario)).get(clave) if isinstance(clave, str) else None
     if not suyas:
         raise NoEncontrado()
+    gana = suyas[-1].gana or None
+    if gana is not None:
+        return _evolucion_por_tiempo(suyas, gana)
 
     peso_corporal = reglas.es_de_peso_corporal([fila.serie for fila in suyas])
     por_sesion: dict[object, list[Fila]] = defaultdict(list)
@@ -190,6 +193,46 @@ def evolucion(usuario, clave) -> dict:
             }
         )
     return {"nombre": suyas[-1].nombre, "peso_corporal": peso_corporal, "puntos": puntos}
+
+
+def _evolucion_por_tiempo(suyas: list[Fila], gana: str) -> dict:
+    """RF-011-07 y RN-011-11: el mejor tiempo de cada sesión, en segundos.
+
+    Si gana más tiempo, el mayor tiempo de la sesión. Si gana menos, una línea
+    por distancia con el menor tiempo; primero la de más series (si empatan,
+    la más corta), que es con la que abre la gráfica.
+    """
+    lineas: dict[int | None, dict[object, Fila]] = {}
+    cuantas: dict[int | None, int] = defaultdict(int)
+    for fila in suyas:
+        if fila.serie.tiempo is None:
+            continue  # series anotadas por reps antes de pasar a tiempo no se grafican
+        distancia = fila.serie.distancia if gana == "menos" else None
+        cuantas[distancia] += 1
+        por_sesion = lineas.setdefault(distancia, {})
+        actual = por_sesion.get(fila.sesion)
+        mejor = actual is None or (
+            fila.serie.tiempo < actual.serie.tiempo if gana == "menos" else fila.serie.tiempo > actual.serie.tiempo
+        )
+        if mejor:
+            por_sesion[fila.sesion] = fila
+    orden = sorted(lineas, key=lambda distancia: (-cuantas[distancia], distancia or 0))
+    return {
+        "nombre": suyas[-1].nombre,
+        "peso_corporal": False,
+        "control": "tiempo",
+        "gana": gana,
+        "lineas": [
+            {
+                "distancia": distancia,
+                "puntos": [
+                    {"fecha": fila.fecha.isoformat(), "tiempo": reglas_de_series.segundos(fila.serie.tiempo), "peso": float(fila.serie.peso)}
+                    for fila in lineas[distancia].values()
+                ],
+            }
+            for distancia in orden
+        ],
+    }
 
 
 # --- Inicio sin señal: recientes y rutinas hechas hoy (plan 004, 4.5) -------
