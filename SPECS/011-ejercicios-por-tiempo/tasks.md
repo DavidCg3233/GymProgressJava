@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-12) |
 | **Creado** | 2026-12-12 |
-| **Avance** | 2 de 25 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 3 de 25 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -23,7 +23,7 @@
 - [x] **T-011-02** La medida de una serie y "supera".
   - `medida`, y `supera`, `mejor_serie` y `referencia` que la usan, en `reglas/progreso.py` y `reglas/progreso.js`. Un ejercicio sin `control` es de reps.
   - Cumple: RN-011-08, 10. Hecho cuando: CA-011-06a y la mitad "plancha" de CA-011-06c pasan en los dos lados, y todas las pruebas de récord de la 004 y la 008 siguen en verde.
-- [ ] **T-011-03** Récords por distancia.
+- [x] **T-011-03** Récords por distancia.
   - `records_de(series, ejercicio)`: uno, o uno por distancia si gana menos tiempo; las series sin distancia forman su grupo.
   - Cumple: RN-011-09. Hecho cuando: CA-011-06b y la mitad "sprint" de CA-011-06c pasan en los dos lados.
 
@@ -114,5 +114,6 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-12 | T-011-03 | CA-011-06b y el sprint de CA-011-06c pasan en Python y JS. La clave del récord es la distancia como texto («100», «» sin distancia) porque en JSON las claves siempre son texto: así Python y JS guardan lo mismo. | IA |
 | 2026-12-12 | T-011-02 | CA-011-06a y la plancha de CA-011-06c pasan en Python y JS. El ejercicio se describe solo por su «gana»: vacío es por reps, así cada llamada vieja sigue igual. Servidor: 930 pruebas en verde; pantalla: 640. | IA |
 | 2026-12-12 | T-011-01 | CA-011-04b pasa en Python y JS (54 casos por lado). En JS, 13,8 × 10 da 138,00000000000003: se redondea antes de ver si es entero, y «1:30,5» se suma en décimas para no arrastrar ese error. | IA |

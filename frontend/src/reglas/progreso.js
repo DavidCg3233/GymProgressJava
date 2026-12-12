@@ -92,6 +92,38 @@ export function mejorSerie(series, gana) {
   return series.reduce((mejor, serie) => (supera(serie, mejor, gana) ? serie : mejor), null)
 }
 
+/** La distancia como clave del récord: "100", o "" sin distancia (viaja así en el JSON). */
+export function claveDeDistancia(distancia) {
+  return distancia === null || distancia === undefined ? '' : String(distancia)
+}
+
+/**
+ * RN-011-09: si gana menos tiempo, un récord por distancia ({"100": serie});
+ * si no, el récord de siempre (una serie, o null).
+ */
+export function recordsDe(series, gana) {
+  if (gana !== 'menos') {
+    return mejorSerie(series, gana)
+  }
+  const porDistancia = {}
+  for (const serie of series) {
+    const clave = claveDeDistancia(serie.distancia)
+    porDistancia[clave] = supera(serie, porDistancia[clave], gana) ? serie : porDistancia[clave]
+  }
+  return porDistancia
+}
+
+/**
+ * RN-011-09 y 10: el récord que le toca a lo previsto. Si gana menos tiempo,
+ * el de su misma distancia; si no, el único que hay.
+ */
+export function recordDe(records, previsto, gana) {
+  if (gana === 'menos') {
+    return records?.[claveDeDistancia(previsto.distancia)] ?? null
+  }
+  return records ?? null
+}
+
 /**
  * RN-008-03: lo previsto en la rutina, reemplazado por el récord solo si lo supera.
  * No cambia lo guardado: se calcula al mostrar (RN-008-04). Por tiempo

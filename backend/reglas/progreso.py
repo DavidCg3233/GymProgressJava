@@ -81,6 +81,23 @@ def supera(nueva, anterior, gana: str | None = None) -> bool:
     return medida(nueva, gana) > medida(anterior, gana)
 
 
+def clave_de_distancia(distancia: int | None) -> str:
+    """La distancia como clave del récord: "100", o "" sin distancia (viaja así en el JSON)."""
+    return "" if distancia is None else str(distancia)
+
+
+def records_de(series: Iterable[SerieHecha], gana: str | None = None):
+    """RN-011-09: si gana menos tiempo, un récord por distancia ({"100": serie});
+    si no, el récord de siempre (una serie, o None).
+    """
+    if gana != "menos":
+        return mejor_serie(series, gana)
+    por_distancia: dict[str, list[SerieHecha]] = {}
+    for serie in series:
+        por_distancia.setdefault(clave_de_distancia(serie.distancia), []).append(serie)
+    return {clave: mejor_serie(grupo, gana) for clave, grupo in por_distancia.items()}
+
+
 def volumen(series: Iterable[SerieHecha], peso_corporal: bool) -> Decimal | int:
     """RN-004-06: suma de peso × reps; en peso corporal, suma de reps."""
     if peso_corporal:
