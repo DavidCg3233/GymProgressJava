@@ -156,9 +156,11 @@ def test_records_recientes_con_su_mejora(api, miercoles):
 
     assert tablero(api)["records"] == {
         "recientes": [
-            {"clave": "curl de biceps", "nombre": "Curl de bíceps", "peso": 15.0, "reps": 12, "fecha": "2026-12-01",
+            {"clave": "curl de biceps", "nombre": "Curl de bíceps", "peso": 15.0, "reps": 12, "tiempo": None, "distancia": None,
+             "fecha": "2026-12-01",
              "mejora": {"tipo": "reps", "valor": 2}},
-            {"clave": "press inclinado", "nombre": "Press inclinado", "peso": 37.5, "reps": 5, "fecha": "2026-11-30",
+            {"clave": "press inclinado", "nombre": "Press inclinado", "peso": 37.5, "reps": 5, "tiempo": None, "distancia": None,
+             "fecha": "2026-11-30",
              "mejora": {"tipo": "kg", "valor": 2.5}},
         ],
         "ultimo": None,

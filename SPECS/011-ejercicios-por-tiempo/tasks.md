@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-12) |
 | **Creado** | 2026-12-12 |
-| **Avance** | 15 de 26 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 16 de 26 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -80,7 +80,7 @@
 - [ ] **T-011-15** Evolución en segundos y por distancia.
   - Servidor y `Evolucion.vue`: el mejor tiempo de cada sesión; si gana menos, una línea por distancia con selector, empezando en la más usada.
   - Cumple: RF-011-07, RN-011-11. Hecho cuando: CA-011-07a pasa por la API y se ve en el navegador.
-- [ ] **T-011-16** Tablero y estadísticas con ejercicios por tiempo.
+- [x] **T-011-16** Tablero y estadísticas con ejercicios por tiempo.
   - Volumen y fuerza estimada solo con ejercicios por reps; series por grupo y constancia cuentan todo; récords recientes con tiempo y distancia. Revisar con `grep` cada uso de `reps` en reglas, servicios y pantallas.
   - Cumple: RF-011-08, RN-011-12, riesgo 1 del plan. Hecho cuando: CA-011-08a pasa por la API y una serie por tiempo en cada estadística no rompe ninguna.
 - [ ] **T-011-17** Texto de la 010 con tiempo y distancia.
@@ -117,6 +117,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-12 | T-011-16 | CA-011-08a pasa por la API: volumen 1.500 kg, la plancha suma 3 series a Abdomen y no está en fuerza; récords recientes con tiempo y distancia (5 pruebas nuevas, 2 viejas suman tiempo y distancia en null). En el demo, tablero y progreso responden 200 con series por tiempo (antes 500). Servidor 1025 y celular 708 en verde. | IA |
 | 2026-12-12 | T-011-14 | CA-011-05a se ve en el navegador a 375 px (demo): Plancha 45 s, +5 s dos veces y confirmar = 55 s en verde; «1:30» escrito queda en 90 s; el sprint muestra sus 100 m; quitar y deshacer igual que por reps; Zancada nueva en la sesión sale con kg y reps (RN-011-16); el historial dice «55 s · 10 kg». Visto: /api/progreso/tablero/ da 500 con series por tiempo (pendiente de T-011-16). Celular: 700 en verde. | IA |
 | 2026-12-12 | T-011-13 | CA-011-04a se ve en el navegador a 375 px (demo): Sprint 6 × 15 s · 100 m y Plancha 3 × 45 s · 10 kg se guardan y vuelven iguales al editar; botones de 44 × 44, sin desborde. CA-011-04b en las pruebas de la regla. Nota: HU-011-03 pone «Récord: 75 s» de ejemplo, pero RN-011-04 dice «1:15» desde 60 s; seguí la RN. Celular: 700 en verde. | IA |
 | 2026-12-12 | T-011-12 | CA-011-01a, 01b y 03a se ven en el navegador a 375 px (demo): sin «Gana» pide elegirlo; con «Más tiempo» queda en el catálogo y Press de banca sigue por reps; con series, el control se bloquea con el motivo y el nombre sí cambia. Botones de 44 y 50 px, sin desborde ni errores en consola. Celular 680 y servidor con 9 casos nuevos de la regla. | IA |

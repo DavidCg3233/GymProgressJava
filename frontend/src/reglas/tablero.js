@@ -2,6 +2,8 @@
 // Las cuentas de negocio las hace el servidor (backend/reglas/tablero.py):
 // aquí solo dónde va el marcador del IMC y cómo se escribe cada número.
 
+import { textoDeDistancia, textoDeTiempo } from './series.js'
+
 // RN-009-09: la barra es lineal, de 15 a 45.
 export const IMC_MINIMO = 15
 export const IMC_MAXIMO = 45
@@ -40,9 +42,13 @@ export function textoDeCambio(cambio) {
   return '0 %'
 }
 
-/** RN-009-06: "+2,5 kg" si subió el peso; "+2 reps" si subieron las repeticiones. */
+/**
+ * RN-009-06: "+2,5 kg" si subió el peso; "+2 reps" si subieron las repeticiones.
+ * Spec 011: "+15 s" si subió el tiempo; "−0,4 s" si bajó (gana menos tiempo).
+ */
 export function textoDeMejora({ tipo, valor }) {
   if (tipo === 'kg') return `+${textoDeKilos(valor)}`
+  if (tipo === 's') return `${valor < 0 ? '−' : '+'}${numero.format(Math.abs(valor))} s`
   return `+${valor} ${valor === 1 ? 'rep' : 'reps'}`
 }
 
@@ -117,7 +123,14 @@ export function textoDeCambioDePeso(cambio) {
 }
 
 /** Una serie como se lee en el gimnasio: "37,5 × 5"; en peso corporal, "12 reps". */
-export const textoDeSerie = ({ peso, reps }) => (peso > 0 ? `${numero.format(peso)} × ${reps}` : `${reps} reps`)
+export function textoDeSerie({ peso, reps, tiempo, distancia }) {
+  if (tiempo === null || tiempo === undefined) {
+    return peso > 0 ? `${numero.format(peso)} × ${reps}` : `${reps} reps`
+  }
+  // RN-011-12: "100 m · 13,8 s", "40 s · 10 kg".
+  const partes = [distancia ? textoDeDistancia(distancia) : '', textoDeTiempo(Math.round(tiempo * 10))]
+  return [...partes, peso > 0 ? textoDeKilos(peso) : ''].filter(Boolean).join(' · ')
+}
 
 /** El nombre del tramo en el que cae un IMC (para marcarlo en la barra). */
 export function tramoDelImc(valor) {

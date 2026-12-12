@@ -132,22 +132,32 @@ def _grupos(usuario, filas: list[Fila], hoy: date) -> list[dict]:
 
 
 def _records(filas: list[Fila]) -> list[dict]:
-    """RF-004-04: un récord por ejercicio, ordenados por nombre."""
+    """RF-004-04: un récord por ejercicio, ordenados por nombre.
+
+    Spec 011: por tiempo trae `tiempo` (segundos) y `distancia`; si gana menos
+    tiempo, uno por distancia, de la más corta a la más larga (RN-011-09).
+    """
     records = []
     for clave, suyas in _por_ejercicio(filas).items():
         series = [fila.serie for fila in suyas]
-        mejor = reglas.mejor_serie(series)
-        fecha = next(fila.fecha for fila in suyas if fila.serie is mejor)
-        records.append(
-            {
-                "clave": clave,
-                "nombre": suyas[-1].nombre,
-                "peso": float(mejor.peso),
-                "reps": mejor.reps,
-                "fecha": fecha.isoformat(),
-                "peso_corporal": reglas.es_de_peso_corporal(series),
-            }
-        )
+        gana = suyas[-1].gana or None
+        mejores = reglas.records_de(series, gana)
+        if gana != "menos":
+            mejores = {"": mejores}
+        for mejor in sorted(mejores.values(), key=lambda serie: serie.distancia or 0):
+            fecha = next(fila.fecha for fila in suyas if fila.serie is mejor)
+            records.append(
+                {
+                    "clave": clave,
+                    "nombre": suyas[-1].nombre,
+                    "peso": float(mejor.peso),
+                    "reps": mejor.reps,
+                    "tiempo": reglas_de_series.segundos(mejor.tiempo),
+                    "distancia": mejor.distancia,
+                    "fecha": fecha.isoformat(),
+                    "peso_corporal": reglas.es_de_peso_corporal(series),
+                }
+            )
     return sorted(records, key=lambda record: clave_de_ejercicio(record["nombre"]))
 
 
@@ -303,6 +313,8 @@ def _record_superado(evento) -> dict:
         "nombre": evento.nombre,
         "peso": float(evento.serie.peso),
         "reps": evento.serie.reps,
+        "tiempo": reglas_de_series.segundos(evento.serie.tiempo),
+        "distancia": evento.serie.distancia,
         "fecha": evento.fecha.isoformat(),
         "mejora": {"tipo": tipo, "valor": float(valor) if tipo == "kg" else valor},
     }

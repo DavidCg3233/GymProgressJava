@@ -90,6 +90,9 @@ describe('cómo se escriben los números', () => {
     [{ tipo: 'kg', valor: 5 }, '+5 kg'],
     [{ tipo: 'reps', valor: 2 }, '+2 reps'],
     [{ tipo: 'reps', valor: 1 }, '+1 rep'],
+    // Spec 011 (RN-011-12): por tiempo, en segundos; si gana menos, con el signo menos.
+    [{ tipo: 's', valor: 15 }, '+15 s'],
+    [{ tipo: 's', valor: -0.4 }, '−0,4 s'],
   ])('RN-009-06: la mejora %o se escribe %s', (mejora, texto) => {
     expect(textoDeMejora(mejora)).toBe(texto)
   })
@@ -204,5 +207,19 @@ describe('tramo del IMC', () => {
     expect(tramoDelImc(25)).toBe('Sobrepeso')
     expect(tramoDelImc(13.1)).toBe('Bajo peso')
     expect(tramoDelImc(52)).toBe('Obesidad III')
+  })
+})
+
+// Spec 011 · RN-011-12: "Plancha · 75 s", "Sprint 100 m · 13,8 s".
+describe('textoDeSerie por tiempo', () => {
+  it.each([
+    [{ peso: 80, reps: 5 }, '80 × 5'],
+    [{ peso: 0, reps: 12 }, '12 reps'],
+    [{ peso: 0, reps: null, tiempo: 45, distancia: null }, '45 s'],
+    [{ peso: 0, reps: null, tiempo: 75, distancia: null }, '1:15'],
+    [{ peso: 0, reps: null, tiempo: 13.8, distancia: 100 }, '100 m · 13,8 s'],
+    [{ peso: 10, reps: null, tiempo: 40, distancia: null }, '40 s · 10 kg'],
+  ])('%o se lee "%s"', (serie, texto) => {
+    expect(textoDeSerie(serie)).toBe(texto)
   })
 })
