@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-12) |
 | **Creado** | 2026-12-12 |
-| **Avance** | 23 de 26 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 24 de 26 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -107,7 +107,7 @@
 - [x] **T-011-22** Flujo completo en WebKit.
   - `e2e/ejercicios-por-tiempo.e2e.js`: una sesión con Plancha y Sprint sin señal, que llega una sola vez al volver.
   - Cumple: CA-011-05b de punta a punta, RNF-011-03. Hecho cuando: pasa contra la imagen de producción en el CI, junto a la de modo avión.
-- [ ] **T-011-23** Recorrido a 375 px y revisión de diseño.
+- [x] **T-011-23** Recorrido a 375 px y revisión de diseño.
   - Catálogo, editor de rutina, sesión, Progreso y tablero con ejercicios por tiempo.
   - Hecho cuando: todos los criterios se ven en el navegador, todo lo que se toca mide 44 px o más, la pantalla respeta DESIGN.md y la consola no tiene errores.
 - [ ] **T-011-24** `[D]` Copia manual de la base de producción, justo antes de desplegar (plan, sección 6).
@@ -117,6 +117,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-12 | T-011-23 | Recorrido a 375 px (demo): CA-04b en el editor (3601 s, 12,34 s, 0 m, 50001 m con su motivo); CA-06b (Sprint: 100 m · 13,8 s y 200 m · 30 s); CA-06c (la rutina arranca en 13,8 s a 100 m y la plancha en su récord, 90 s); CA-07a; CA-09a y 09b (compartir → importar: texto idéntico); catálogo con cualidad. Pantallas de la 011 sin objetivos < 44 px, sin desborde, consola limpia. Huella antes/después: 0 cambios. Fuera de la 011: los puntos de las gráficas (18 px) y la meta junto a «Cómo se calcula» (0,5 px), de la 009. | IA |
 | 2026-12-12 | T-011-22 | Corrida local contra la imagen de producción (Docker + PostgreSQL, como el CI): 34 de 34 en verde en WebKit, incluida la de modo avión después de esta. Primer intento: el GET justo después de Terminar llegaba antes del cierre (va por la cola); ahora espera con poll, como sin-conexion. Falta verlo en el CI. | IA |
 | 2026-12-12 | T-011-21 | Huella antes de la 011 y después de las 3 migraciones (prueba): sesiones, series y rutinas idénticas; en el catálogo solo la Plancha libre cambia y llegan Sprint y Remo (×3 cuentas). Filas de antes dan la huella de la 008. Huella del demo guardada antes del recorrido (T-23): 31 sesiones, 331 series, 7 rutinas, 54 ejercicios. Servidor 1064 en verde. | IA |
 | 2026-12-12 | T-011-20 | CA-011-12a pasa: cuenta nueva con Plancha/Sprint/Remo por tiempo; cuenta de antes con Plancha de 3 series sigue por reps y recibe Sprint y Remo; Plancha libre pasa a tiempo; en rutina no; no pisa un sprint propio; se deshace. Demo migrado: filtros Resistencia y Velocidad correctos a 375 px. Servidor 1061 en verde. | IA |
