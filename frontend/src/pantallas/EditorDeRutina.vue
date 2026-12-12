@@ -7,7 +7,7 @@ import BuscadorDeEjercicio from '../componentes/BuscadorDeEjercicio.vue'
 import PasoNumerico from '../componentes/PasoNumerico.vue'
 import { guardarEjercicio, guardarRutina } from '../estado/rutinas.js'
 import { estado } from '../estado/sesion.js'
-import { claveDeEjercicio } from '../reglas/ejercicios.js'
+import { claveDeEjercicio, nombreDeCualidad } from '../reglas/ejercicios.js'
 import { nuevoPrevisto, validarPrevisto } from '../reglas/previsto.js'
 import { recordDe as recordDeLaDistancia, referencia } from '../reglas/progreso.js'
 import {
@@ -30,6 +30,9 @@ const ganaDe = (previsto) => previsto.gana || undefined
 const recordDe = (previsto) =>
   recordDeLaDistancia(estado.records[claveDeEjercicio(previsto.nombre)], previsto, ganaDe(previsto))
 const DE_TIEMPO = { mas: 'Por tiempo · gana más', menos: 'Por tiempo · gana menos' }
+// RF-011-11: la cualidad del catálogo, como etiqueta.
+const cualidadDe = (previsto) =>
+  nombreDeCualidad(estado.catalogo.ejercicios.find((ejercicio) => ejercicio.id === previsto.ejercicio)?.cualidad)
 
 // RF-008-02 y RN-008-03: cada ejercicio muestra su referencia (el récord si supera
 // lo previsto). Lo guardado no cambia hasta que se guarde la rutina (RN-008-04).
@@ -170,6 +173,7 @@ async function guardar() {
         <div class="fila fila--separada">
           <div>
             <strong>{{ indice + 1 }}. {{ previsto.nombre }}</strong>
+            <span v-if="cualidadDe(previsto)" class="previsto__cualidad">{{ cualidadDe(previsto) }}</span>
             <p class="suave">
               {{ previsto.grupo }}<template v-if="previsto.control === 'tiempo'"> · {{ DE_TIEMPO[previsto.gana] }}</template>
             </p>
@@ -261,6 +265,18 @@ async function guardar() {
   gap: var(--espacio-2);
   padding-bottom: var(--espacio-3);
   border-bottom: 1px solid var(--linea);
+}
+
+.previsto__cualidad {
+  display: inline-block;
+  margin-left: var(--espacio-2);
+  padding: 1px 8px;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tinta-suave);
+  vertical-align: 2px;
 }
 
 .previsto__record {

@@ -41,6 +41,7 @@ def test_ca_011_01a_crear_un_ejercicio_por_tiempo(api):
         "grupo": None,
         "control": "tiempo",
         "gana": "mas",
+        "cualidad": "",
     }
     banca = Ejercicio.objects.get(usuario=api.cuenta, clave="press de banca")
     assert (banca.control, banca.gana) == ("reps", "")

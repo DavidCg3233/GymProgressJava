@@ -55,7 +55,7 @@ def eliminar_grupo(usuario, id) -> None:
 
 
 @transaction.atomic
-def guardar_ejercicio(usuario, id, nombre, id_grupo, control=None, gana=None) -> Ejercicio:
+def guardar_ejercicio(usuario, id, nombre, id_grupo, control=None, gana=None, cualidad=None) -> Ejercicio:
     """Crea, renombra o cambia de grupo un ejercicio del catálogo (RF-002-09, 15).
 
     Spec 011: también cómo se mide y qué gana (RF-011-01, 02). Eso solo cambia
@@ -66,6 +66,8 @@ def guardar_ejercicio(usuario, id, nombre, id_grupo, control=None, gana=None) ->
     control, gana = reglas_de_ejercicios.validar_control(control, gana, actual)
     if (control, gana) != actual:
         _exigir_tipo_libre(ejercicio)
+    # RN-011-14: la cualidad es solo etiqueta: cambia siempre.
+    cualidad = reglas_de_ejercicios.validar_cualidad(cualidad, ejercicio.cualidad)
     nombre = reglas_de_ejercicios.validar_nombre_de_ejercicio(nombre)
     grupo = GrupoMuscular.objects.filter(usuario=usuario, pk=_uuid(id_grupo)).first() if _uuid(id_grupo) else None
     if grupo is None:
@@ -75,6 +77,7 @@ def guardar_ejercicio(usuario, id, nombre, id_grupo, control=None, gana=None) ->
     ejercicio.nombre = nombre
     ejercicio.grupo = grupo
     ejercicio.control, ejercicio.gana = control, gana
+    ejercicio.cualidad = cualidad
     ejercicio.save()
     return ejercicio
 

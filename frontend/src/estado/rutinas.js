@@ -76,10 +76,12 @@ export async function eliminarGrupo(id) {
 }
 
 /** Crea, renombra o cambia de grupo un ejercicio (RF-002-09, 15). */
-export async function guardarEjercicio({ id, nombre, grupo, control, gana }) {
+export async function guardarEjercicio({ id, nombre, grupo, control, gana, cualidad }) {
   const existia = Boolean(id)
   // Spec 011: sin `control`, el servidor deja el ejercicio como estaba (o por reps, si es nuevo).
+  // Lo mismo con `cualidad`: sin enviarla no cambia; vacía la quita (RN-011-14).
   const cuerpo = control ? { nombre, grupo, control, gana } : { nombre, grupo }
+  if (cualidad !== undefined) cuerpo.cualidad = cualidad
   const { ejercicio } = await pedir('PUT', `/api/catalogo/ejercicios/${id ?? nuevoId()}/`, cuerpo)
   estado.catalogo = { ...estado.catalogo, ejercicios: reemplazar(estado.catalogo.ejercicios, ejercicio) }
   if (existia) {

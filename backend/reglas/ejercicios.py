@@ -71,6 +71,17 @@ def validar_control(control: object, gana: object, actual: tuple[str, str] = (CO
     return (CONTROL_TIEMPO, gana)
 
 
+def validar_cualidad(cualidad: object, actual: str = "") -> str:
+    """RN-011-14: opcional, una de las cuatro. Sin enviarla (None) no cambia; vacía la quita."""
+    if cualidad is None:
+        return actual
+    if cualidad == "":
+        return ""
+    if cualidad not in CUALIDADES:
+        raise ErrorDeValidacion("cualidad", "Elige una cualidad: Fuerza, Potencia, Velocidad o Resistencia.")
+    return cualidad
+
+
 def clave_de_ejercicio(nombre: str) -> str:
     """Forma canónica del nombre, para reconocer el mismo ejercicio escrito de otra manera.
 

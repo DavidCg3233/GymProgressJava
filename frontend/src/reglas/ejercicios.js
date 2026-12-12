@@ -82,3 +82,27 @@ export function bloqueoDeControl(ejercicio, { ultimaVez, rutinas }) {
   }
   return ''
 }
+
+// --- Cualidad (spec 011 · RN-011-14) -----------------------------------------
+
+export const CUALIDADES = [
+  { valor: 'fuerza', texto: 'Fuerza' },
+  { valor: 'potencia', texto: 'Potencia' },
+  { valor: 'velocidad', texto: 'Velocidad' },
+  { valor: 'resistencia', texto: 'Resistencia' },
+]
+
+/** Opcional: vacía no tiene cualidad. El mismo mensaje que el servidor. */
+export function validarCualidad(cualidad) {
+  if (cualidad === null || cualidad === undefined || cualidad === '') return ''
+  if (!CUALIDADES.some((opcion) => opcion.valor === cualidad)) {
+    throw new ErrorDeValidacion('cualidad', 'Elige una cualidad: Fuerza, Potencia, Velocidad o Resistencia.')
+  }
+  return cualidad
+}
+
+/** RF-011-11: sin cualidad elegida, todos. */
+export const filtrarPorCualidad = (ejercicios, cualidad) =>
+  cualidad ? ejercicios.filter((ejercicio) => ejercicio.cualidad === cualidad) : ejercicios
+
+export const nombreDeCualidad = (cualidad) => CUALIDADES.find((opcion) => opcion.valor === cualidad)?.texto ?? ''

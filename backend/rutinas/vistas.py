@@ -43,7 +43,8 @@ class DetalleDeEjercicio(VistaConDatos):
     def put(self, request, id):
         datos = self.datos()
         ejercicio = servicios.guardar_ejercicio(
-            request.user, id, datos.get("nombre"), datos.get("grupo"), datos.get("control"), datos.get("gana")
+            request.user, id, datos.get("nombre"), datos.get("grupo"), datos.get("control"), datos.get("gana"),
+            datos.get("cualidad"),
         )
         return Response({"ejercicio": ejercicio_json(ejercicio)})
 
@@ -110,6 +111,7 @@ def ejercicio_json(ejercicio: Ejercicio) -> dict:
         # Spec 011: cómo se mide.
         "control": ejercicio.control,
         "gana": ejercicio.gana,
+        "cualidad": ejercicio.cualidad,
     }
 
 

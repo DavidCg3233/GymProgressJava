@@ -1,13 +1,14 @@
 <script setup>
 // Mi catálogo de ejercicios (T-002-16 · RF-002-15 a 19 · RNF-USA-04).
 // Spec 011 (T-011-12): cada ejercicio dice cómo se mide y, si es por tiempo, qué gana.
+// T-011-19: y su cualidad opcional, con un filtro por cualidad (RF-011-10, 11).
 import { computed, reactive, ref } from 'vue'
 
 import Encabezado from '../componentes/Encabezado.vue'
 import Segmentado from '../componentes/Segmentado.vue'
 import { eliminarEjercicio, eliminarGrupo, guardarEjercicio, guardarGrupo, usoDeEjercicio } from '../estado/rutinas.js'
 import { estado } from '../estado/sesion.js'
-import { bloqueoDeControl, validarControl } from '../reglas/ejercicios.js'
+import { bloqueoDeControl, CUALIDADES, filtrarPorCualidad, nombreDeCualidad, validarControl } from '../reglas/ejercicios.js'
 
 const MEDIDAS = [
   { valor: 'reps', texto: 'Reps' },
@@ -25,12 +26,18 @@ const error = ref('')
 const aviso = ref('')
 const ocupado = ref(false)
 
+// RF-011-11: con un filtro, solo los grupos que tienen ejercicios de esa cualidad.
+const filtro = ref('')
 const porGrupo = computed(() =>
-  estado.catalogo.grupos.map((grupo) => ({
-    ...grupo,
-    ejercicios: estado.catalogo.ejercicios.filter((ejercicio) => ejercicio.grupo === grupo.id),
-  })),
+  estado.catalogo.grupos
+    .map((grupo) => ({
+      ...grupo,
+      ejercicios: filtrarPorCualidad(estado.catalogo.ejercicios, filtro.value).filter((ejercicio) => ejercicio.grupo === grupo.id),
+    }))
+    .filter((grupo) => !filtro.value || grupo.ejercicios.length > 0),
 )
+const detalleDe = (ejercicio) =>
+  [ejercicio.control === 'tiempo' ? DE_TIEMPO[ejercicio.gana] : '', nombreDeCualidad(ejercicio.cualidad)].filter(Boolean).join(' · ')
 
 async function intentar(accion, enError = error) {
   error.value = ''
@@ -67,13 +74,13 @@ function conControlValido(formulario, accion) {
 
 // --- Crear un ejercicio (RF-011-01, 02) ------------------------------------
 
-const nuevo = reactive({ nombre: '', grupo: '', control: 'reps', gana: '', ganaOriginal: '' })
+const nuevo = reactive({ nombre: '', grupo: '', control: 'reps', gana: '', ganaOriginal: '', cualidad: '' })
 
 function crearEjercicio() {
   return conControlValido(nuevo, async () => {
     const ejercicio = await guardarEjercicio(nuevo)
     aviso.value = `"${ejercicio.nombre}" quedó en tu catálogo.`
-    Object.assign(nuevo, { nombre: '', control: 'reps', gana: '' })
+    Object.assign(nuevo, { nombre: '', control: 'reps', gana: '', cualidad: '' })
   })
 }
 
@@ -86,7 +93,7 @@ const bloqueo = computed(() => bloqueoDeControl(editando.value, estado))
 
 function editar(ejercicio) {
   const control = ejercicio.control ?? 'reps'
-  editando.value = { ...ejercicio, control, gana: ejercicio.gana ?? '', ganaOriginal: ejercicio.gana ?? '' }
+  editando.value = { ...ejercicio, control, gana: ejercicio.gana ?? '', ganaOriginal: ejercicio.gana ?? '', cualidad: ejercicio.cualidad ?? '' }
   errorDelFormulario.value = ''
   confirmando.value = null
 }
@@ -164,6 +171,15 @@ function renombrarGrupo(grupo) {
       </div>
     </section>
 
+    <label class="campo tarjeta">
+      <span>Filtrar por cualidad</span>
+      <select v-model="filtro">
+        <option value="">Todas</option>
+        <option v-for="opcion in CUALIDADES" :key="opcion.valor" :value="opcion.valor">{{ opcion.texto }}</option>
+      </select>
+    </label>
+    <p v-if="filtro && porGrupo.length === 0" class="suave">Ningún ejercicio tiene esa cualidad todavía.</p>
+
     <section v-for="grupo in porGrupo" :key="grupo.id" class="tarjeta">
       <header class="fila fila--separada">
         <h2>{{ grupo.nombre }}</h2>
@@ -198,6 +214,10 @@ function renombrarGrupo(grupo) {
             <Segmentado v-model="editando.gana" :opciones="GANAS" etiqueta="Gana" :deshabilitado="Boolean(bloqueo)" />
           </div>
           <p v-if="bloqueo" class="suave">{{ bloqueo }}</p>
+          <select v-model="editando.cualidad" aria-label="Cualidad (opcional)">
+            <option value="">Sin cualidad</option>
+            <option v-for="opcion in CUALIDADES" :key="opcion.valor" :value="opcion.valor">{{ opcion.texto }}</option>
+          </select>
           <p v-if="errorDelFormulario" class="mensaje mensaje--error" role="alert">{{ errorDelFormulario }}</p>
           <div class="fila">
             <button class="boton boton--principal" type="submit" :disabled="ocupado">Guardar</button>
@@ -207,7 +227,7 @@ function renombrarGrupo(grupo) {
         <div v-else class="fila fila--separada">
           <span class="ejercicio__nombre">
             {{ ejercicio.nombre }}
-            <small v-if="ejercicio.control === 'tiempo'" class="suave">{{ DE_TIEMPO[ejercicio.gana] }}</small>
+            <small v-if="detalleDe(ejercicio)" class="suave">{{ detalleDe(ejercicio) }}</small>
           </span>
           <div class="fila">
             <button class="boton boton--texto" type="button" @click="editar(ejercicio)">Editar</button>
@@ -244,6 +264,13 @@ function renombrarGrupo(grupo) {
         <span>Gana</span>
         <Segmentado v-model="nuevo.gana" :opciones="GANAS" etiqueta="Gana" />
       </div>
+      <label class="campo">
+        <span>Cualidad (opcional)</span>
+        <select v-model="nuevo.cualidad">
+          <option value="">Sin cualidad</option>
+          <option v-for="opcion in CUALIDADES" :key="opcion.valor" :value="opcion.valor">{{ opcion.texto }}</option>
+        </select>
+      </label>
       <p v-if="errorDelFormulario && !editando" class="mensaje mensaje--error" role="alert">{{ errorDelFormulario }}</p>
       <button class="boton boton--principal" type="submit" :disabled="ocupado || !nuevo.nombre.trim() || !nuevo.grupo">
         Crear ejercicio
