@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | **En revisión**: falta la aprobación de David |
+| **Estado** | **Aprobado** por David el 2026-12-12, con el hueco de la sección 10 (RN-011-16) |
 | **Spec** | [spec.md](spec.md) (Aprobada el 2026-12-05) |
 | **Stack** | El de siempre. Sin librerías nuevas. **Con migraciones**: es la primera spec desde la 006 que cambia la forma de una serie |
 | **Creado** | 2026-12-05 |
@@ -154,8 +154,10 @@ Las restricciones van también en la base, como las de peso y reps que ya existe
 
 **Cierre:** huella de la base, recorrido, e2e en WebKit, copia de la base y tu iPhone.
 
-El detalle irá en `tasks.md`, que se escribe cuando apruebes este plan.
+El detalle está en [tasks.md](tasks.md).
 
 ## 10. Un hueco de la spec para decidir
 
 La spec no dice qué pasa con un ejercicio **nuevo** que escribes en vivo durante la sesión (spec 006, "agregar ejercicio"). Propuesta: **es por reps, como hoy**; los ejercicios por tiempo se crean en el catálogo o al importar texto. Así la sesión no suma un paso más para el caso común. Si lo apruebas con el plan, se anota en la spec como RN-011-16.
+
+**Aprobado por David el 2026-12-12:** quedó en la spec como RN-011-16.

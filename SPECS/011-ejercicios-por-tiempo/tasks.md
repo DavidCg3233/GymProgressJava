@@ -1,0 +1,116 @@
+# Tasks 011 — Ejercicios por tiempo y cualidades
+
+| | |
+|---|---|
+| **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-12) |
+| **Creado** | 2026-12-12 |
+| **Avance** | 0 de 25 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+
+> Mismas reglas que en las demás specs:
+> - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
+> - La IA entrega cada tarea con pruebas y una explicación corta; David escribe en la bitácora qué entendió. Sin esa línea, la tarea no se cierra.
+> - `[D]` = la hace David a mano.
+> - Las reglas van en Python y JavaScript **con la misma tabla de casos**, como en la 004, la 008 y la 010.
+> - **Nada sube a producción** sin T-011-21 a 24 en verde, las cuatro revisiones automáticas y la copia de la base (T-011-24).
+
+## Fase A — Tiempo de punta a punta (Must)
+
+### Reglas (sin pantalla ni base de datos)
+
+- [ ] **T-011-01** Tiempo y distancia.
+  - `validar_tiempo`, `leer_tiempo` ("13,8", "1:30"), `texto_de_tiempo`, `validar_distancia` y `texto_de_distancia` en `reglas/series.py` y `reglas/series.js`. El tiempo, en décimas de segundo enteras.
+  - Cumple: RN-011-04, 05. Hecho cuando: CA-011-04b pasa en los dos lados, más "45 s", "59,9 s", "1:00", "1:30", "60:00", "100 m" y "1,5 km".
+- [ ] **T-011-02** La medida de una serie y "supera".
+  - `medida`, y `supera`, `mejor_serie` y `referencia` que la usan, en `reglas/progreso.py` y `reglas/progreso.js`. Un ejercicio sin `control` es de reps.
+  - Cumple: RN-011-08, 10. Hecho cuando: CA-011-06a y la mitad "plancha" de CA-011-06c pasan en los dos lados, y todas las pruebas de récord de la 004 y la 008 siguen en verde.
+- [ ] **T-011-03** Récords por distancia.
+  - `records_de(series, ejercicio)`: uno, o uno por distancia si gana menos tiempo; las series sin distancia forman su grupo.
+  - Cumple: RN-011-09. Hecho cuando: CA-011-06b y la mitad "sprint" de CA-011-06c pasan en los dos lados.
+
+### Datos
+
+- [ ] **T-011-04** Migración 1: los campos nuevos.
+  - `Ejercicio.control`, `gana`, `cualidad`; `RutinaEjercicio` y `Serie` con `reps` opcional, `tiempo` y `distancia`; `SesionEjercicio.control` y `gana`. Todo lo existente queda por reps.
+  - Cumple: plan 4.2 y 6, RNF-011-01. Hecho cuando: la migración va y vuelve en la prueba, y una base con datos de antes conserva cada valor.
+- [ ] **T-011-05** Migración 2: las restricciones en la base.
+  - Exactamente uno de `reps` o `tiempo`; `gana` vacío si y solo si el control es reps; tiempo y distancia en su rango.
+  - Cumple: plan 4.2. Hecho cuando: la base rechaza una serie con reps y tiempo, una sin ninguno y un tiempo de 0, aunque el código no los valide.
+
+### Servidor
+
+- [ ] **T-011-06** Catálogo con tipo de control y "Gana".
+  - Guardar ejercicio acepta `control` y `gana`. Cambiarlos con series registradas o con el ejercicio en una rutina responde 400.
+  - Cumple: RF-011-01 a 03, RN-011-01 a 03. Hecho cuando: CA-011-01a, 01b y 03a pasan por la API, y el nombre se puede cambiar siempre.
+- [ ] **T-011-07** Rutinas con tiempo y distancia.
+  - Cada previsto lleva `reps` o `tiempo` según su ejercicio, más `distancia` opcional; lo contrario es 400.
+  - Cumple: RF-011-04, RN-011-04 a 06. Hecho cuando: CA-011-04a y 04b pasan por la API.
+- [ ] **T-011-08** Sesiones con series por tiempo.
+  - El ejercicio de la sesión copia `control` y `gana` del catálogo. Una serie sin `tiempo` es de reps (envíos viejos en cola); una por tiempo sin `tiempo`, o una de reps con `tiempo`, es 400.
+  - Cumple: RF-011-05, RN-011-07, RNF-011-02. Hecho cuando: CA-011-05a pasa por la API, un envío con la forma de antes se guarda igual que hoy, y repetir un envío no duplica la serie.
+- [ ] **T-011-09** Arranque y récords.
+  - El catálogo trae los campos nuevos; `records` trae, por ejercicio, el récord o `{distancia: récord}` si gana menos tiempo.
+  - Cumple: RF-011-06. Hecho cuando: CA-011-06a y 06b se ven en la respuesta del arranque.
+
+### Celular
+
+- [ ] **T-011-10** Lo que falta es reps.
+  - Al leer del almacén una sesión, un ejercicio o un envío en cola sin `control` o sin `tiempo`, se toma reps. El almacén no cambia de versión.
+  - Cumple: RNF-011-01, 02. Hecho cuando: CA-011-11a pasa en las pruebas del estado con una sesión guardada con la forma de antes.
+- [ ] **T-011-11** Precarga y récord sin señal.
+  - La referencia y la pista usan la medida; en los de menos tiempo, el récord de la distancia prevista. Confirmar una serie por tiempo actualiza el récord sin red.
+  - Cumple: RN-011-10, RNF-011-03. Hecho cuando: CA-011-06c y CA-011-05b pasan en las pruebas del estado.
+
+### Pantallas
+
+- [ ] **T-011-12** Catálogo: "Se mide en" y "Gana".
+  - `Catalogo.vue`: elegir reps o tiempo y, si es tiempo, más o menos tiempo. Si ya tiene series, el control no se puede cambiar y la pantalla dice por qué.
+  - Cumple: RF-011-01 a 03, flujo 1b. Hecho cuando: CA-011-01a, 01b y 03a se ven en el navegador a 375 px.
+- [ ] **T-011-13** Editor de rutina con tiempo.
+  - `EditorDeRutina.vue`: un ejercicio por tiempo muestra tiempo con −5 s / +5 s, distancia opcional y peso, en lugar de reps.
+  - Cumple: RF-011-04. Hecho cuando: CA-011-04a se ve en el navegador a 375 px y los botones miden 44 px.
+- [ ] **T-011-14** La serie por tiempo en la sesión.
+  - `FilaDeSerie.vue`: tiempo con −5 s / +5 s o escrito ("13,8" o "1:30"), distancia y peso; confirmar, quitar y deshacer como siempre.
+  - Cumple: RF-011-05, RN-011-07, RN-011-16. Hecho cuando: CA-011-05a se ve en el navegador, y un ejercicio nuevo escrito en la sesión sigue siendo por reps.
+
+## Fase B — Progreso, tablero y texto (Should)
+
+- [ ] **T-011-15** Evolución en segundos y por distancia.
+  - Servidor y `Evolucion.vue`: el mejor tiempo de cada sesión; si gana menos, una línea por distancia con selector, empezando en la más usada.
+  - Cumple: RF-011-07, RN-011-11. Hecho cuando: CA-011-07a pasa por la API y se ve en el navegador.
+- [ ] **T-011-16** Tablero y estadísticas con ejercicios por tiempo.
+  - Volumen y fuerza estimada solo con ejercicios por reps; series por grupo y constancia cuentan todo; récords recientes con tiempo y distancia. Revisar con `grep` cada uso de `reps` en reglas, servicios y pantallas.
+  - Cumple: RF-011-08, RN-011-12, riesgo 1 del plan. Hecho cuando: CA-011-08a pasa por la API y una serie por tiempo en cada estadística no rompe ninguna.
+- [ ] **T-011-17** Texto de la 010 con tiempo y distancia.
+  - `leer_linea` y `escribir_rutina`, en los dos lados: "45s", "1:30", "2min", "13,8s", "100m", "1,5km". Un ejercicio que existe como reps y llega con tiempo, o al revés, es error de esa línea.
+  - Cumple: RF-011-09, RN-011-13. Hecho cuando: CA-011-09a (la lectura) y CA-011-09b pasan en los dos lados, y las 51 pruebas de la 010 siguen en verde.
+- [ ] **T-011-18** Importar un ejercicio nuevo por tiempo.
+  - `POST /api/rutinas/importar/` crea el nuevo por tiempo con su "Gana"; `ImportarRutina.vue` muestra "Nuevo, por tiempo" y pide grupo y "Gana".
+  - Cumple: RN-011-13. Hecho cuando: CA-011-09a pasa por la API y se ve en el navegador.
+
+## Fase C — Cualidades y catálogo de base (Should)
+
+- [ ] **T-011-19** Cualidad en el catálogo y en la rutina.
+  - Guardar ejercicio acepta `cualidad`; `Catalogo.vue` la elige y filtra por ella; `EditorDeRutina.vue` la muestra como etiqueta.
+  - Cumple: RF-011-10, 11, RN-011-14. Hecho cuando: CA-011-10a pasa por la API y se ve en el navegador.
+- [ ] **T-011-20** Migración 3: el catálogo de base.
+  - Cuenta nueva: Plancha por tiempo, Sprint y Remo ergómetro. Cuenta que ya existe: agrega los que falten y pasa Plancha a tiempo solo si no tiene series ni está en una rutina. Se puede deshacer.
+  - Cumple: RF-011-12, RN-011-15. Hecho cuando: CA-011-12a pasa con la base, de ida y de vuelta.
+
+## Cierre
+
+- [ ] **T-011-21** Huella de la base antes y después.
+  - Como en la 008: una huella de series, sesiones y rutinas antes de migrar y después del recorrido.
+  - Cumple: RNF-011-01, CA-011-11a. Hecho cuando: solo cambian los ejercicios de RN-011-15 y lo hecho a propósito.
+- [ ] **T-011-22** Flujo completo en WebKit.
+  - `e2e/ejercicios-por-tiempo.e2e.js`: una sesión con Plancha y Sprint sin señal, que llega una sola vez al volver.
+  - Cumple: CA-011-05b de punta a punta, RNF-011-03. Hecho cuando: pasa contra la imagen de producción en el CI, junto a la de modo avión.
+- [ ] **T-011-23** Recorrido a 375 px y revisión de diseño.
+  - Catálogo, editor de rutina, sesión, Progreso y tablero con ejercicios por tiempo.
+  - Hecho cuando: todos los criterios se ven en el navegador, todo lo que se toca mide 44 px o más, la pantalla respeta DESIGN.md y la consola no tiene errores.
+- [ ] **T-011-24** `[D]` Copia manual de la base de producción, justo antes de desplegar (plan, sección 6).
+- [ ] **T-011-25** `[D]` En tu iPhone: crear una plancha y un sprint, registrar una sesión con los dos (una vez en modo avión) y ver los récords.
+
+## Bitácora
+
+| Fecha | Tarea | Qué entendí / qué cambió | Quién |
+|---|---|---|---|
