@@ -14,8 +14,8 @@ import {
 } from '../reglas/ejercicios.js'
 import { ErrorDeValidacion } from '../reglas/errores.js'
 import { valoresParaSerie } from '../reglas/precarga.js'
-import { mejorSerie, referencia } from '../reglas/progreso.js'
-import { validarPeso, validarRepeticiones } from '../reglas/series.js'
+import { recordDe as recordDeLaDistancia, recordsDe, referencia } from '../reglas/progreso.js'
+import { leerTiempo, validarDistancia, validarPeso, validarRepeticiones, validarTiempo } from '../reglas/series.js'
 import { debeDescartarse, horaDeCierreAutomatico } from '../reglas/sesiones.js'
 import { nombreDeSesionLibre, validarNota } from '../reglas/textos.js'
 import { renumerar } from './series.js'
@@ -45,22 +45,37 @@ export function nuevaSesionLibre({ id, ahora }) {
 // --- Spec 008: el récord manda -------------------------------------------------
 
 /**
+ * Spec 011: a lo de siempre ({ peso, reps }) le suma tiempo y distancia, solo si
+ * la fuente es por tiempo. Así lo de reps queda con la forma de antes.
+ */
+function conMedida(base, fuente) {
+  if (fuente.tiempo === null || fuente.tiempo === undefined) {
+    return base
+  }
+  return { ...base, tiempo: fuente.tiempo, distancia: fuente.distancia ?? null }
+}
+
+/**
  * RN-008-01: el récord del ejercicio. El que trae el celular (arranque) manda;
  * si no lo tiene (datos guardados antes de la spec 008), sale de la última vez.
+ * Spec 011 (RN-011-09, 10): si gana menos tiempo, el de la distancia de `previsto`.
  */
-function recordDe(clave, records, ultimaVez) {
+function recordDe(clave, records, ultimaVez, gana, previsto) {
   if (records?.[clave]) {
-    return records[clave]
+    return recordDeLaDistancia(records[clave], previsto, gana)
   }
-  const mejor = mejorSerie(ultimaVez?.[clave]?.series ?? [])
-  return mejor ? { peso: mejor.peso, reps: mejor.reps } : null
+  const mejor = recordDeLaDistancia(recordsDe(ultimaVez?.[clave]?.series ?? [], gana), previsto, gana)
+  return mejor ? conMedida({ peso: mejor.peso, reps: mejor.reps }, mejor) : null
 }
 
 /** RF-008-03: lo que hice en esa serie la última vez, como pista debajo del número. */
 function pistaDe(clave, numero, ultimaVez) {
   const serie = ultimaVez?.[clave]?.series.find((anterior) => anterior.numero === numero)
-  return serie ? { peso: serie.peso, reps: serie.reps } : null
+  return serie ? conMedida({ peso: serie.peso, reps: serie.reps }, serie) : null
 }
+
+/** Spec 011: "" (vacío) es por reps; para las reglas, eso es `undefined`. */
+const ganaDe = (ejercicio) => ejercicio.gana || undefined
 
 /**
  * RF-006-01 y RF-008-03: una sesión que copia la rutina tal como está ahora (RF-002-13).
@@ -77,14 +92,19 @@ export function nuevaSesionDesdeRutina({ rutina, ahora, ultimaVez, records, nuev
   sesion.ejercicios = rutina.ejercicios.map((previsto, indice) => {
     const clave = claveDeEjercicio(previsto.nombre)
     const anterior = ultimaVez?.[clave]
-    const valores = referencia(previsto, recordDe(clave, records, ultimaVez))
+    // Spec 011: cómo se mide viene en la rutina; una rutina guardada antes, por reps.
+    const control = previsto.control ?? 'reps'
+    const gana = ganaDe(previsto)
+    const valores = referencia(previsto, recordDe(clave, records, ultimaVez, gana, previsto), gana)
     const series = []
     for (let numero = 1; numero <= previsto.series; numero += 1) {
       series.push({
         id: nuevoId(),
         numero,
         peso: valores.peso,
-        reps: valores.reps,
+        reps: valores.reps ?? null,
+        tiempo: valores.tiempo ?? null,
+        distancia: control === 'tiempo' ? (previsto.distancia ?? null) : null,
         origen: valores.delRecord ? 'record' : 'rutina',
         pista: pistaDe(clave, numero, ultimaVez),
         confirmada: false,
@@ -97,20 +117,26 @@ export function nuevaSesionDesdeRutina({ rutina, ahora, ultimaVez, records, nuev
       orden: indice + 1,
       nota: '',
       notaAnterior: anterior?.nota ?? '',
+      control,
+      gana: previsto.gana ?? '',
       series,
     }
   })
   return sesion
 }
 
-/** RF-006-13 y RF-008-04: el ejercicio entra con una serie, precargada con su récord si lo tiene. */
-export function agregarEjercicio(sesion, { id, idSerie, nombre, grupo, ultimaVez, records }) {
+/**
+ * RF-006-13 y RF-008-04: el ejercicio entra con una serie, precargada con su récord si lo tiene.
+ * Spec 011: se mide como dice el catálogo; uno que no está en el catálogo, por reps (RN-011-16).
+ */
+export function agregarEjercicio(sesion, { id, idSerie, nombre, grupo, ultimaVez, records, catalogo }) {
   const nombreValido = validarNombreDeEjercicio(nombre)
   const grupoValido = validarGrupoMuscular(grupo)
   const clave = claveDeEjercicio(nombreValido)
   if (sesion.ejercicios.some((existente) => claveDeEjercicio(existente.nombre) === clave)) {
     throw new ErrorDeValidacion('nombre', 'Ese ejercicio ya está en la sesión.')
   }
+  const delCatalogo = catalogo?.ejercicios?.find((ejercicio) => claveDeEjercicio(ejercicio.nombre) === clave)
 
   const ejercicio = {
     id,
@@ -121,11 +147,15 @@ export function agregarEjercicio(sesion, { id, idSerie, nombre, grupo, ultimaVez
     nota: '',
     // RF-006-23: lo que anoté la última vez, para verlo hoy.
     notaAnterior: ultimaVez?.[clave]?.nota ?? '',
+    control: delCatalogo?.control ?? 'reps',
+    gana: delCatalogo?.gana ?? '',
     series: [],
   }
   const primera = agregarSerie(ejercicio, { id: idSerie, ultimaVez })
-  const record = recordDe(clave, records, ultimaVez)
-  if (record) {
+  const record = recordDe(clave, records, ultimaVez, ganaDe(ejercicio), primera)
+  if (record && ejercicio.control === 'tiempo') {
+    Object.assign(primera, { peso: record.peso, tiempo: record.tiempo, distancia: record.distancia ?? null, origen: 'record' })
+  } else if (record) {
     Object.assign(primera, { peso: record.peso, reps: record.reps, origen: 'record' })
   }
   sesion.ejercicios.push(ejercicio)
@@ -151,6 +181,8 @@ export function agregarSerie(ejercicio, { id, ultimaVez }) {
     numero,
     peso: precarga?.peso ?? null,
     reps: precarga?.reps ?? null,
+    tiempo: precarga?.tiempo ?? null,
+    distancia: precarga?.distancia ?? null,
     origen: precarga?.origen ?? null,
     pista: pistaDe(claveDeEjercicio(ejercicio.nombre), numero, ultimaVez),
     confirmada: false,
@@ -182,9 +214,20 @@ export function restaurarSerie(ejercicio, { serie, indice }) {
   return renumerar(ejercicio.series).filter((otra) => otra !== serie)
 }
 
-/** RF-006-03, 14 y 24: confirma (o corrige) una serie con valores válidos. */
-export function confirmarSerie(serie, { peso, reps }) {
+/**
+ * RF-006-03, 14 y 24: confirma (o corrige) una serie con valores válidos.
+ * Spec 011 (RF-011-05): por tiempo, el tiempo (número, "13,8" o "1:30") y la
+ * distancia opcional en lugar de reps. En el celular el tiempo va en segundos,
+ * como en la API.
+ */
+export function confirmarSerie(serie, { peso, reps, tiempo, distancia }, control = 'reps') {
   const pesoValido = validarPeso(peso)
+  if (control === 'tiempo') {
+    const decimas = typeof tiempo === 'string' ? leerTiempo(tiempo) : validarTiempo(tiempo)
+    const metros = validarDistancia(distancia)
+    Object.assign(serie, { peso: pesoValido, reps: null, tiempo: decimas / 10, distancia: metros, confirmada: true })
+    return serie
+  }
   const repsValidas = validarRepeticiones(reps)
 
   serie.peso = pesoValido

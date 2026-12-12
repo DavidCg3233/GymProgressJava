@@ -15,7 +15,7 @@ import { crearCola } from '../datos/cola.js'
 import * as operaciones from '../datos/operaciones.js'
 import { claveDeEjercicio } from '../reglas/ejercicios.js'
 import { ErrorDeValidacion } from '../reglas/errores.js'
-import { fechaLocal, mejorSerie, supera } from '../reglas/progreso.js'
+import { claveDeDistancia, fechaLocal, mejorSerie, recordDe, recordsDe, supera } from '../reglas/progreso.js'
 import { debeCerrarse } from '../reglas/sesiones.js'
 import * as modelo from '../sesion/modelo.js'
 import { olvidarTablero } from './tablero.js'
@@ -218,6 +218,7 @@ export function agregarEjercicio(nombre, grupo) {
     grupo,
     ultimaVez: estado.ultimaVez,
     records: estado.records,
+    catalogo: estado.catalogo,
   })
   return registrar(operaciones.guardarEjercicio(sesion, ejercicio, new Date()))
 }
@@ -229,7 +230,7 @@ export function agregarSerie(ejercicio) {
 }
 
 export function confirmarSerie(ejercicio, serie, valores) {
-  modelo.confirmarSerie(serie, valores)
+  modelo.confirmarSerie(serie, valores, ejercicio.control)
   subirRecordSiSupera(ejercicio, serie)
   return registrar(operaciones.guardarSerie(ejercicio, serie, new Date()))
 }
@@ -239,12 +240,33 @@ export function confirmarSerie(ejercicio, serie, valores) {
  * señal. Al volver la señal, el arranque trae el del servidor, que ya la incluye.
  */
 function subirRecordSiSupera(ejercicio, serie) {
+  if (ejercicio.control === 'tiempo') {
+    subirRecordDeTiempo(ejercicio, serie)
+    return
+  }
   const clave = claveDeEjercicio(ejercicio.nombre)
   const mejorDeAntes = mejorSerie(estado.ultimaVez[clave]?.series ?? [])
   const actual = estado.records[clave] ?? mejorDeAntes
   if (supera(serie, actual)) {
     estado.records = { ...estado.records, [clave]: { peso: serie.peso, reps: serie.reps } }
   }
+}
+
+/**
+ * Spec 011 (RN-011-08 y 09, RNF-011-03): lo mismo por tiempo. Si gana menos
+ * tiempo, se compara y se guarda solo el récord de la distancia de la serie.
+ */
+function subirRecordDeTiempo(ejercicio, serie) {
+  const clave = claveDeEjercicio(ejercicio.nombre)
+  const gana = ejercicio.gana || undefined
+  const guardado = estado.records[clave]
+  const actual = recordDe(guardado ?? recordsDe(estado.ultimaVez[clave]?.series ?? [], gana), serie, gana)
+  if (!supera(serie, actual, gana)) {
+    return
+  }
+  const nuevo = { peso: serie.peso, tiempo: serie.tiempo, distancia: serie.distancia ?? null }
+  const record = gana === 'menos' ? { ...(guardado ?? {}), [claveDeDistancia(serie.distancia)]: nuevo } : nuevo
+  estado.records = { ...estado.records, [clave]: record }
 }
 
 /**

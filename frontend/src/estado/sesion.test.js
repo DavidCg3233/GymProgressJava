@@ -576,3 +576,107 @@ describe('T-011-10: lo que falta es reps (RNF-011-01, 02)', () => {
     expect(envio.cuerpo).not.toHaveProperty('tiempo')
   })
 })
+
+describe('T-011-11: precarga y récord por tiempo, también sin señal (RN-011-10, RNF-011-03)', () => {
+  const CATALOGO_CON_TIEMPO = {
+    grupos: CATALOGO.grupos,
+    ejercicios: [
+      ...CATALOGO.ejercicios,
+      { id: 'e-sprint', nombre: 'Sprint', grupo: 'g-pierna', control: 'tiempo', gana: 'menos' },
+      { id: 'e-plancha', nombre: 'Plancha isométrica', grupo: 'g-pierna', control: 'tiempo', gana: 'mas' },
+    ],
+  }
+  const PISTA = {
+    id: 'rutina-pista',
+    nombre: 'Pista',
+    dias: [],
+    ejercicios: [
+      { ejercicio: 'e-sprint', nombre: 'Sprint', grupo: 'Pierna', series: 2, reps: null, tiempo: 15, distancia: 100, peso: 0, control: 'tiempo', gana: 'menos' },
+      { ejercicio: 'e-plancha', nombre: 'Plancha isométrica', grupo: 'Pierna', series: 3, reps: null, tiempo: 45, distancia: null, peso: 0, control: 'tiempo', gana: 'mas' },
+    ],
+  }
+
+  beforeEach(() => {
+    Object.assign(servidor, { catalogo: CATALOGO_CON_TIEMPO, rutinas: [PISTA] })
+  })
+
+  it('CA-011-06c: el sprint viene con el récord de su distancia y la plancha con el suyo', async () => {
+    servidor.records = {
+      sprint: { 100: { peso: 0, tiempo: 13.8, distancia: 100 }, 200: { peso: 0, tiempo: 29, distancia: 200 } },
+      'plancha isometrica': { peso: 0, tiempo: 75, distancia: null },
+    }
+    const app = await abrirApp()
+
+    await app.empezarSesionDesdeRutina(PISTA)
+
+    const [sprint, plancha] = app.estado.sesion.ejercicios
+    expect(sprint).toMatchObject({ control: 'tiempo', gana: 'menos' })
+    expect(sprint.series[0]).toMatchObject({ peso: 0, reps: null, tiempo: 13.8, distancia: 100, origen: 'record' })
+    expect(plancha.series).toHaveLength(3)
+    expect(plancha.series[2]).toMatchObject({ tiempo: 75, distancia: null, origen: 'record' })
+  })
+
+  it('sin récord a esa distancia, el sprint viene con lo previsto', async () => {
+    servidor.records = { sprint: { 200: { peso: 0, tiempo: 29, distancia: 200 } } }
+    const app = await abrirApp()
+
+    await app.empezarSesionDesdeRutina(PISTA)
+
+    expect(app.estado.sesion.ejercicios[0].series[0]).toMatchObject({ tiempo: 15, distancia: 100, origen: 'rutina' })
+  })
+
+  it('un ejercicio por tiempo del catálogo entra por tiempo; uno nuevo, por reps (RN-011-16)', async () => {
+    const app = await abrirApp()
+    app.empezarSesionLibre()
+
+    await app.agregarEjercicio('Sprint', 'Pierna')
+    await app.agregarEjercicio('Saltos al cajón', 'Pierna')
+
+    const [sprint, saltos] = app.estado.sesion.ejercicios
+    expect([sprint.control, sprint.gana, saltos.control, saltos.gana]).toEqual(['tiempo', 'menos', 'reps', ''])
+  })
+
+  it('CA-011-05b: un sprint confirmado sin señal llega una sola vez, con 100 m y 14,2 s, y sube el récord', async () => {
+    servidor.records = { sprint: { 100: { peso: 0, tiempo: 15, distancia: 100 } } }
+    await abrirApp()
+    servidor.conectado = false
+    const sinSenal = await abrirApp()
+    await sinSenal.empezarSesionDesdeRutina(PISTA)
+    const sprint = sinSenal.estado.sesion.ejercicios[0]
+
+    await sinSenal.confirmarSerie(sprint, sprint.series[0], { peso: 0, tiempo: '14,2', distancia: 100 })
+
+    expect(sinSenal.estado.records.sprint).toEqual({ 100: { peso: 0, tiempo: 14.2, distancia: 100 } })
+    servidor.conectado = true
+    const conSenal = await abrirApp()
+    const series = servidor.recibidas.filter((recibida) => recibida.url === `/api/series/${sprint.series[0].id}/`)
+    expect(series).toHaveLength(1)
+    expect(series[0].cuerpo).toMatchObject({ peso: 0, tiempo: 14.2, distancia: 100, confirmada: true })
+    expect(series[0].cuerpo).not.toHaveProperty('reps')
+    expect(conSenal.estado.pendientes).toBe(0)
+  })
+
+  it('una plancha que no supera no cambia el récord; una que sí, lo sube', async () => {
+    servidor.records = { 'plancha isometrica': { peso: 0, tiempo: 75, distancia: null } }
+    const app = await abrirApp()
+    await app.empezarSesionDesdeRutina(PISTA)
+    const plancha = app.estado.sesion.ejercicios[1]
+
+    await app.confirmarSerie(plancha, plancha.series[0], { peso: 0, tiempo: 60 })
+    expect(app.estado.records['plancha isometrica']).toEqual({ peso: 0, tiempo: 75, distancia: null })
+
+    await app.confirmarSerie(plancha, plancha.series[1], { peso: 0, tiempo: '1:30' })
+    expect(app.estado.records['plancha isometrica']).toEqual({ peso: 0, tiempo: 90, distancia: null })
+  })
+
+  it('un tiempo que no cumple la regla no se confirma ni se envía', async () => {
+    const app = await abrirApp()
+    await app.empezarSesionDesdeRutina(PISTA)
+    const sprint = app.estado.sesion.ejercicios[0]
+
+    expect(() => app.confirmarSerie(sprint, sprint.series[0], { peso: 0, tiempo: '12,34', distancia: 100 })).toThrow(
+      'El tiempo admite una sola décima.',
+    )
+    expect(sprint.series[0].confirmada).toBe(false)
+  })
+})

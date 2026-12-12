@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-12) |
 | **Creado** | 2026-12-12 |
-| **Avance** | 11 de 26 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 12 de 26 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -59,7 +59,7 @@
 - [x] **T-011-10** Lo que falta es reps.
   - Al leer del almacén una sesión, un ejercicio o un envío en cola sin `control` o sin `tiempo`, se toma reps. El almacén no cambia de versión.
   - Cumple: RNF-011-01, 02. Hecho cuando: CA-011-11a pasa en las pruebas del estado con una sesión guardada con la forma de antes.
-- [ ] **T-011-11** Precarga y récord sin señal.
+- [x] **T-011-11** Precarga y récord sin señal.
   - La referencia y la pista usan la medida; en los de menos tiempo, el récord de la distancia prevista. Confirmar una serie por tiempo actualiza el récord sin red.
   - Cumple: RN-011-10, RNF-011-03. Hecho cuando: CA-011-06c y CA-011-05b pasan en las pruebas del estado.
 
@@ -117,6 +117,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-12 | T-011-11 | CA-011-06c y CA-011-05b pasan en las pruebas del estado (6 pruebas nuevas: récord por distancia, sin récord a esa distancia, catálogo y RN-011-16, envío sin señal una sola vez, récord de la plancha, tiempo inválido). Celular: 668 en verde y compila. | IA |
 | 2026-12-12 | T-011-10 | CA-011-11a pasa en las pruebas del estado: una sesión y un envío en cola guardados con la forma de antes quedan por reps y se envían sin errores (7 pruebas nuevas). Celular: 662 en verde y compila. | IA |
 | 2026-12-12 | T-011-09 | CA-011-06a y 06b se ven en la respuesta del arranque (7 pruebas); los récords por reps conservan su forma. Ojo para T-011-15 y 16: volumen y fuerza estimada aún reciben series por tiempo (reps vacío) y deben filtrarlas. Servidor: 1011 en verde. | IA |
 | 2026-12-12 | T-011-26 | Una sesión con plancha y sprint se vuelve rutina nueva y actualiza una existente por la API; la regla pura tiene 8 casos y textoDeMedida 8 más. Decisión tomada (David puede cambiarla): en los de menos tiempo, la distancia con más series. La vista previa no se probó en el navegador: no hay pantalla para crear un ejercicio por tiempo hasta T-011-12; la cubre el e2e de T-011-22. Servidor 1004 y celular 655 en verde. | IA |
