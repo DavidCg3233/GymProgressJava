@@ -49,3 +49,36 @@ export function claveDeEjercicio(nombre) {
     .normalize('NFC')
   return sinTildes.trim().split(/\s+/).join(' ')
 }
+
+// --- Spec 011: cómo se mide (RN-011-01 a 03) --------------------------------
+
+/** RN-011-01 y 02: por reps no hay "Gana"; por tiempo es obligatorio. */
+export function validarControl(control, gana) {
+  if (control !== 'reps' && control !== 'tiempo') {
+    throw new ErrorDeValidacion('control', 'Elige cómo se mide: reps o tiempo.')
+  }
+  if (control === 'reps') {
+    return { control: 'reps', gana: '' }
+  }
+  if (gana !== 'mas' && gana !== 'menos') {
+    throw new ErrorDeValidacion('gana', 'Elige si gana más tiempo o menos tiempo.')
+  }
+  return { control: 'tiempo', gana }
+}
+
+/**
+ * RN-011-03: por qué no se puede cambiar cómo se mide un ejercicio, o "" si se puede.
+ * Lo sabe con lo que tiene el celular; el servidor lo vuelve a revisar al guardar.
+ */
+export function bloqueoDeControl(ejercicio, { ultimaVez, rutinas }) {
+  if (!ejercicio?.id) {
+    return ''
+  }
+  if (ultimaVez?.[claveDeEjercicio(ejercicio.nombre)]?.series?.length) {
+    return 'Ya tiene series registradas: crea otro ejercicio.'
+  }
+  if (rutinas?.some((rutina) => rutina.ejercicios.some((previsto) => previsto.ejercicio === ejercicio.id))) {
+    return 'Ya está en una rutina: crea otro ejercicio.'
+  }
+  return ''
+}

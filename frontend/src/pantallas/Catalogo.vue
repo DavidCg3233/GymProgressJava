@@ -1,10 +1,23 @@
 <script setup>
 // Mi catálogo de ejercicios (T-002-16 · RF-002-15 a 19 · RNF-USA-04).
-import { computed, ref } from 'vue'
+// Spec 011 (T-011-12): cada ejercicio dice cómo se mide y, si es por tiempo, qué gana.
+import { computed, reactive, ref } from 'vue'
 
 import Encabezado from '../componentes/Encabezado.vue'
+import Segmentado from '../componentes/Segmentado.vue'
 import { eliminarEjercicio, eliminarGrupo, guardarEjercicio, guardarGrupo, usoDeEjercicio } from '../estado/rutinas.js'
 import { estado } from '../estado/sesion.js'
+import { bloqueoDeControl, validarControl } from '../reglas/ejercicios.js'
+
+const MEDIDAS = [
+  { valor: 'reps', texto: 'Reps' },
+  { valor: 'tiempo', texto: 'Tiempo' },
+]
+const GANAS = [
+  { valor: 'mas', texto: 'Más tiempo' },
+  { valor: 'menos', texto: 'Menos tiempo' },
+]
+const DE_TIEMPO = { mas: 'Por tiempo · gana más', menos: 'Por tiempo · gana menos' }
 
 const emit = defineEmits(['volver'])
 
@@ -19,30 +32,67 @@ const porGrupo = computed(() =>
   })),
 )
 
-async function intentar(accion) {
+async function intentar(accion, enError = error) {
   error.value = ''
+  errorDelFormulario.value = ''
   aviso.value = ''
   ocupado.value = true
   try {
     await accion()
   } catch (fallo) {
-    error.value = fallo.sinConexion ? 'Para cambiar tu catálogo necesitas conexión.' : fallo.mensaje
+    enError.value = fallo.sinConexion ? 'Para cambiar tu catálogo necesitas conexión.' : fallo.mensaje
   } finally {
     ocupado.value = false
   }
 }
 
+// El error de un formulario va junto a él: a 375 px, el de arriba no se vería.
+const errorDelFormulario = ref('')
+
+/** RN-011-01 y 02: por reps no hay "Gana"; al pasar a tiempo hay que elegirlo. */
+function alCambiarMedida(formulario, control) {
+  formulario.control = control
+  formulario.gana = control === 'tiempo' ? formulario.ganaOriginal || '' : ''
+}
+
+function conControlValido(formulario, accion) {
+  try {
+    validarControl(formulario.control, formulario.gana)
+  } catch (fallo) {
+    errorDelFormulario.value = fallo.mensaje
+    return
+  }
+  return intentar(accion, errorDelFormulario)
+}
+
+// --- Crear un ejercicio (RF-011-01, 02) ------------------------------------
+
+const nuevo = reactive({ nombre: '', grupo: '', control: 'reps', gana: '', ganaOriginal: '' })
+
+function crearEjercicio() {
+  return conControlValido(nuevo, async () => {
+    const ejercicio = await guardarEjercicio(nuevo)
+    aviso.value = `"${ejercicio.nombre}" quedó en tu catálogo.`
+    Object.assign(nuevo, { nombre: '', control: 'reps', gana: '' })
+  })
+}
+
 // --- Editar un ejercicio ----------------------------------------------------
 
-const editando = ref(null) // { id, nombre, grupo }
+const editando = ref(null) // { id, nombre, grupo, control, gana }
+
+// RN-011-03: con series o en una rutina, cómo se mide ya no cambia; la pantalla dice por qué.
+const bloqueo = computed(() => bloqueoDeControl(editando.value, estado))
 
 function editar(ejercicio) {
-  editando.value = { ...ejercicio }
+  const control = ejercicio.control ?? 'reps'
+  editando.value = { ...ejercicio, control, gana: ejercicio.gana ?? '', ganaOriginal: ejercicio.gana ?? '' }
+  errorDelFormulario.value = ''
   confirmando.value = null
 }
 
 function guardarEdicion() {
-  return intentar(async () => {
+  return conControlValido(editando.value, async () => {
     await guardarEjercicio(editando.value)
     editando.value = null
   })
@@ -133,13 +183,32 @@ function renombrarGrupo(grupo) {
           <select v-model="editando.grupo" aria-label="Grupo muscular">
             <option v-for="opcion in estado.catalogo.grupos" :key="opcion.id" :value="opcion.id">{{ opcion.nombre }}</option>
           </select>
+          <div class="campo">
+            <span>Se mide en</span>
+            <Segmentado
+              :model-value="editando.control"
+              :opciones="MEDIDAS"
+              etiqueta="Se mide en"
+              :deshabilitado="Boolean(bloqueo)"
+              @update:model-value="(control) => alCambiarMedida(editando, control)"
+            />
+          </div>
+          <div v-if="editando.control === 'tiempo'" class="campo">
+            <span>Gana</span>
+            <Segmentado v-model="editando.gana" :opciones="GANAS" etiqueta="Gana" :deshabilitado="Boolean(bloqueo)" />
+          </div>
+          <p v-if="bloqueo" class="suave">{{ bloqueo }}</p>
+          <p v-if="errorDelFormulario" class="mensaje mensaje--error" role="alert">{{ errorDelFormulario }}</p>
           <div class="fila">
             <button class="boton boton--principal" type="submit" :disabled="ocupado">Guardar</button>
             <button class="boton boton--texto" type="button" @click="editando = null">Cancelar</button>
           </div>
         </form>
         <div v-else class="fila fila--separada">
-          <span>{{ ejercicio.nombre }}</span>
+          <span class="ejercicio__nombre">
+            {{ ejercicio.nombre }}
+            <small v-if="ejercicio.control === 'tiempo'" class="suave">{{ DE_TIEMPO[ejercicio.gana] }}</small>
+          </span>
           <div class="fila">
             <button class="boton boton--texto" type="button" @click="editar(ejercicio)">Editar</button>
             <button class="boton boton--texto" type="button" :aria-label="`Eliminar ${ejercicio.nombre}`" @click="pedirEliminar(ejercicio)">✕</button>
@@ -147,6 +216,39 @@ function renombrarGrupo(grupo) {
         </div>
       </div>
     </section>
+
+    <!-- RF-011-01 y 02: un ejercicio nuevo dice cómo se mide y, por tiempo, qué gana. -->
+    <form class="tarjeta formulario" @submit.prevent="crearEjercicio">
+      <h2>Nuevo ejercicio</h2>
+      <label class="campo">
+        <span>Nombre</span>
+        <input v-model="nuevo.nombre" type="text" maxlength="50" placeholder="Ej.: Plancha" />
+      </label>
+      <label class="campo">
+        <span>Grupo muscular</span>
+        <select v-model="nuevo.grupo">
+          <option value="" disabled>Elige uno</option>
+          <option v-for="opcion in estado.catalogo.grupos" :key="opcion.id" :value="opcion.id">{{ opcion.nombre }}</option>
+        </select>
+      </label>
+      <div class="campo">
+        <span>Se mide en</span>
+        <Segmentado
+          :model-value="nuevo.control"
+          :opciones="MEDIDAS"
+          etiqueta="Se mide en"
+          @update:model-value="(control) => alCambiarMedida(nuevo, control)"
+        />
+      </div>
+      <div v-if="nuevo.control === 'tiempo'" class="campo">
+        <span>Gana</span>
+        <Segmentado v-model="nuevo.gana" :opciones="GANAS" etiqueta="Gana" />
+      </div>
+      <p v-if="errorDelFormulario && !editando" class="mensaje mensaje--error" role="alert">{{ errorDelFormulario }}</p>
+      <button class="boton boton--principal" type="submit" :disabled="ocupado || !nuevo.nombre.trim() || !nuevo.grupo">
+        Crear ejercicio
+      </button>
+    </form>
 
     <form class="tarjeta" @submit.prevent="crearGrupo">
       <label class="campo">
@@ -164,9 +266,18 @@ function renombrarGrupo(grupo) {
   padding-top: var(--espacio-2);
 }
 
-.ejercicio__edicion {
+.ejercicio__edicion,
+.formulario {
   display: grid;
-  gap: var(--espacio-2);
+  gap: var(--espacio-3);
+}
+
+.ejercicio__nombre {
+  display: grid;
+}
+
+.ejercicio__nombre small {
+  font-size: 13px;
 }
 
 .ejercicio__edicion input,
