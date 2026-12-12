@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-12) |
 | **Creado** | 2026-12-12 |
-| **Avance** | 6 de 25 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 7 de 25 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -41,7 +41,7 @@
 - [x] **T-011-06** Catálogo con tipo de control y "Gana".
   - Guardar ejercicio acepta `control` y `gana`. Cambiarlos con series registradas o con el ejercicio en una rutina responde 400.
   - Cumple: RF-011-01 a 03, RN-011-01 a 03. Hecho cuando: CA-011-01a, 01b y 03a pasan por la API, y el nombre se puede cambiar siempre.
-- [ ] **T-011-07** Rutinas con tiempo y distancia.
+- [x] **T-011-07** Rutinas con tiempo y distancia.
   - Cada previsto lleva `reps` o `tiempo` según su ejercicio, más `distancia` opcional; lo contrario es 400.
   - Cumple: RF-011-04, RN-011-04 a 06. Hecho cuando: CA-011-04a y 04b pasan por la API.
 - [ ] **T-011-08** Sesiones con series por tiempo.
@@ -114,6 +114,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-12 | T-011-07 | CA-011-04a y 04b pasan por la API (15 pruebas, incluido duplicar). Hueco visto al construir: «sesión a rutina» (spec 008) no sabe de series por tiempo; queda anotado para T-011-08. Servidor: 981 en verde. | IA |
 | 2026-12-12 | T-011-06 | CA-011-01a, 01b y 03a pasan por la API (10 pruebas). Cambió la forma del JSON del ejercicio (suma control y gana): se ajustaron dos pruebas de la 002 que comparaban el objeto completo. Servidor: 966 en verde. | IA |
 | 2026-12-12 | T-011-05 | La base rechaza reps y tiempo a la vez, ninguno de los dos, tiempos y distancias fuera de rango, un control sin su «gana» y una cualidad desconocida, aunque el código no los valide (21 casos escritos directo en la base). Servidor: 957 en verde. | IA |
 | 2026-12-12 | T-011-04 | La migración va y vuelve sin cambiar un valor (prueba con huella de rutinas, series y ejercicios). Aprendido al construir: los datos de prueba se crean con los modelos de ese momento de la base, porque la señal del catálogo de base usa el modelo de hoy y choca con la tabla vieja. Servidor: 936 en verde. | IA |

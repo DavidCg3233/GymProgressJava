@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from reglas import rutinas as reglas_de_rutinas
+from reglas import series as reglas_de_series
 from reglas.errores import ErrorDeValidacion
 
 from . import servicios
@@ -124,6 +125,11 @@ def rutina_json(rutina: Rutina) -> dict:
                 "grupo": previsto.ejercicio.grupo.nombre,
                 "series": previsto.series,
                 "reps": previsto.reps,
+                # Spec 011: el tiempo viaja en segundos y la distancia en metros.
+                "tiempo": reglas_de_series.segundos(previsto.tiempo),
+                "distancia": previsto.distancia,
+                "control": previsto.ejercicio.control,
+                "gana": previsto.ejercicio.gana,
                 "peso": float(previsto.peso),
             }
             for previsto in rutina.ejercicios.select_related("ejercicio__grupo")

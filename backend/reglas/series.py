@@ -114,6 +114,13 @@ def leer_tiempo(texto: str) -> int:
     return validar_tiempo(segundos)
 
 
+def segundos(decimas: int | None) -> int | float | None:
+    """Décimas de la base a los segundos de la API: 150 → 15, 138 → 13.8."""
+    if decimas is None:
+        return None
+    return decimas // 10 if decimas % 10 == 0 else decimas / 10
+
+
 def texto_de_tiempo(decimas: int) -> str:
     """RN-011-04: "45 s" y "13,8 s" bajo el minuto; "1:30" y "1:30,5" desde el minuto."""
     if decimas < 600:
