@@ -9,6 +9,8 @@ import pytest
 
 from rutinas.models import Ejercicio, GrupoMuscular
 
+from tests.catalogo_de_base import id_para
+
 from .conftest import nuevo_id
 
 pytestmark = pytest.mark.django_db
@@ -24,8 +26,11 @@ def poner(api, ejercicio, **campos):
 
 
 def test_ca_011_10a_sprint_queda_en_velocidad_y_press_sin_cualidad(api):
+    # Sprint viene en el catálogo de base (RN-011-15): se le quita la cualidad y se le vuelve a poner.
+    id = id_para(api.cuenta, "Sprint")
+    assert api.put(f"/api/catalogo/ejercicios/{id}/", nombre="Sprint", grupo=grupo(api.cuenta, "pierna"), cualidad="").status_code == 200
     respuesta = api.put(
-        f"/api/catalogo/ejercicios/{nuevo_id()}/", nombre="Sprint", grupo=grupo(api.cuenta, "pierna"),
+        f"/api/catalogo/ejercicios/{id}/", nombre="Sprint", grupo=grupo(api.cuenta, "pierna"),
         control="tiempo", gana="menos", cualidad="velocidad",
     )
     assert respuesta.status_code == 200, respuesta.content

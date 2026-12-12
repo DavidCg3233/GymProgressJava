@@ -141,7 +141,7 @@ def test_el_arranque_trae_el_catalogo_y_las_rutinas(api):
     datos = api.get(ARRANQUE).json()
 
     assert len(datos["catalogo"]["grupos"]) == 8
-    assert len(datos["catalogo"]["ejercicios"]) == 40
+    assert len(datos["catalogo"]["ejercicios"]) == 42  # 40 de la spec 002 + Sprint y Remo ergómetro (spec 011, RN-011-15)
     assert [r["id"] for r in datos["rutinas"]] == [rutina]
     assert datos["rutinas"][0]["ejercicios"][0]["nombre"] == "Press inclinado"
 

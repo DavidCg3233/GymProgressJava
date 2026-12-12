@@ -29,6 +29,10 @@ def plancha(api):
     return Ejercicio.objects.get(usuario=api.cuenta, clave="plancha")
 
 
+def crunch(api):
+    return Ejercicio.objects.get(usuario=api.cuenta, clave="crunch")
+
+
 def test_ca_011_01a_crear_un_ejercicio_por_tiempo(api):
     id = nuevo_id()
 
@@ -93,25 +97,26 @@ def test_sin_control_un_cliente_viejo_no_cambia_el_tipo(api):
 
 
 def test_ca_011_03a_con_series_registradas_el_tipo_no_cambia_y_el_nombre_si(api):
-    api.sesion_terminada([(0, 45)], timezone.now() - timedelta(days=1), ejercicio="Plancha", grupo="Abdomen")
-    id = str(plancha(api).pk)
+    # Desde la migración 3 la Plancha de base ya es por tiempo: se prueba con el Crunch.
+    api.sesion_terminada([(0, 20)], timezone.now() - timedelta(days=1), ejercicio="Crunch", grupo="Abdomen")
+    id = str(crunch(api).pk)
 
-    cambio = guardar(api, id, nombre="Plancha", grupo=grupo(api, "abdomen"), control="tiempo", gana="mas")
-    nombre = guardar(api, id, nombre="Plancha frontal", grupo=grupo(api, "abdomen"), control="reps")
+    cambio = guardar(api, id, nombre="Crunch", grupo=grupo(api, "abdomen"), control="tiempo", gana="mas")
+    nombre = guardar(api, id, nombre="Crunch inverso", grupo=grupo(api, "abdomen"), control="reps")
 
     assert (cambio.status_code, cambio.json()["mensaje"]) == (400, "Ya tiene series registradas: crea otro ejercicio.")
     assert nombre.status_code == 200
-    assert (plancha_frontal := Ejercicio.objects.get(pk=id)).nombre == "Plancha frontal"
-    assert plancha_frontal.control == "reps"
+    assert (inverso := Ejercicio.objects.get(pk=id)).nombre == "Crunch inverso"
+    assert inverso.control == "reps"
 
 
 def test_en_una_rutina_el_tipo_tampoco_cambia(api):
-    rutina_con(api, "plancha", nombre="Core")
+    rutina_con(api, "crunch", nombre="Core")
 
-    respuesta = guardar(api, str(plancha(api).pk), nombre="Plancha", grupo=grupo(api, "abdomen"), control="tiempo", gana="mas")
+    respuesta = guardar(api, str(crunch(api).pk), nombre="Crunch", grupo=grupo(api, "abdomen"), control="tiempo", gana="mas")
 
     assert (respuesta.status_code, respuesta.json()["mensaje"]) == (400, "Ya está en una rutina: crea otro ejercicio.")
-    assert plancha(api).control == "reps"
+    assert crunch(api).control == "reps"
 
 
 def test_gana_tampoco_cambia_con_series_registradas(api):

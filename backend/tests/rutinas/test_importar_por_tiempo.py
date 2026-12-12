@@ -44,9 +44,9 @@ def test_ca_011_09a_lee_la_plancha_y_crea_el_sprint_por_tiempo(api):
 
     respuesta = importar(
         api,
-        "Pista\nPlancha isométrica 3x1:00 10 kg\nSprint 6x15s 100m",
-        grupos={"sprint": _grupo(api.cuenta, "pierna")},
-        ganas={"sprint": "menos"},
+        "Pista\nPlancha isométrica 3x1:00 10 kg\nSprint en cuesta 6x15s 100m",
+        grupos={"sprint en cuesta": _grupo(api.cuenta, "pierna")},
+        ganas={"sprint en cuesta": "menos"},
         id_rutina=id_rutina,
     )
 
@@ -54,10 +54,10 @@ def test_ca_011_09a_lee_la_plancha_y_crea_el_sprint_por_tiempo(api):
     previstos = respuesta.json()["rutina"]["ejercicios"]
     assert [(p["nombre"], p["series"], p["reps"], p["tiempo"], p["distancia"], float(p["peso"])) for p in previstos] == [
         ("Plancha isométrica", 3, None, 60, None, 10.0),
-        ("Sprint", 6, None, 15, 100, 0.0),
+        ("Sprint en cuesta", 6, None, 15, 100, 0.0),
     ]
     [nuevo] = respuesta.json()["ejercicios_nuevos"]
-    assert (nuevo["nombre"], nuevo["control"], nuevo["gana"]) == ("Sprint", "tiempo", "menos")
+    assert (nuevo["nombre"], nuevo["control"], nuevo["gana"]) == ("Sprint en cuesta", "tiempo", "menos")
 
 
 def test_ca_011_09a_press_de_banca_con_tiempo_es_error_de_su_linea(api):
@@ -84,7 +84,7 @@ def test_un_ejercicio_por_tiempo_con_reps_tambien_es_error(api):
 def test_un_nuevo_por_tiempo_sin_gana_pide_elegirlo_y_no_crea_nada(api):
     antes = Ejercicio.objects.filter(usuario=api.cuenta).count()
 
-    respuesta = importar(api, "Pista\nSprint 6x15s 100m", grupos={"sprint": _grupo(api.cuenta, "pierna")})
+    respuesta = importar(api, "Pista\nSprint en cuesta 6x15s 100m", grupos={"sprint en cuesta": _grupo(api.cuenta, "pierna")})
 
     assert respuesta.status_code == 400
     assert respuesta.json()["linea"] == 2

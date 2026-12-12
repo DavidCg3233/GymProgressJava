@@ -11,6 +11,7 @@ from django.utils import timezone
 from rutinas.models import GrupoMuscular, Rutina
 
 from .conftest import nuevo_id
+from tests.catalogo_de_base import id_para
 
 pytestmark = pytest.mark.django_db
 
@@ -18,7 +19,7 @@ pytestmark = pytest.mark.django_db
 def por_tiempo(api, nombre, gana, clave_grupo):
     grupo = GrupoMuscular.objects.get(usuario=api.cuenta, clave=clave_grupo)
     respuesta = api.put(
-        f"/api/catalogo/ejercicios/{nuevo_id()}/", nombre=nombre, grupo=str(grupo.pk), control="tiempo", gana=gana
+        f"/api/catalogo/ejercicios/{id_para(api.cuenta, nombre)}/", nombre=nombre, grupo=str(grupo.pk), control="tiempo", gana=gana
     )
     assert respuesta.status_code == 200, respuesta.content
     return respuesta.json()["ejercicio"]["id"]

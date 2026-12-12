@@ -9,6 +9,7 @@ import pytest
 from rutinas.models import Ejercicio, GrupoMuscular, RutinaEjercicio
 
 from .conftest import nuevo_id
+from tests.catalogo_de_base import id_para
 
 pytestmark = pytest.mark.django_db
 
@@ -18,7 +19,7 @@ def grupo(api, clave):
 
 
 def por_tiempo(api, nombre, gana, clave_grupo="pierna"):
-    id = nuevo_id()
+    id = id_para(api.cuenta, nombre)
     respuesta = api.put(
         f"/api/catalogo/ejercicios/{id}/", nombre=nombre, grupo=grupo(api, clave_grupo), control="tiempo", gana=gana
     )
