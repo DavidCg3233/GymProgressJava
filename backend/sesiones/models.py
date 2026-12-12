@@ -67,6 +67,18 @@ class SesionEjercicio(models.Model):
     )
     orden = models.PositiveSmallIntegerField()
     nota = models.CharField(max_length=reglas_de_textos.LARGO_MAXIMO_NOTA, blank=True)
+    # Spec 011: copia de cómo se mide, como el nombre y el grupo (plan 011, sección 5).
+    control = models.CharField(
+        max_length=6,
+        choices=[(reglas_de_ejercicios.CONTROL_REPS, "Reps"), (reglas_de_ejercicios.CONTROL_TIEMPO, "Tiempo")],
+        default=reglas_de_ejercicios.CONTROL_REPS,
+    )
+    gana = models.CharField(
+        max_length=5,
+        choices=[(reglas_de_ejercicios.GANA_MAS, "Más tiempo"), (reglas_de_ejercicios.GANA_MENOS, "Menos tiempo")],
+        blank=True,
+        default="",
+    )
 
     class Meta:
         verbose_name = "ejercicio de una sesión"
@@ -82,7 +94,10 @@ class Serie(models.Model):
     ejercicio = models.ForeignKey(SesionEjercicio, on_delete=models.CASCADE, related_name="series")
     numero = models.PositiveSmallIntegerField()
     peso = models.DecimalField(max_digits=4, decimal_places=1)
-    reps = models.PositiveSmallIntegerField()
+    # Spec 011: `reps` o `tiempo` (décimas de segundo), y una distancia opcional en metros.
+    reps = models.PositiveSmallIntegerField(null=True, blank=True)
+    tiempo = models.PositiveIntegerField(null=True, blank=True)
+    distancia = models.PositiveIntegerField(null=True, blank=True)
     confirmada = models.BooleanField(default=False)
     actualizado = models.DateTimeField(auto_now=True)
 

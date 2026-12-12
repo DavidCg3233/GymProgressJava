@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-12) |
 | **Creado** | 2026-12-12 |
-| **Avance** | 3 de 25 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 4 de 25 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -29,7 +29,7 @@
 
 ### Datos
 
-- [ ] **T-011-04** Migración 1: los campos nuevos.
+- [x] **T-011-04** Migración 1: los campos nuevos.
   - `Ejercicio.control`, `gana`, `cualidad`; `RutinaEjercicio` y `Serie` con `reps` opcional, `tiempo` y `distancia`; `SesionEjercicio.control` y `gana`. Todo lo existente queda por reps.
   - Cumple: plan 4.2 y 6, RNF-011-01. Hecho cuando: la migración va y vuelve en la prueba, y una base con datos de antes conserva cada valor.
 - [ ] **T-011-05** Migración 2: las restricciones en la base.
@@ -114,6 +114,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-12 | T-011-04 | La migración va y vuelve sin cambiar un valor (prueba con huella de rutinas, series y ejercicios). Aprendido al construir: los datos de prueba se crean con los modelos de ese momento de la base, porque la señal del catálogo de base usa el modelo de hoy y choca con la tabla vieja. Servidor: 936 en verde. | IA |
 | 2026-12-12 | T-011-03 | CA-011-06b y el sprint de CA-011-06c pasan en Python y JS. La clave del récord es la distancia como texto («100», «» sin distancia) porque en JSON las claves siempre son texto: así Python y JS guardan lo mismo. | IA |
 | 2026-12-12 | T-011-02 | CA-011-06a y la plancha de CA-011-06c pasan en Python y JS. El ejercicio se describe solo por su «gana»: vacío es por reps, así cada llamada vieja sigue igual. Servidor: 930 pruebas en verde; pantalla: 640. | IA |
 | 2026-12-12 | T-011-01 | CA-011-04b pasa en Python y JS (54 casos por lado). En JS, 13,8 × 10 da 138,00000000000003: se redondea antes de ver si es entero, y «1:30,5» se suma en décimas para no arrastrar ese error. | IA |

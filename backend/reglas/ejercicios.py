@@ -15,6 +15,15 @@ SERIES_MAXIMAS = 10
 
 _TILDE_DE_LA_ENIE = "̃"
 
+# Spec 011, RN-011-01, 02 y 14: cómo se mide un ejercicio y su cualidad.
+CONTROL_REPS = "reps"
+CONTROL_TIEMPO = "tiempo"
+CONTROLES = (CONTROL_REPS, CONTROL_TIEMPO)
+GANA_MAS = "mas"
+GANA_MENOS = "menos"
+GANAS = (GANA_MAS, GANA_MENOS)
+CUALIDADES = ("fuerza", "potencia", "velocidad", "resistencia")
+
 
 def validar_nombre_de_ejercicio(valor: str | None) -> str:
     nombre = exigir_texto(valor, "nombre").strip()
