@@ -73,7 +73,8 @@ def test_ca_006_20a_terminar_sin_nombre_la_llama_sesion_libre(api, ahora):
     assert terminada["nombre"] == "Sesión libre"
     assert terminada["en_curso"] is False
     assert terminada["ejercicios"][0]["series"] == [
-        {"id": terminada["ejercicios"][0]["series"][0]["id"], "numero": 1, "peso": 0.0, "reps": 8, "confirmada": True}
+        {"id": terminada["ejercicios"][0]["series"][0]["id"], "numero": 1, "peso": 0.0, "reps": 8, "tiempo": None, "distancia": None,
+            "confirmada": True}
     ]
 
 

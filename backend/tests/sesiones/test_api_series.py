@@ -75,7 +75,7 @@ def test_ca_006_03a_confirmar_una_serie_la_guarda_de_inmediato(api, ahora):
     id = api.serie(ejercicio, numero=1, peso=30, reps=10, confirmada=True)
 
     assert detalle(api, sesion)["ejercicios"][0]["series"] == [
-        {"id": id, "numero": 1, "peso": 30.0, "reps": 10, "confirmada": True}
+        {"id": id, "numero": 1, "peso": 30.0, "reps": 10, "tiempo": None, "distancia": None, "confirmada": True}
     ]
 
 

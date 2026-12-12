@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-12) |
 | **Creado** | 2026-12-12 |
-| **Avance** | 7 de 25 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 8 de 25 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -44,7 +44,7 @@
 - [x] **T-011-07** Rutinas con tiempo y distancia.
   - Cada previsto lleva `reps` o `tiempo` según su ejercicio, más `distancia` opcional; lo contrario es 400.
   - Cumple: RF-011-04, RN-011-04 a 06. Hecho cuando: CA-011-04a y 04b pasan por la API.
-- [ ] **T-011-08** Sesiones con series por tiempo.
+- [x] **T-011-08** Sesiones con series por tiempo.
   - El ejercicio de la sesión copia `control` y `gana` del catálogo. Una serie sin `tiempo` es de reps (envíos viejos en cola); una por tiempo sin `tiempo`, o una de reps con `tiempo`, es 400.
   - Cumple: RF-011-05, RN-011-07, RNF-011-02. Hecho cuando: CA-011-05a pasa por la API, un envío con la forma de antes se guarda igual que hoy, y repetir un envío no duplica la serie.
 - [ ] **T-011-09** Arranque y récords.
@@ -114,6 +114,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-12 | T-011-08 | CA-011-05a y 05b pasan por la API (14 pruebas): una serie con la forma de antes se guarda igual y repetir un envío no la duplica. «Sesión a rutina» (spec 008) aún no sabe de tiempo: va como T-011-26. Servidor: 994 en verde. | IA |
 | 2026-12-12 | T-011-07 | CA-011-04a y 04b pasan por la API (15 pruebas, incluido duplicar). Hueco visto al construir: «sesión a rutina» (spec 008) no sabe de series por tiempo; queda anotado para T-011-08. Servidor: 981 en verde. | IA |
 | 2026-12-12 | T-011-06 | CA-011-01a, 01b y 03a pasan por la API (10 pruebas). Cambió la forma del JSON del ejercicio (suma control y gana): se ajustaron dos pruebas de la 002 que comparaban el objeto completo. Servidor: 966 en verde. | IA |
 | 2026-12-12 | T-011-05 | La base rechaza reps y tiempo a la vez, ninguno de los dos, tiempos y distancias fuera de rango, un control sin su «gana» y una cualidad desconocida, aunque el código no los valide (21 casos escritos directo en la base). Servidor: 957 en verde. | IA |

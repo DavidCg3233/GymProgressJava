@@ -114,6 +114,23 @@ def leer_tiempo(texto: str) -> int:
     return validar_tiempo(segundos)
 
 
+def validar_medida(control: str, reps: object, tiempo: object, distancia: object) -> dict:
+    """Spec 011: reps, o tiempo y distancia opcional, según cómo se mide el ejercicio.
+
+    Devuelve {"reps", "tiempo" (décimas), "distancia"}. Lo del otro tipo es un
+    error; un `null` explícito de una pantalla vieja cuenta como que no lo trae.
+    """
+    from .ejercicios import CONTROL_TIEMPO
+
+    if control == CONTROL_TIEMPO:
+        if reps is not None:
+            raise ErrorDeValidacion(_CAMPO_REPS, "Este ejercicio se mide por tiempo.")
+        return {"reps": None, "tiempo": validar_tiempo(tiempo), "distancia": validar_distancia(distancia)}
+    if tiempo is not None or distancia is not None:
+        raise ErrorDeValidacion("tiempo", "Este ejercicio se mide por reps.")
+    return {"reps": validar_repeticiones(reps), "tiempo": None, "distancia": None}
+
+
 def segundos(decimas: int | None) -> int | float | None:
     """Décimas de la base a los segundos de la API: 150 → 15, 138 → 13.8."""
     if decimas is None:

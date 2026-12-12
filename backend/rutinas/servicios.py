@@ -239,33 +239,14 @@ def _validar_previstos(usuario, ejercicios) -> list[dict]:
             {
                 "ejercicio": ejercicio,
                 "series": reglas_de_rutinas.validar_series_previstas(dato.get("series")),
-                **_medida_prevista(ejercicio, dato),
+                **reglas_de_series.validar_medida(
+                    ejercicio.control, dato.get("reps"), dato.get("tiempo"), dato.get("distancia")
+                ),
                 "peso": reglas_de_series.validar_peso(dato.get("peso")),
             }
         )
     reglas_de_rutinas.validar_ejercicios_de_rutina([previsto["ejercicio"].clave for previsto in previstos])
     return previstos
-
-
-def _medida_prevista(ejercicio: Ejercicio, dato: dict) -> dict:
-    """Spec 011, RF-011-04: reps, o tiempo y distancia opcional, según cómo se mide el ejercicio.
-
-    Un previsto que trae lo del otro tipo es 400. `tiempo: null` de una pantalla
-    vieja cuenta como que no lo trae.
-    """
-    trae_reps = dato.get("reps") is not None
-    trae_tiempo = dato.get("tiempo") is not None or dato.get("distancia") is not None
-    if ejercicio.control == reglas_de_ejercicios.CONTROL_TIEMPO:
-        if trae_reps:
-            raise ErrorDeValidacion("reps", "Este ejercicio se mide por tiempo.")
-        return {
-            "reps": None,
-            "tiempo": reglas_de_series.validar_tiempo(dato.get("tiempo")),
-            "distancia": reglas_de_series.validar_distancia(dato.get("distancia")),
-        }
-    if trae_tiempo:
-        raise ErrorDeValidacion("tiempo", "Este ejercicio se mide por reps.")
-    return {"reps": reglas_de_series.validar_repeticiones(dato.get("reps")), "tiempo": None, "distancia": None}
 
 
 # --- Ayudantes --------------------------------------------------------------

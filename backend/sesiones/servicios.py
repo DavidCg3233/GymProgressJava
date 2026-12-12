@@ -242,6 +242,10 @@ def guardar_ejercicio(usuario, id_sesion, id, nombre, grupo, orden, nota, moment
         "nota": reglas_de_textos.validar_nota(nota),
     }
     datos["ejercicio"] = _en_catalogo(usuario, datos["nombre"], datos["grupo"])
+    # Spec 011, plan 5: la sesión copia cómo se mide, como copia el nombre. Con
+    # series ya guardadas, la copia se queda: cambiarla dejaría las series sin sentido.
+    if ejercicio is None or not ejercicio.series.exists():
+        datos["control"], datos["gana"] = datos["ejercicio"].control, datos["ejercicio"].gana
     if ejercicio is None:
         return SesionEjercicio.objects.create(id=id, sesion=sesion, **datos)
 
@@ -252,8 +256,14 @@ def guardar_ejercicio(usuario, id_sesion, id, nombre, grupo, orden, nota, moment
 
 
 @transaction.atomic
-def guardar_serie(usuario, id, id_ejercicio, numero, peso, reps, confirmada, momento, ahora: datetime) -> Serie:
-    """Registra o corrige una serie (RF-006-03, 12, 14, 24)."""
+def guardar_serie(
+    usuario, id, id_ejercicio, numero, peso, reps, confirmada, momento, ahora: datetime, tiempo=None, distancia=None
+) -> Serie:
+    """Registra o corrige una serie (RF-006-03, 12, 14, 24).
+
+    Spec 011: reps, o tiempo y distancia, según el ejercicio de la sesión. Un
+    envío viejo, sin tiempo, es de reps (RNF-011-02).
+    """
     id_ejercicio = _identificador(id_ejercicio)
     ejercicio = (
         SesionEjercicio.objects.select_related("sesion").filter(pk=id_ejercicio).first() if id_ejercicio else None
@@ -267,7 +277,7 @@ def guardar_serie(usuario, id, id_ejercicio, numero, peso, reps, confirmada, mom
     datos = {
         "numero": reglas_de_ejercicios.validar_numero_de_serie(numero),
         "peso": reglas_de_series.validar_peso(peso),
-        "reps": reglas_de_series.validar_repeticiones(reps),
+        **reglas_de_series.validar_medida(ejercicio.control, reps, tiempo, distancia),
         "confirmada": _validar_confirmada(confirmada),
     }
     if Serie.objects.filter(ejercicio=ejercicio, numero=datos["numero"]).exclude(pk=id).exists():
