@@ -521,3 +521,58 @@ describe('T-008-10: quitar y deshacer viajan en un orden que el servidor acepta 
     expect(ejercicio.series.map((serie) => serie.numero)).toEqual([1])
   })
 })
+
+describe('T-011-10: lo que falta es reps (RNF-011-01, 02)', () => {
+  it('CA-011-11a: una sesión y un envío guardados antes de la 011 siguen iguales, por reps, y se envían', async () => {
+    // El celular, tal como lo dejó la versión anterior: sin control, sin tiempo, sin señal.
+    const { crearAlmacen } = await import('../datos/almacen.js')
+    const { crearCola } = await import('../datos/cola.js')
+    const almacen = crearAlmacen()
+    const sesionDeAntes = {
+      id: 's-vieja',
+      nombre: '',
+      rutina: null,
+      inicio: new Date().toISOString(),
+      fin: null,
+      nota: '',
+      ejercicios: [
+        {
+          id: 'e-viejo',
+          nombre: 'Press inclinado',
+          grupo: 'Pecho',
+          orden: 1,
+          nota: '',
+          series: [{ id: 'r-vieja', numero: 1, peso: 30, reps: 10, confirmada: true }],
+        },
+      ],
+    }
+    await almacen.guardar('estado', { sesion: sesionDeAntes, ultimaVez: ULTIMA_VEZ, records: {} })
+    const envioDeAntes = {
+      metodo: 'PUT',
+      url: '/api/series/r-vieja/',
+      cuerpo: { ejercicio: 'e-viejo', numero: 1, peso: 30, reps: 10, confirmada: true, momento: new Date().toISOString() },
+    }
+    await crearCola({ almacen, enviar: async () => {} }).agregar(envioDeAntes)
+
+    const app = await abrirApp() // la app ya actualizada, con señal
+
+    const ejercicio = app.estado.sesion.ejercicios[0]
+    expect(ejercicio).toMatchObject({ control: 'reps', gana: '' })
+    expect(ejercicio.series[0]).toMatchObject({ peso: 30, reps: 10, tiempo: null, distancia: null, confirmada: true })
+    expect(servidor.recibidas).toEqual([envioDeAntes])
+    expect(app.estado.pendientes).toBe(0)
+  })
+
+  it('una serie de reps viaja como siempre, sin tiempo', async () => {
+    const app = await abrirApp()
+    await app.empezarSesionLibre()
+    await app.agregarEjercicio('Press inclinado', 'Pecho')
+    const ejercicio = app.estado.sesion.ejercicios[0]
+
+    await app.confirmarSerie(ejercicio, ejercicio.series[0], { peso: 30, reps: 10 })
+
+    const envio = servidor.recibidas.find((recibida) => recibida.url.startsWith('/api/series/'))
+    expect(envio.cuerpo).toMatchObject({ peso: 30, reps: 10 })
+    expect(envio.cuerpo).not.toHaveProperty('tiempo')
+  })
+})

@@ -8,6 +8,7 @@ import {
   agregarEjercicio,
   agregarSerie,
   confirmarSerie,
+  conLoQueFalta,
   incorporarAUltimaVez,
   nuevaSesionDesdeRutina,
   nuevaSesionLibre,
@@ -463,5 +464,30 @@ describe('RF-006-01: empezar una sesión desde una rutina', () => {
     terminarSesion(sesion, { ahora: despues(50), nombre: 'Pecho en el hotel', nota: '' })
 
     expect(sesion.nombre).toBe('Pecho en el hotel')
+  })
+})
+
+describe('T-011-10: conLoQueFalta (RNF-011-01)', () => {
+  it('una sesión de antes de la 011 queda por reps, sin cambiar sus valores', () => {
+    const sesion = {
+      ejercicios: [{ nombre: 'Press', series: [{ numero: 1, peso: 30, reps: 10, confirmada: true }] }],
+    }
+
+    conLoQueFalta(sesion)
+
+    expect(sesion.ejercicios[0]).toMatchObject({ control: 'reps', gana: '' })
+    expect(sesion.ejercicios[0].series[0]).toEqual({
+      numero: 1, peso: 30, reps: 10, tiempo: null, distancia: null, confirmada: true,
+    })
+  })
+
+  it('lo que ya es por tiempo se queda como está', () => {
+    const serie = { numero: 1, peso: 0, reps: null, tiempo: 14.2, distancia: 100 }
+    const sesion = { ejercicios: [{ control: 'tiempo', gana: 'menos', series: [serie] }] }
+
+    conLoQueFalta(sesion)
+
+    expect(sesion.ejercicios[0]).toMatchObject({ control: 'tiempo', gana: 'menos' })
+    expect(serie).toEqual({ numero: 1, peso: 0, reps: null, tiempo: 14.2, distancia: 100 })
   })
 })

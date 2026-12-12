@@ -20,6 +20,23 @@ import { debeDescartarse, horaDeCierreAutomatico } from '../reglas/sesiones.js'
 import { nombreDeSesionLibre, validarNota } from '../reglas/textos.js'
 import { renumerar } from './series.js'
 
+/**
+ * Spec 011, RNF-011-01 y 02: lo que falta es reps. Una sesión guardada en el
+ * celular antes de la 011 no trae `control` ni `tiempo`; al leerla se completa
+ * así, sin cambiar ningún valor. El almacén es de clave y valor: no cambia de versión.
+ */
+export function conLoQueFalta(sesion) {
+  for (const ejercicio of sesion.ejercicios ?? []) {
+    ejercicio.control ??= 'reps'
+    ejercicio.gana ??= ''
+    for (const serie of ejercicio.series ?? []) {
+      serie.tiempo ??= null
+      serie.distancia ??= null
+    }
+  }
+  return sesion
+}
+
 /** RF-006-20: una sesión sin rutina, a la que se le agregan ejercicios sobre la marcha. */
 export function nuevaSesionLibre({ id, ahora }) {
   return { id, nombre: '', rutina: null, inicio: ahora.toISOString(), fin: null, nota: '', ejercicios: [] }

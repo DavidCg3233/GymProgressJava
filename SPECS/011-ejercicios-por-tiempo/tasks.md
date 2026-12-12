@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-12) |
 | **Creado** | 2026-12-12 |
-| **Avance** | 10 de 26 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 11 de 26 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -56,7 +56,7 @@
 
 ### Celular
 
-- [ ] **T-011-10** Lo que falta es reps.
+- [x] **T-011-10** Lo que falta es reps.
   - Al leer del almacén una sesión, un ejercicio o un envío en cola sin `control` o sin `tiempo`, se toma reps. El almacén no cambia de versión.
   - Cumple: RNF-011-01, 02. Hecho cuando: CA-011-11a pasa en las pruebas del estado con una sesión guardada con la forma de antes.
 - [ ] **T-011-11** Precarga y récord sin señal.
@@ -117,6 +117,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-12 | T-011-10 | CA-011-11a pasa en las pruebas del estado: una sesión y un envío en cola guardados con la forma de antes quedan por reps y se envían sin errores (7 pruebas nuevas). Celular: 662 en verde y compila. | IA |
 | 2026-12-12 | T-011-09 | CA-011-06a y 06b se ven en la respuesta del arranque (7 pruebas); los récords por reps conservan su forma. Ojo para T-011-15 y 16: volumen y fuerza estimada aún reciben series por tiempo (reps vacío) y deben filtrarlas. Servidor: 1011 en verde. | IA |
 | 2026-12-12 | T-011-26 | Una sesión con plancha y sprint se vuelve rutina nueva y actualiza una existente por la API; la regla pura tiene 8 casos y textoDeMedida 8 más. Decisión tomada (David puede cambiarla): en los de menos tiempo, la distancia con más series. La vista previa no se probó en el navegador: no hay pantalla para crear un ejercicio por tiempo hasta T-011-12; la cubre el e2e de T-011-22. Servidor 1004 y celular 655 en verde. | IA |
 | 2026-12-12 | T-011-08 | CA-011-05a y 05b pasan por la API (14 pruebas): una serie con la forma de antes se guarda igual y repetir un envío no la duplica. «Sesión a rutina» (spec 008) aún no sabe de tiempo: va como T-011-26. Servidor: 994 en verde. | IA |

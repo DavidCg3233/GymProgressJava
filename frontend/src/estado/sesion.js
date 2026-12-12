@@ -96,7 +96,7 @@ export async function sincronizar() {
 export async function cargarArranque() {
   try {
     const guardado = await almacen.leer(CLAVE_DEL_ESTADO)
-    estado.sesion = guardado?.sesion ?? null
+    estado.sesion = guardado?.sesion ? modelo.conLoQueFalta(guardado.sesion) : null
     estado.ultimaVez = guardado?.ultimaVez ?? {}
     estado.catalogo = guardado?.catalogo ?? { grupos: [], ejercicios: [] }
     estado.rutinas = guardado?.rutinas ?? []
@@ -140,7 +140,7 @@ async function traerDelServidor() {
   estado.records = datos.records ?? estado.records
   // La sesión en curso del celular manda; la del servidor solo se adopta si aquí no hay ninguna.
   if (!estado.sesion && datos.sesion_en_curso) {
-    estado.sesion = conNotasAnteriores(datos.sesion_en_curso, datos.ultima_vez)
+    estado.sesion = conNotasAnteriores(modelo.conLoQueFalta(datos.sesion_en_curso), datos.ultima_vez)
   }
   await guardarLocal()
 }
