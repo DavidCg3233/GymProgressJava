@@ -316,7 +316,10 @@ def sesion_a_rutina(usuario, id_sesion, datos: dict) -> tuple[list, Rutina | Non
 
     if modo == "nueva":
         previstos = reglas_de_sesion_a_rutina.rutina_nueva(de_la_sesion)
-        cambios = [reglas_de_sesion_a_rutina.Cambio("agrega", p.nombre, None, (p.peso, p.reps)) for p in previstos]
+        cambios = [
+            reglas_de_sesion_a_rutina.Cambio("agrega", p.nombre, None, reglas_de_sesion_a_rutina.valores(p))
+            for p in previstos
+        ]
         destino = None
     elif modo == "actualizar":
         destino = _propio(Rutina, usuario, datos.get("rutina"))
@@ -333,6 +336,9 @@ def sesion_a_rutina(usuario, id_sesion, datos: dict) -> tuple[list, Rutina | Non
             "ejercicio": str(catalogo_inicial.asegurar_ejercicio(usuario, p.nombre, p.grupo, GrupoMuscular, Ejercicio).pk),
             "series": p.series,
             "reps": p.reps,
+            # Spec 011: guardar_rutina recibe segundos, como la API.
+            "tiempo": reglas_de_series.segundos(p.tiempo),
+            "distancia": p.distancia,
             "peso": p.peso,
         }
         for p in previstos
@@ -354,7 +360,7 @@ def _ejercicios_de(sesion) -> list[dict]:
     for ejercicio in sesion.ejercicios.select_related("ejercicio__grupo").order_by("orden"):
         del_catalogo = ejercicio.ejercicio
         series = [
-            SerieHecha(serie.peso, serie.reps, serie.numero)
+            SerieHecha(serie.peso, serie.reps, serie.numero, serie.tiempo, serie.distancia)
             for serie in ejercicio.series.filter(confirmada=True).order_by("numero")
         ]
         ejercicios.append(
@@ -362,6 +368,8 @@ def _ejercicios_de(sesion) -> list[dict]:
                 "clave": del_catalogo.clave if del_catalogo else ejercicio.clave,
                 "nombre": del_catalogo.nombre if del_catalogo else ejercicio.nombre,
                 "grupo": del_catalogo.grupo.nombre if del_catalogo else ejercicio.grupo,
+                # Spec 011: la copia de la sesión, la misma con que se guardaron sus series.
+                "gana": ejercicio.gana,
                 "series": series,
             }
         )
@@ -377,6 +385,9 @@ def _previstos_de(rutina) -> list:
             series=p.series,
             peso=p.peso,
             reps=p.reps,
+            tiempo=p.tiempo,
+            distancia=p.distancia,
+            gana=p.ejercicio.gana,
         )
         for p in rutina.ejercicios.select_related("ejercicio__grupo").order_by("orden")
     ]

@@ -166,6 +166,26 @@ export function textoDeDistancia(metros) {
   return `${kilometros} km`
 }
 
+/**
+ * Lo previsto o lo hecho de un ejercicio, como lo trae la API (tiempo en segundos).
+ * Por reps: "70 kg × 6" o "peso corporal × 12" (spec 008). Por tiempo (CA-011-04a):
+ * "13,8 s · 100 m" o "45 s · 10 kg"; la distancia y el peso solo si los hay.
+ */
+export function textoDeMedida({ peso, reps, tiempo = null, distancia = null }) {
+  const kilos = `${String(peso).replace('.', ',')} kg`
+  if (tiempo === null || tiempo === undefined) {
+    return `${peso === 0 ? 'peso corporal' : kilos} × ${reps}`
+  }
+  const partes = [textoDeTiempo(Math.round(tiempo * 10))]
+  if (distancia !== null && distancia !== undefined) {
+    partes.push(textoDeDistancia(distancia))
+  }
+  if (peso > 0) {
+    partes.push(kilos)
+  }
+  return partes.join(' · ')
+}
+
 /** 138 → "13,8"; 450 → "45": la décima solo si la hay. */
 function conDecima(decimas) {
   const enteros = Math.floor(decimas / 10)

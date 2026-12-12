@@ -120,9 +120,9 @@ def test_ca_008_07a_suma_mejora_y_no_quita():
         previsto("Prensa", "Pierna", 2, 120, 10),
     ]
     assert cambios == [
-        Cambio("mejora", "Sentadilla", antes=(D("65"), 6), despues=(D("70"), 6)),
-        Cambio("igual", "Curl femoral", antes=(D("30"), 12), despues=(D("30"), 12)),
-        Cambio("agrega", "Prensa", antes=None, despues=(D("120"), 10)),
+        Cambio("mejora", "Sentadilla", antes=(D("65"), 6, None, None), despues=(D("70"), 6, None, None)),
+        Cambio("igual", "Curl femoral", antes=(D("30"), 12, None, None), despues=(D("30"), 12, None, None)),
+        Cambio("agrega", "Prensa", antes=None, despues=(D("120"), 10, None, None)),
     ]
 
 

@@ -152,7 +152,11 @@ class SesionARutina(VistaConDatos):
 
 def _cambio_json(cambio, previsto) -> dict:
     def valores(par):
-        return {"peso": float(par[0]), "reps": par[1]} if par else None
+        """(peso, reps, tiempo, distancia); spec 011: el tiempo en segundos, como el resto de la API."""
+        if not par:
+            return None
+        peso, reps, tiempo, distancia = par
+        return {"peso": float(peso), "reps": reps, "tiempo": reglas_de_series.segundos(tiempo), "distancia": distancia}
 
     return {
         "tipo": cambio.tipo,
