@@ -16,6 +16,7 @@ from django.db.models import F, Q
 from reglas import ejercicios as reglas_de_ejercicios
 from reglas import series as reglas_de_series
 from reglas import textos as reglas_de_textos
+from rutinas.models import restricciones_de_control, restricciones_de_medida
 
 
 class Sesion(models.Model):
@@ -84,6 +85,7 @@ class SesionEjercicio(models.Model):
         verbose_name = "ejercicio de una sesión"
         verbose_name_plural = "ejercicios de una sesión"
         ordering = ["orden", "nombre"]
+        constraints = restricciones_de_control("sesiones_ejercicio")
 
     def __str__(self) -> str:
         return self.nombre
@@ -121,6 +123,7 @@ class Serie(models.Model):
                 & Q(numero__lte=reglas_de_ejercicios.SERIES_MAXIMAS),
                 name="series_numero_en_rango",
             ),
+            *restricciones_de_medida("series"),
         ]
 
     def __str__(self) -> str:
