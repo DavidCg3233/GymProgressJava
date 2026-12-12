@@ -23,11 +23,34 @@ META_MAXIMA = 14
 
 @dataclass(frozen=True)
 class SerieHecha:
-    """Una serie confirmada. `cuando` ordena de la más antigua a la más nueva."""
+    """Una serie confirmada. `cuando` ordena de la más antigua a la más nueva.
+
+    Spec 011: una serie por tiempo trae `tiempo` (décimas de segundo) y `reps`
+    vacío; `distancia` (metros) es opcional.
+    """
 
     peso: Decimal
-    reps: int
+    reps: int | None
     cuando: Any = 0
+    tiempo: int | None = None
+    distancia: int | None = None
+
+
+def medida(serie, gana: str | None = None) -> tuple:
+    """Spec 011, plan 4.1: lo que se compara para saber cuál serie es mejor (más es mejor).
+
+    `gana` es el del ejercicio: vacío es por reps (lo de siempre); "mas" o
+    "menos" es por tiempo. Sirve para series y para lo previsto en una rutina.
+    - Reps (RN-004-03): más peso, y con el mismo peso, más reps.
+    - Gana más tiempo (RN-011-08): más peso, y con el mismo peso, más tiempo.
+    - Gana menos tiempo (RN-011-09): solo el tiempo, el menor. El peso no cuenta;
+      la distancia la separa quien llama (un récord por distancia).
+    """
+    if gana == "menos":
+        return (-serie.tiempo,)
+    if gana == "mas":
+        return (serie.peso, serie.tiempo)
+    return (serie.peso, serie.reps)
 
 
 def es_de_peso_corporal(series: list[SerieHecha]) -> bool:
@@ -35,26 +58,27 @@ def es_de_peso_corporal(series: list[SerieHecha]) -> bool:
     return bool(series) and all(serie.peso == 0 for serie in series)
 
 
-def mejor_serie(series: Iterable[SerieHecha]) -> SerieHecha | None:
+def mejor_serie(series: Iterable[SerieHecha], gana: str | None = None) -> SerieHecha | None:
     """Récord (RN-004-03) y serie más pesada de una sesión (RN-004-05).
 
     Gana el mayor peso; con el mismo peso, más repeticiones; si siguen
     empatadas, la más antigua. En peso corporal todas pesan 0, así que gana
-    la de más repeticiones (RN-004-04).
+    la de más repeticiones (RN-004-04). Por tiempo, según `medida` (spec 011).
     """
     # Se ordena primero por antigüedad para que, en un empate, `max` se quede con la primera.
-    return max(sorted(series, key=lambda serie: serie.cuando), key=lambda serie: (serie.peso, serie.reps), default=None)
+    return max(sorted(series, key=lambda serie: serie.cuando), key=lambda serie: medida(serie, gana), default=None)
 
 
-def supera(nueva, anterior) -> bool:
+def supera(nueva, anterior, gana: str | None = None) -> bool:
     """RN-008-02: más peso supera, sin importar las reps; con el mismo peso, más reps.
 
     Empatar no es superar. Sin récord anterior, cualquier serie lo supera.
-    Sirve para series y para lo previsto en una rutina: solo mira `peso` y `reps`.
+    Sirve para series y para lo previsto en una rutina. Por tiempo, según
+    `medida` (RN-011-08 y 09).
     """
     if anterior is None:
         return True
-    return (nueva.peso, nueva.reps) > (anterior.peso, anterior.reps)
+    return medida(nueva, gana) > medida(anterior, gana)
 
 
 def volumen(series: Iterable[SerieHecha], peso_corporal: bool) -> Decimal | int:
