@@ -16,6 +16,7 @@ from reglas import series as reglas_de_series
 from reglas import sesion_a_rutina as reglas_de_sesion_a_rutina
 from reglas.progreso import SerieHecha
 from reglas.errores import ErrorDeValidacion
+from sesiones.models import Serie
 from sesiones.servicios import Conflicto, NoEncontrado
 
 from . import catalogo_inicial
@@ -54,9 +55,17 @@ def eliminar_grupo(usuario, id) -> None:
 
 
 @transaction.atomic
-def guardar_ejercicio(usuario, id, nombre, id_grupo) -> Ejercicio:
-    """Crea, renombra o cambia de grupo un ejercicio del catálogo (RF-002-09, 15)."""
+def guardar_ejercicio(usuario, id, nombre, id_grupo, control=None, gana=None) -> Ejercicio:
+    """Crea, renombra o cambia de grupo un ejercicio del catálogo (RF-002-09, 15).
+
+    Spec 011: también cómo se mide y qué gana (RF-011-01, 02). Eso solo cambia
+    mientras el ejercicio no tenga series ni esté en una rutina (RN-011-03).
+    """
     ejercicio = _propio_o_nuevo(Ejercicio, usuario, id)
+    actual = (ejercicio.control, ejercicio.gana)
+    control, gana = reglas_de_ejercicios.validar_control(control, gana, actual)
+    if (control, gana) != actual:
+        _exigir_tipo_libre(ejercicio)
     nombre = reglas_de_ejercicios.validar_nombre_de_ejercicio(nombre)
     grupo = GrupoMuscular.objects.filter(usuario=usuario, pk=_uuid(id_grupo)).first() if _uuid(id_grupo) else None
     if grupo is None:
@@ -65,8 +74,17 @@ def guardar_ejercicio(usuario, id, nombre, id_grupo) -> Ejercicio:
 
     ejercicio.nombre = nombre
     ejercicio.grupo = grupo
+    ejercicio.control, ejercicio.gana = control, gana
     ejercicio.save()
     return ejercicio
+
+
+def _exigir_tipo_libre(ejercicio: Ejercicio) -> None:
+    """RN-011-03: con series o en una rutina, cambiar el tipo dejaría lo guardado sin sentido (plan 011, 5)."""
+    if Serie.objects.filter(ejercicio__ejercicio=ejercicio).exists():
+        raise ErrorDeValidacion("control", "Ya tiene series registradas: crea otro ejercicio.")
+    if RutinaEjercicio.objects.filter(ejercicio=ejercicio).exists():
+        raise ErrorDeValidacion("control", "Ya está en una rutina: crea otro ejercicio.")
 
 
 def uso_de_ejercicio(usuario, id) -> list[tuple[Rutina, bool]]:

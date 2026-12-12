@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-12) |
 | **Creado** | 2026-12-12 |
-| **Avance** | 5 de 25 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 6 de 25 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -38,7 +38,7 @@
 
 ### Servidor
 
-- [ ] **T-011-06** Catálogo con tipo de control y "Gana".
+- [x] **T-011-06** Catálogo con tipo de control y "Gana".
   - Guardar ejercicio acepta `control` y `gana`. Cambiarlos con series registradas o con el ejercicio en una rutina responde 400.
   - Cumple: RF-011-01 a 03, RN-011-01 a 03. Hecho cuando: CA-011-01a, 01b y 03a pasan por la API, y el nombre se puede cambiar siempre.
 - [ ] **T-011-07** Rutinas con tiempo y distancia.
@@ -114,6 +114,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-12 | T-011-06 | CA-011-01a, 01b y 03a pasan por la API (10 pruebas). Cambió la forma del JSON del ejercicio (suma control y gana): se ajustaron dos pruebas de la 002 que comparaban el objeto completo. Servidor: 966 en verde. | IA |
 | 2026-12-12 | T-011-05 | La base rechaza reps y tiempo a la vez, ninguno de los dos, tiempos y distancias fuera de rango, un control sin su «gana» y una cualidad desconocida, aunque el código no los valide (21 casos escritos directo en la base). Servidor: 957 en verde. | IA |
 | 2026-12-12 | T-011-04 | La migración va y vuelve sin cambiar un valor (prueba con huella de rutinas, series y ejercicios). Aprendido al construir: los datos de prueba se crean con los modelos de ese momento de la base, porque la señal del catálogo de base usa el modelo de hoy y choca con la tabla vieja. Servidor: 936 en verde. | IA |
 | 2026-12-12 | T-011-03 | CA-011-06b y el sprint de CA-011-06c pasan en Python y JS. La clave del récord es la distancia como texto («100», «» sin distancia) porque en JSON las claves siempre son texto: así Python y JS guardan lo mismo. | IA |

@@ -41,7 +41,9 @@ class DetalleDeGrupo(VistaConDatos):
 class DetalleDeEjercicio(VistaConDatos):
     def put(self, request, id):
         datos = self.datos()
-        ejercicio = servicios.guardar_ejercicio(request.user, id, datos.get("nombre"), datos.get("grupo"))
+        ejercicio = servicios.guardar_ejercicio(
+            request.user, id, datos.get("nombre"), datos.get("grupo"), datos.get("control"), datos.get("gana")
+        )
         return Response({"ejercicio": ejercicio_json(ejercicio)})
 
     def delete(self, request, id):
@@ -100,7 +102,14 @@ def grupo_json(grupo: GrupoMuscular) -> dict:
 
 
 def ejercicio_json(ejercicio: Ejercicio) -> dict:
-    return {"id": str(ejercicio.pk), "nombre": ejercicio.nombre, "grupo": str(ejercicio.grupo_id)}
+    return {
+        "id": str(ejercicio.pk),
+        "nombre": ejercicio.nombre,
+        "grupo": str(ejercicio.grupo_id),
+        # Spec 011: cómo se mide.
+        "control": ejercicio.control,
+        "gana": ejercicio.gana,
+    }
 
 
 def rutina_json(rutina: Rutina) -> dict:

@@ -52,6 +52,25 @@ def validar_numero_de_serie(valor: object) -> int:
     return valor
 
 
+def validar_control(control: object, gana: object, actual: tuple[str, str] = (CONTROL_REPS, "")) -> tuple[str, str]:
+    """RN-011-01 y 02: devuelve (control, gana). Por reps no hay "gana"; por tiempo es obligatorio.
+
+    Sin `control` no cambia nada: es una pantalla de antes de la 011 (RNF-011-02).
+    Sin `gana` en un ejercicio que ya era por tiempo, se queda el que tenía.
+    """
+    if control is None:
+        return actual
+    if control not in CONTROLES:
+        raise ErrorDeValidacion("control", "Elige cómo se mide: reps o tiempo.")
+    if control == CONTROL_REPS:
+        return (CONTROL_REPS, "")
+    if gana is None and actual[0] == CONTROL_TIEMPO:
+        gana = actual[1]
+    if gana not in GANAS:
+        raise ErrorDeValidacion("gana", "Elige si gana más tiempo o menos tiempo.")
+    return (CONTROL_TIEMPO, gana)
+
+
 def clave_de_ejercicio(nombre: str) -> str:
     """Forma canónica del nombre, para reconocer el mismo ejercicio escrito de otra manera.
 
