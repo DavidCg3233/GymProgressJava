@@ -8,10 +8,13 @@
 import { computed, nextTick, reactive, ref } from 'vue'
 
 import Encabezado from '../componentes/Encabezado.vue'
+import Segmentado from '../componentes/Segmentado.vue'
 import { importarRutina } from '../estado/rutinas.js'
 import { estado } from '../estado/sesion.js'
 import { claveDeEjercicio } from '../reglas/ejercicios.js'
-import { ejerciciosNuevos, nombreRepetido, puedeGuardar } from '../reglas/importar.js'
+import { ejerciciosNuevos, errorDeTipo, nombreRepetido, puedeGuardar } from '../reglas/importar.js'
+import { textoDeRecord } from '../reglas/series.js'
+import { textoDeSerie } from '../reglas/tablero.js'
 import { aceptarPropuesta, cambiarNombre, LARGO_MAXIMO_DEL_TEXTO, leerRutina } from '../reglas/rutinaEnTexto.js'
 import { NOMBRES_DE_LOS_DIAS } from '../reglas/rutinas.js'
 
@@ -23,6 +26,12 @@ const id = crypto.randomUUID()
 const texto = ref('')
 const revisado = ref(false)
 const grupos = reactive({})
+// Spec 011 (RN-011-13): el "Gana" de cada ejercicio nuevo por tiempo.
+const ganas = reactive({})
+const GANAS = [
+  { valor: 'mas', texto: 'Más tiempo' },
+  { valor: 'menos', texto: 'Menos tiempo' },
+]
 const nombreNuevo = ref('')
 const error = ref('')
 const guardando = ref(false)
@@ -36,11 +45,17 @@ const largoMaximo = LARGO_MAXIMO_DEL_TEXTO.toLocaleString('es-CO')
 const lectura = computed(() => (revisado.value ? leerRutina(texto.value) : null))
 const nuevos = computed(() => (lectura.value ? ejerciciosNuevos(lectura.value, estado.catalogo.ejercicios) : []))
 const clavesNuevas = computed(() => new Set(nuevos.value.map((nuevo) => nuevo.clave)))
+const errorDeLaFila = (fila) => fila.error ?? errorDeTipo(fila, estado.catalogo.ejercicios)
+// "3 series × 12 reps · 50 kg"; por tiempo, "6 series × 100 m · 15 s".
+const medidaDe = (fila) =>
+  fila.tiempo === null
+    ? `${fila.series} series × ${fila.reps} reps · ${kg(fila.peso)}`
+    : `${fila.series} series × ${textoDeSerie({ ...fila, tiempo: fila.tiempo / 10 })}`
 const repetido = computed(() => Boolean(lectura.value) && nombreRepetido(lectura.value.nombre, estado.rutinas))
 const listo = computed(
   () =>
     Boolean(lectura.value) &&
-    puedeGuardar(lectura.value, { rutinas: estado.rutinas, ejercicios: estado.catalogo.ejercicios, grupos }),
+    puedeGuardar(lectura.value, { rutinas: estado.rutinas, ejercicios: estado.catalogo.ejercicios, grupos, ganas }),
 )
 
 const dias = (lista) => (lista.length === 0 ? 'Sin día' : lista.map((dia) => NOMBRES_DE_LOS_DIAS[dia - 1]).join(' · '))
@@ -77,7 +92,8 @@ async function guardar() {
   try {
     // Solo los grupos de los ejercicios nuevos que siguen en el texto.
     const elegidos = Object.fromEntries(nuevos.value.map((nuevo) => [nuevo.clave, grupos[nuevo.clave]]))
-    const rutina = await importarRutina({ id, texto: texto.value, grupos: elegidos })
+    const ganan = Object.fromEntries(nuevos.value.filter((nuevo) => nuevo.porTiempo).map((nuevo) => [nuevo.clave, ganas[nuevo.clave]]))
+    const rutina = await importarRutina({ id, texto: texto.value, grupos: elegidos, ganas: ganan })
     emit('listo', rutina.id)
   } catch (fallo) {
     // Flujo 3e: sin señal se avisa y el texto se queda donde está.
@@ -139,8 +155,8 @@ async function guardar() {
 
       <ol class="previa__filas">
         <li v-for="fila in lectura.filas" :key="fila.numero" class="previa__fila">
-          <template v-if="fila.error">
-            <p class="mensaje mensaje--error">{{ enLinea(fila.numero, fila.error) }}</p>
+          <template v-if="errorDeLaFila(fila)">
+            <p class="mensaje mensaje--error">{{ enLinea(fila.numero, errorDeLaFila(fila)) }}</p>
             <!-- Flujo 3c: "12x4" casi siempre era "4x12". -->
             <button v-if="fila.propuesta" class="boton boton--secundario previa__propuesta" type="button" @click="aceptar(fila)">
               ¿{{ fila.propuesta[0] }} series de {{ fila.propuesta[1] }}?
@@ -149,12 +165,13 @@ async function guardar() {
           <template v-else>
             <div class="fila fila--separada">
               <p class="previa__ejercicio">{{ fila.nombre }}</p>
-              <span v-if="clavesNuevas.has(fila.clave)" class="previa__nuevo">Nuevo</span>
+              <span v-if="clavesNuevas.has(fila.clave)" class="previa__nuevo">
+                {{ fila.tiempo === null ? 'Nuevo' : 'Nuevo, por tiempo' }}
+              </span>
             </div>
-            <p class="suave">{{ fila.series }} series × {{ fila.reps }} reps · {{ kg(fila.peso) }}</p>
-            <p v-if="recordDe(fila.clave)" class="suave">
-              Récord: {{ kg(recordDe(fila.clave).peso) }} × {{ recordDe(fila.clave).reps }}
-            </p>
+            <p class="suave">{{ medidaDe(fila) }}</p>
+            <!-- Si gana menos tiempo hay un récord por distancia: aquí solo el de por reps o gana más. -->
+            <p v-if="recordDe(fila.clave)?.peso !== undefined" class="suave">{{ textoDeRecord(recordDe(fila.clave)) }}</p>
             <!-- Flujo 3a: un ejercicio nuevo necesita su grupo (RN-002-08). -->
             <label v-if="clavesNuevas.has(fila.clave)" class="campo">
               <span>Grupo muscular de {{ fila.nombre }}</span>
@@ -163,6 +180,11 @@ async function guardar() {
                 <option v-for="grupo in estado.catalogo.grupos" :key="grupo.id" :value="grupo.id">{{ grupo.nombre }}</option>
               </select>
             </label>
+            <!-- RN-011-13: un nuevo por tiempo pregunta "Gana". -->
+            <div v-if="clavesNuevas.has(fila.clave) && fila.tiempo !== null" class="campo">
+              <span>¿Qué gana en {{ fila.nombre }}?</span>
+              <Segmentado v-model="ganas[fila.clave]" :opciones="GANAS" :etiqueta="`Qué gana en ${fila.nombre}`" />
+            </div>
           </template>
         </li>
       </ol>

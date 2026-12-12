@@ -43,11 +43,13 @@ export async function duplicarRutina(id) {
  * reintento, así el servidor no crea dos (plan 010, 4.2). Sin señal se lanza el
  * error de siempre y no cambia nada: el texto sigue en la pantalla (RNF-010-01).
  */
-export async function importarRutina({ id = nuevoId(), texto, grupos }) {
+export async function importarRutina({ id = nuevoId(), texto, grupos, ganas = {} }) {
+  // Spec 011: `ganas` es el "Gana" de cada ejercicio nuevo por tiempo, por clave.
   const { rutina, ejercicios_nuevos: nuevos } = await pedir('POST', '/api/rutinas/importar/', {
     id_rutina: id,
     texto,
     grupos,
+    ganas,
   })
   estado.rutinas = reemplazar(estado.rutinas, rutina)
   estado.catalogo = {

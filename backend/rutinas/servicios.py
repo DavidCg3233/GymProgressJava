@@ -170,7 +170,7 @@ def duplicar_rutina(usuario, id, id_copia) -> Rutina:
 
 
 @transaction.atomic
-def importar_rutina(usuario, id_rutina, texto, grupos) -> tuple[Rutina, list[Ejercicio]]:
+def importar_rutina(usuario, id_rutina, texto, grupos, ganas=None) -> tuple[Rutina, list[Ejercicio]]:
     """Spec 010: crea los ejercicios nuevos y la rutina del texto, todo o nada (RF-010-04, 05).
 
     El servidor vuelve a leer el texto con la misma regla que la vista previa
@@ -189,7 +189,9 @@ def importar_rutina(usuario, id_rutina, texto, grupos) -> tuple[Rutina, list[Eje
         raise ErrorDeValidacion("texto", "Pega el texto de la rutina.")
     if grupos is None:
         grupos = {}
-    if not isinstance(grupos, dict):
+    if ganas is None:
+        ganas = {}
+    if not isinstance(grupos, dict) or not isinstance(ganas, dict):
         raise ErrorDeValidacion("grupos", "No pudimos entender la petición.")
 
     leida = leer_rutina(texto)
@@ -205,22 +207,46 @@ def importar_rutina(usuario, id_rutina, texto, grupos) -> tuple[Rutina, list[Eje
     for fila in leida.filas:
         ejercicio = del_catalogo.get(fila.clave)
         if ejercicio is None:
-            ejercicio = _ejercicio_nuevo(usuario, fila, grupos.get(fila.clave))
+            ejercicio = _ejercicio_nuevo(usuario, fila, grupos.get(fila.clave), ganas.get(fila.clave))
             del_catalogo[fila.clave] = ejercicio
             nuevos.append(ejercicio)
-        previstos.append({"ejercicio": str(ejercicio.pk), "series": fila.series, "reps": fila.reps, "peso": str(fila.peso)})
+        _exigir_el_mismo_tipo(ejercicio, fila)
+        previsto = {"ejercicio": str(ejercicio.pk), "series": fila.series, "peso": str(fila.peso)}
+        if fila.tiempo is None:
+            previsto["reps"] = fila.reps
+        else:
+            previsto |= {"tiempo": reglas_de_series.segundos(fila.tiempo), "distancia": fila.distancia}
+        previstos.append(previsto)
 
     rutina = guardar_rutina(usuario, id_rutina, leida.nombre, leida.dias, previstos)
     return rutina, nuevos
 
 
-def _ejercicio_nuevo(usuario, fila, id_grupo) -> Ejercicio:
-    """RF-010-04: el grupo lo elige el usuario en la vista previa, entre los suyos."""
+def _ejercicio_nuevo(usuario, fila, id_grupo, gana=None) -> Ejercicio:
+    """RF-010-04: el grupo lo elige el usuario en la vista previa, entre los suyos.
+
+    Spec 011 (RN-011-13): si la línea trae tiempo, se crea por tiempo con el
+    "Gana" elegido en la vista previa.
+    """
     if id_grupo in (None, ""):
         raise ErrorDeValidacion("grupos", f"Elige el grupo muscular de {fila.nombre}.", linea=fila.numero)
     if not GrupoMuscular.objects.filter(usuario=usuario, pk=_uuid(id_grupo)).exists():
         raise ErrorDeValidacion("grupos", "Ese grupo no existe.", linea=fila.numero)
-    return guardar_ejercicio(usuario, uuid.uuid4(), fila.nombre, id_grupo)
+    if fila.tiempo is None:
+        return guardar_ejercicio(usuario, uuid.uuid4(), fila.nombre, id_grupo)
+    try:
+        control, gana = reglas_de_ejercicios.validar_control(reglas_de_ejercicios.CONTROL_TIEMPO, gana)
+    except ErrorDeValidacion as error:
+        raise ErrorDeValidacion("ganas", error.mensaje, linea=fila.numero) from None
+    return guardar_ejercicio(usuario, uuid.uuid4(), fila.nombre, id_grupo, control, gana)
+
+
+def _exigir_el_mismo_tipo(ejercicio, fila) -> None:
+    """RN-011-13: un ejercicio por reps que llega con tiempo, o al revés, es error de su línea."""
+    del_catalogo_por_tiempo = ejercicio.control == reglas_de_ejercicios.CONTROL_TIEMPO
+    if (fila.tiempo is not None) != del_catalogo_por_tiempo:
+        tipo = "tiempo" if del_catalogo_por_tiempo else "reps"
+        raise ErrorDeValidacion("texto", f"{ejercicio.nombre} se mide en {tipo}.", linea=fila.numero)
 
 
 def _validar_previstos(usuario, ejercicios) -> list[dict]:

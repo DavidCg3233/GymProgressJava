@@ -84,7 +84,7 @@ class ImportarRutina(VistaConDatos):
     def post(self, request):
         datos = self.datos()
         rutina, nuevos = servicios.importar_rutina(
-            request.user, datos.get("id_rutina"), datos.get("texto"), datos.get("grupos")
+            request.user, datos.get("id_rutina"), datos.get("texto"), datos.get("grupos"), datos.get("ganas")
         )
         return Response({"rutina": rutina_json(rutina), "ejercicios_nuevos": [ejercicio_json(e) for e in nuevos]})
 
