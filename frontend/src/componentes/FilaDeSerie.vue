@@ -1,9 +1,12 @@
 <script setup>
 // Una serie: peso, repeticiones y el botón para confirmarla.
 // Confirmar sin cambios es 1 toque; cambiando un valor, 2 (RNF-006-01, RNF-006-02).
+// Spec 011 (RF-011-05): por tiempo, el tiempo con −5 s / +5 s (o escrito, "13,8" o
+// "1:30") en lugar de reps, y la distancia si la tiene o si gana menos tiempo.
 import { computed, ref, watch } from 'vue'
 
 import { confirmarSerie } from '../estado/sesion.js'
+import { textoDeMedida } from '../reglas/series.js'
 import Icono from './Icono.vue'
 import PasoNumerico from './PasoNumerico.vue'
 
@@ -17,20 +20,36 @@ const emit = defineEmits(['quitar'])
 // Lo que se ve en pantalla mientras se edita. Solo pasa a la serie al confirmar.
 const peso = ref(props.serie.peso)
 const reps = ref(props.serie.reps)
+const tiempo = ref(props.serie.tiempo ?? null)
+const distancia = ref(props.serie.distancia ?? null)
 const error = ref('')
 
+const porTiempo = computed(() => props.ejercicio.control === 'tiempo')
+const conDistancia = computed(() => props.ejercicio.gana === 'menos' || props.serie.distancia !== null && props.serie.distancia !== undefined)
+
 watch(
-  () => [props.serie.peso, props.serie.reps],
-  ([nuevoPeso, nuevasReps]) => {
+  () => [props.serie.peso, props.serie.reps, props.serie.tiempo, props.serie.distancia],
+  ([nuevoPeso, nuevasReps, nuevoTiempo, nuevaDistancia]) => {
     peso.value = nuevoPeso
     reps.value = nuevasReps
+    tiempo.value = nuevoTiempo ?? null
+    distancia.value = nuevaDistancia ?? null
   },
 )
 
 const aNumero = (valor) => Number(String(valor ?? '').replace(',', '.'))
+const mismo = (escrito, guardado) => (escrito === null || escrito === '' ? guardado === null || guardado === undefined : aNumero(escrito) === guardado)
 
 // RF-006-06: una serie confirmada cuyos valores se tocaron vuelve a verse como pendiente.
-const cambiada = computed(() => aNumero(peso.value) !== props.serie.peso || aNumero(reps.value) !== props.serie.reps)
+const cambiada = computed(() => {
+  if (aNumero(peso.value) !== props.serie.peso) {
+    return true
+  }
+  if (porTiempo.value) {
+    return !mismo(tiempo.value, props.serie.tiempo) || !mismo(distancia.value, props.serie.distancia)
+  }
+  return aNumero(reps.value) !== props.serie.reps
+})
 const hecha = computed(() => props.serie.confirmada && !cambiada.value)
 
 const ORIGENES = {
@@ -39,7 +58,6 @@ const ORIGENES = {
   'serie-anterior': 'igual a la anterior',
   rutina: 'de la rutina',
 }
-const kg = (peso) => (peso === 0 ? 'peso corporal' : `${String(peso).replace('.', ',')} kg`)
 
 // RF-008-03: de dónde sale el valor y, si existe, lo que hice la última vez en esta serie.
 const origen = computed(() => {
@@ -48,14 +66,19 @@ const origen = computed(() => {
   }
   const de = ORIGENES[props.serie.origen] ?? ''
   const pista = props.serie.pista
-  const ultimaVez = pista && props.serie.origen !== 'ultima-vez' ? `última vez: ${kg(pista.peso)} × ${pista.reps}` : ''
+  const ultimaVez = pista && props.serie.origen !== 'ultima-vez' ? `última vez: ${textoDeMedida(pista)}` : ''
   return [de, ultimaVez].filter(Boolean).join(' · ')
 })
 
 function confirmar() {
   error.value = ''
   try {
-    confirmarSerie(props.ejercicio, props.serie, { peso: peso.value, reps: reps.value })
+    confirmarSerie(props.ejercicio, props.serie, {
+      peso: peso.value,
+      reps: reps.value,
+      tiempo: tiempo.value,
+      distancia: distancia.value,
+    })
   } catch (fallo) {
     // RF-006-24: se conserva lo escrito y se muestra el rango permitido.
     error.value = fallo.mensaje
@@ -68,7 +91,17 @@ function confirmar() {
     <!-- T-007-10: tres columnas; el número de la serie va dentro del círculo de confirmar. -->
     <div class="serie__fila">
       <PasoNumerico v-model="peso" etiqueta="kg" :paso="0.5" :minimo="0" :maximo="500" decimales />
-      <PasoNumerico v-model="reps" etiqueta="reps" :paso="1" :minimo="1" :maximo="100" />
+      <PasoNumerico
+        v-if="porTiempo"
+        v-model="tiempo"
+        etiqueta="s"
+        nombre="segundos"
+        :paso="5"
+        :minimo="1"
+        :maximo="3600"
+        decimales
+      />
+      <PasoNumerico v-else v-model="reps" etiqueta="reps" :paso="1" :minimo="1" :maximo="100" />
 
       <button
         class="serie__confirmar"
@@ -81,6 +114,10 @@ function confirmar() {
         <Icono v-if="hecha" nombre="palomita" :tamano="22" :grosor="2.5" />
         <span v-else class="numeros">{{ props.serie.numero }}</span>
       </button>
+    </div>
+
+    <div v-if="porTiempo && conDistancia" class="serie__fila">
+      <PasoNumerico v-model="distancia" etiqueta="m" nombre="metros" :paso="50" :minimo="50" :maximo="50000" />
     </div>
 
     <!-- RNF-008-05: "Quitar" a la izquierda, lejos de "Confirmar" (arriba a la derecha). -->
