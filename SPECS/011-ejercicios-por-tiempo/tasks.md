@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-12) |
 | **Creado** | 2026-12-12 |
-| **Avance** | 0 de 25 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 1 de 25 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -17,7 +17,7 @@
 
 ### Reglas (sin pantalla ni base de datos)
 
-- [ ] **T-011-01** Tiempo y distancia.
+- [x] **T-011-01** Tiempo y distancia.
   - `validar_tiempo`, `leer_tiempo` ("13,8", "1:30"), `texto_de_tiempo`, `validar_distancia` y `texto_de_distancia` en `reglas/series.py` y `reglas/series.js`. El tiempo, en décimas de segundo enteras.
   - Cumple: RN-011-04, 05. Hecho cuando: CA-011-04b pasa en los dos lados, más "45 s", "59,9 s", "1:00", "1:30", "60:00", "100 m" y "1,5 km".
 - [ ] **T-011-02** La medida de una serie y "supera".
@@ -114,3 +114,4 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-12 | T-011-01 | CA-011-04b pasa en Python y JS (45 casos por lado). En JS, 13,8 × 10 da 138,00000000000003: se redondea antes de ver si es entero, y «1:30,5» se suma en décimas para no arrastrar ese error. | IA |

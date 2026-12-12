@@ -1,4 +1,4 @@
-// Reglas de una serie: peso y repeticiones (spec 006, RF-006-24).
+// Reglas de una serie: peso y repeticiones (spec 006, RF-006-24); tiempo y distancia (spec 011).
 //
 // Estas reglas también existen en el servidor (backend/reglas/series.py), que
 // es el único en el que se confía. Esta copia responde al instante y sin señal.
@@ -75,4 +75,100 @@ function aNumero(valor) {
  */
 function esMultiploDelPaso(peso) {
   return Number.isInteger(peso / PASO_DE_PESO)
+}
+
+// --- Tiempo y distancia (spec 011 · RN-011-04, 05) ------------------------------
+// El tiempo se guarda en décimas de segundo, como entero: 13,8 s = 138. Así se
+// compara exacto, sin errores de redondeo, igual en Python y en JavaScript.
+
+// RN-011-04: de 1 s a 60 min, con una décima.
+export const TIEMPO_MINIMO = 10
+export const TIEMPO_MAXIMO = 36000
+
+// RN-011-05: de 1 m a 50 km, en metros enteros.
+export const DISTANCIA_MINIMA = 1
+export const DISTANCIA_MAXIMA = 50000
+
+const CAMPO_TIEMPO = 'tiempo'
+const CAMPO_DISTANCIA = 'distancia'
+const RANGO_DE_TIEMPO = 'El tiempo debe estar entre 1 s y 60 min.'
+const FORMATO_DE_TIEMPO = 'Escribe el tiempo como 45, 13,8 o 1:30.'
+// "1:30" o "1:30,5": minutos, y segundos de dos cifras (00 a 59).
+const MINUTOS_Y_SEGUNDOS = /^(\d+):([0-5]\d(?:[.,]\d+)?)$/
+
+/** Recibe segundos ("13,8", 45) y los devuelve en décimas, o explica por qué no sirven. */
+export function validarTiempo(valor) {
+  if (estaVacio(valor)) {
+    throw new ErrorDeValidacion(CAMPO_TIEMPO, 'Escribe el tiempo.')
+  }
+
+  const segundos = aNumero(valor)
+  if (segundos === null) {
+    throw new ErrorDeValidacion(CAMPO_TIEMPO, 'El tiempo debe ser un número.')
+  }
+  // 13.8 * 10 da 138.00000000000003: se redondea a 9 cifras antes de mirar si es entero.
+  const decimas = Math.round(segundos * 10 * 1e9) / 1e9
+  if (decimas < TIEMPO_MINIMO || decimas > TIEMPO_MAXIMO) {
+    throw new ErrorDeValidacion(CAMPO_TIEMPO, RANGO_DE_TIEMPO)
+  }
+  if (!Number.isInteger(decimas)) {
+    throw new ErrorDeValidacion(CAMPO_TIEMPO, 'El tiempo admite una sola décima.')
+  }
+  return decimas
+}
+
+/** Lee el tiempo como se escribe en la sesión: "45", "13,8", "1:30" o "1:30,5". */
+export function leerTiempo(texto) {
+  const limpio = texto.trim()
+  if (!limpio.includes(':')) {
+    return validarTiempo(limpio)
+  }
+  const partes = MINUTOS_Y_SEGUNDOS.exec(limpio)
+  if (partes === null) {
+    throw new ErrorDeValidacion(CAMPO_TIEMPO, FORMATO_DE_TIEMPO)
+  }
+  // En décimas, para sumar sin coma flotante: 1:30,5 = 600 + 305.
+  const decimasDeSegundos = Math.round(Number(partes[2].replace(',', '.')) * 10)
+  return validarTiempo((Number(partes[1]) * 600 + decimasDeSegundos) / 10)
+}
+
+/** RN-011-04: "45 s" y "13,8 s" bajo el minuto; "1:30" y "1:30,5" desde el minuto. */
+export function textoDeTiempo(decimas) {
+  if (decimas < 600) {
+    return `${conDecima(decimas)} s`
+  }
+  const minutos = Math.floor(decimas / 600)
+  const resto = decimas % 600
+  return `${minutos}:${resto < 100 ? '0' : ''}${conDecima(resto)}`
+}
+
+/** Devuelve los metros, o null si no hay distancia (es opcional). */
+export function validarDistancia(valor) {
+  if (estaVacio(valor)) {
+    return null
+  }
+  const metros = aNumero(valor)
+  if (metros === null || !Number.isInteger(metros)) {
+    throw new ErrorDeValidacion(CAMPO_DISTANCIA, 'La distancia va en metros enteros.')
+  }
+  if (metros < DISTANCIA_MINIMA || metros > DISTANCIA_MAXIMA) {
+    throw new ErrorDeValidacion(CAMPO_DISTANCIA, 'La distancia debe estar entre 1 m y 50 km.')
+  }
+  return metros
+}
+
+/** RN-011-05: "100 m" bajo el kilómetro; "1 km" y "1,5 km" desde el kilómetro. */
+export function textoDeDistancia(metros) {
+  if (metros < 1000) {
+    return `${metros} m`
+  }
+  const kilometros = `${Math.floor(metros / 1000)},${String(metros % 1000).padStart(3, '0')}`.replace(/0+$/, '').replace(/,$/, '')
+  return `${kilometros} km`
+}
+
+/** 138 → "13,8"; 450 → "45": la décima solo si la hay. */
+function conDecima(decimas) {
+  const enteros = Math.floor(decimas / 10)
+  const decima = decimas % 10
+  return decima ? `${enteros},${decima}` : String(enteros)
 }
