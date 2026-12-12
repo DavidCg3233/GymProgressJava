@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-12) |
 | **Creado** | 2026-12-12 |
-| **Avance** | 21 de 26 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 22 de 26 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -101,7 +101,7 @@
 
 ## Cierre
 
-- [ ] **T-011-21** Huella de la base antes y después.
+- [x] **T-011-21** Huella de la base antes y después.
   - Como en la 008: una huella de series, sesiones y rutinas antes de migrar y después del recorrido.
   - Cumple: RNF-011-01, CA-011-11a. Hecho cuando: solo cambian los ejercicios de RN-011-15 y lo hecho a propósito.
 - [ ] **T-011-22** Flujo completo en WebKit.
@@ -117,6 +117,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-12 | T-011-21 | Huella antes de la 011 y después de las 3 migraciones (prueba): sesiones, series y rutinas idénticas; en el catálogo solo la Plancha libre cambia y llegan Sprint y Remo (×3 cuentas). Filas de antes dan la huella de la 008. Huella del demo guardada antes del recorrido (T-23): 31 sesiones, 331 series, 7 rutinas, 54 ejercicios. Servidor 1064 en verde. | IA |
 | 2026-12-12 | T-011-20 | CA-011-12a pasa: cuenta nueva con Plancha/Sprint/Remo por tiempo; cuenta de antes con Plancha de 3 series sigue por reps y recibe Sprint y Remo; Plancha libre pasa a tiempo; en rutina no; no pisa un sprint propio; se deshace. Demo migrado: filtros Resistencia y Velocidad correctos a 375 px. Servidor 1061 en verde. | IA |
 | 2026-12-12 | T-011-19 | CA-011-10a pasa por la API (4 pruebas) y se ve en el navegador a 375 px (demo): Sprint con Velocidad; el filtro Velocidad deja solo el sprint; en su rutina aparece la etiqueta «Velocidad»; Press de banca sigue sin cualidad. 3 pruebas viejas suman «cualidad»: «» al JSON. Celular 743 en verde. | IA |
 | 2026-12-12 | T-011-18 | CA-011-09a pasa por la API (5 pruebas) y se ve en el navegador a 375 px (demo): la plancha se lee 3 × 1:00 con 10 kg; Sprint sale «Nuevo, por tiempo» y pide grupo y «Gana»; el press sale en rojo «se mide en reps»; Guardar se habilita solo con todo elegido y la rutina queda 6 × 15 s · 100 m. Celular 735 en verde. | IA |

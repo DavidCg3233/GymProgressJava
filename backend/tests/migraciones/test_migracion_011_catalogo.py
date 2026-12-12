@@ -132,3 +132,24 @@ def test_se_puede_deshacer(antes):
     otra_vez = migrar(ANTES)
 
     assert {usuario: catalogo(otra_vez, usuario) for usuario in ("conseries", "libre")} == inicial
+
+
+def test_rnf_011_01_la_huella_solo_cambia_en_los_ejercicios_de_rn_011_15(antes):
+    """T-011-21 · CA-011-11a: series, sesiones y rutinas de antes quedan idénticas tras las tres migraciones."""
+    from progreso.management.commands.huella_de_datos import comparar, huella
+
+    cuenta_con_plancha(antes, "conseries", series=3)
+    cuenta_con_plancha(antes, "libre")
+    cuenta_con_plancha(antes, "enrutina", en_rutina=True)
+    inicial = huella()  # con la base sin las columnas de la 011
+
+    despues = migrar(DESPUES)
+    informe = comparar(inicial, huella())
+
+    for tabla in ("sesiones", "ejercicios_de_sesion", "series", "rutinas", "ejercicios_de_rutina"):
+        assert (informe[tabla]["agregadas"], informe[tabla]["quitadas"], informe[tabla]["cambiadas"]) == ([], [], []), tabla
+    Ejercicio = despues.get_model("rutinas", "Ejercicio")
+    assert informe["ejercicios"]["quitadas"] == []
+    assert informe["ejercicios"]["cambiadas"] == [str(Ejercicio.objects.get(usuario__usuario="libre", clave="plancha").pk)]
+    agregados = Ejercicio.objects.filter(pk__in=informe["ejercicios"]["agregadas"])
+    assert sorted(agregados.values_list("nombre", flat=True)) == ["Remo ergómetro"] * 3 + ["Sprint"] * 3
