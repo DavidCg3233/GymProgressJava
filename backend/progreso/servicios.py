@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from cuerpo import servicios as cuerpo
 from reglas import progreso as reglas
+from reglas import series as reglas_de_series
 from reglas import tablero as reglas_del_tablero
 from reglas.ejercicios import clave_de_ejercicio
 from reglas.progreso import SerieHecha, validar_meta
@@ -38,6 +39,7 @@ class Fila:
     sesion: object
     fecha: date  # día local en que empezó la sesión (RN-004-02)
     serie: SerieHecha
+    gana: str = ""  # spec 011: vacío por reps; "mas" o "menos" por tiempo
 
 
 def _filas(usuario) -> list[Fila]:
@@ -52,12 +54,16 @@ def _filas(usuario) -> list[Fila]:
             identidad=Coalesce("ejercicio__ejercicio__clave", "ejercicio__clave"),
             nombre_actual=Coalesce("ejercicio__ejercicio__nombre", "ejercicio__nombre"),
             grupo_actual=Coalesce("ejercicio__ejercicio__grupo__nombre", "ejercicio__grupo"),
+            gana_actual=Coalesce("ejercicio__ejercicio__gana", "ejercicio__gana"),
             id_sesion=F("ejercicio__sesion_id"),
             inicio=F("ejercicio__sesion__inicio"),
             orden=F("ejercicio__orden"),
         )
         .order_by("inicio", "orden", "numero")
-        .values("peso", "reps", "numero", "identidad", "nombre_actual", "grupo_actual", "id_sesion", "inicio", "orden")
+        .values(
+            "peso", "reps", "tiempo", "distancia", "numero", "identidad", "nombre_actual", "grupo_actual",
+            "gana_actual", "id_sesion", "inicio", "orden",
+        )
     )
     return [
         Fila(
@@ -66,7 +72,10 @@ def _filas(usuario) -> list[Fila]:
             grupo=fila["grupo_actual"],
             sesion=fila["id_sesion"],
             fecha=timezone.localtime(fila["inicio"]).date(),
-            serie=SerieHecha(fila["peso"], fila["reps"], (fila["inicio"], fila["orden"], fila["numero"])),
+            serie=SerieHecha(
+                fila["peso"], fila["reps"], (fila["inicio"], fila["orden"], fila["numero"]), fila["tiempo"], fila["distancia"]
+            ),
+            gana=fila["gana_actual"],
         )
         for fila in consulta
     ]
@@ -217,12 +226,26 @@ def records_por_clave(usuario) -> dict[str, dict]:
 
     El celular lo guarda para precargar sesiones y mostrar la referencia de las
     rutinas sin señal (RNF-008-02). Quien llama ya puso al día las sesiones.
+
+    Spec 011 (RF-011-06): por reps, {peso, reps} como siempre; por tiempo,
+    {peso, tiempo (segundos), distancia}; si gana menos tiempo, uno por
+    distancia con la distancia como clave ("" sin distancia), RN-011-09.
     """
-    return {
-        clave: {"peso": float(mejor.peso), "reps": mejor.reps}
-        for clave, suyas in _por_ejercicio(_filas(usuario)).items()
-        if (mejor := reglas.mejor_serie([fila.serie for fila in suyas])) is not None
-    }
+    resultado = {}
+    for clave, suyas in _por_ejercicio(_filas(usuario)).items():
+        gana = suyas[-1].gana or None
+        records = reglas.records_de([fila.serie for fila in suyas], gana)
+        if gana == "menos":
+            resultado[clave] = {distancia: _record_json(serie, gana) for distancia, serie in records.items()}
+        elif records is not None:
+            resultado[clave] = _record_json(records, gana)
+    return resultado
+
+
+def _record_json(serie: SerieHecha, gana: str | None) -> dict:
+    if gana is None:
+        return {"peso": float(serie.peso), "reps": serie.reps}
+    return {"peso": float(serie.peso), "tiempo": reglas_de_series.segundos(serie.tiempo), "distancia": serie.distancia}
 
 
 # --- GET /api/progreso/tablero/ (spec 009 · plan 009, 4.3) -------------------

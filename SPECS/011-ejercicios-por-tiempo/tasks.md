@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-12) |
 | **Creado** | 2026-12-12 |
-| **Avance** | 9 de 26 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 10 de 26 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -47,7 +47,7 @@
 - [x] **T-011-08** Sesiones con series por tiempo.
   - El ejercicio de la sesión copia `control` y `gana` del catálogo. Una serie sin `tiempo` es de reps (envíos viejos en cola); una por tiempo sin `tiempo`, o una de reps con `tiempo`, es 400.
   - Cumple: RF-011-05, RN-011-07, RNF-011-02. Hecho cuando: CA-011-05a pasa por la API, un envío con la forma de antes se guarda igual que hoy, y repetir un envío no duplica la serie.
-- [ ] **T-011-09** Arranque y récords.
+- [x] **T-011-09** Arranque y récords.
   - El catálogo trae los campos nuevos; `records` trae, por ejercicio, el récord o `{distancia: récord}` si gana menos tiempo.
   - Cumple: RF-011-06. Hecho cuando: CA-011-06a y 06b se ven en la respuesta del arranque.
 - [x] **T-011-26** Guardar una sesión como rutina con ejercicios por tiempo (spec 008, RF-008-06 y 07). *Agregada al construir T-011-08: el plan, sección 2.3, pide que todo lo que usa "supera" y "mejor serie" pase por la medida, y esta tarea faltaba.*
@@ -117,6 +117,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-12 | T-011-09 | CA-011-06a y 06b se ven en la respuesta del arranque (7 pruebas); los récords por reps conservan su forma. Ojo para T-011-15 y 16: volumen y fuerza estimada aún reciben series por tiempo (reps vacío) y deben filtrarlas. Servidor: 1011 en verde. | IA |
 | 2026-12-12 | T-011-26 | Una sesión con plancha y sprint se vuelve rutina nueva y actualiza una existente por la API; la regla pura tiene 8 casos y textoDeMedida 8 más. Decisión tomada (David puede cambiarla): en los de menos tiempo, la distancia con más series. La vista previa no se probó en el navegador: no hay pantalla para crear un ejercicio por tiempo hasta T-011-12; la cubre el e2e de T-011-22. Servidor 1004 y celular 655 en verde. | IA |
 | 2026-12-12 | T-011-08 | CA-011-05a y 05b pasan por la API (14 pruebas): una serie con la forma de antes se guarda igual y repetir un envío no la duplica. «Sesión a rutina» (spec 008) aún no sabe de tiempo: va como T-011-26. Servidor: 994 en verde. | IA |
 | 2026-12-12 | T-011-07 | CA-011-04a y 04b pasan por la API (15 pruebas, incluido duplicar). Hueco visto al construir: «sesión a rutina» (spec 008) no sabe de series por tiempo; queda anotado para T-011-08. Servidor: 981 en verde. | IA |

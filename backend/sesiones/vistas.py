@@ -57,7 +57,14 @@ class Arranque(VistaDeSesiones):
                         "grupo": resumen["grupo"],
                         "nota": resumen["nota"],
                         "series": [
-                            {"numero": serie.numero, "peso": float(serie.peso), "reps": serie.reps}
+                            {
+                                "numero": serie.numero,
+                                "peso": float(serie.peso),
+                                "reps": serie.reps,
+                                # Spec 011: para precargar las series por tiempo (segundos y metros).
+                                "tiempo": reglas_de_series.segundos(serie.tiempo),
+                                "distancia": serie.distancia,
+                            }
                             for serie in resumen["series"]
                         ],
                     }
