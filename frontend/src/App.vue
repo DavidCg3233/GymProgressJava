@@ -13,6 +13,7 @@ import CambiarContrasena from './pantallas/CambiarContrasena.vue'
 import Catalogo from './pantallas/Catalogo.vue'
 import EditorDeRutina from './pantallas/EditorDeRutina.vue'
 import Historial from './pantallas/Historial.vue'
+import ImportarRutina from './pantallas/ImportarRutina.vue'
 import Inicio from './pantallas/Inicio.vue'
 import MisRutinas from './pantallas/MisRutinas.vue'
 import Progreso from './pantallas/Progreso.vue'
@@ -123,7 +124,11 @@ const conFranja = computed(() => conBarra.value && muestraFranja(vistaVisible.va
     @editar="editarRutina"
     @sesion="ir('sesion')"
     @catalogo="ir('catalogo')"
+    @importar="ir('importar')"
   />
+
+  <!-- Spec 010: al guardar, se abre la rutina nueva para revisarla. -->
+  <ImportarRutina v-else-if="vista === 'importar'" @listo="editarRutina" @cancelar="ir('rutinas')" />
 
   <EditorDeRutina
     v-else-if="vista === 'editor'"

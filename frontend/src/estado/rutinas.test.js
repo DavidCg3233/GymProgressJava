@@ -17,6 +17,13 @@ vi.mock('../datos/api.js', async (original) => {
         return { sesion_en_curso: null, ultima_vez: {}, catalogo: { grupos: [], ejercicios: [] }, rutinas: [] }
       }
       const id = url.split('/').at(-2)
+      // Spec 010: importar de texto.
+      if (url === '/api/rutinas/importar/') {
+        return {
+          rutina: { id: cuerpo.id_rutina, nombre: 'Espalda B', dias: [1, 4], ejercicios: [] },
+          ejercicios_nuevos: Object.keys(cuerpo.grupos).map((clave) => ({ id: 'e-' + clave, nombre: 'Remo Meadows', grupo: cuerpo.grupos[clave] })),
+        }
+      }
       if (url.endsWith('/duplicar/')) {
         return { rutina: { id: cuerpo.id_copia, nombre: 'Pecho (copia)', dias: [], ejercicios: [] } }
       }
@@ -169,5 +176,45 @@ describe('guardar una sesión como rutina (T-008-14 · RF-008-06, 07 · RNF-008-
 
     await expect(app.sesionARutina('s-1', { modo: 'nueva', confirmar: true })).rejects.toMatchObject({ sinConexion: true })
     expect(app.estado.rutinas).toEqual([])
+  })
+})
+
+describe('importar una rutina de texto (T-010-06 · RF-010-05 · RNF-010-01)', () => {
+  it('la envía con su id, la deja en el celular y suma los ejercicios nuevos al catálogo', async () => {
+    const app = await abrirApp()
+
+    const rutina = await app.importarRutina({
+      id: 'r-texto',
+      texto: 'Espalda B\nRemo Meadows 4x10',
+      grupos: { 'remo meadows': 'g-espalda' },
+    })
+
+    expect(servidor.recibidas.at(-1)).toEqual({
+      metodo: 'POST',
+      url: '/api/rutinas/importar/',
+      cuerpo: { id_rutina: 'r-texto', texto: 'Espalda B\nRemo Meadows 4x10', grupos: { 'remo meadows': 'g-espalda' } },
+    })
+    expect(rutina.id).toBe('r-texto')
+    expect(app.estado.rutinas.map((r) => r.nombre)).toEqual(['Espalda B'])
+    expect(app.estado.catalogo.ejercicios.map((e) => e.nombre)).toEqual(['Remo Meadows'])
+  })
+
+  it('sin un id, crea uno', async () => {
+    const app = await abrirApp()
+
+    await app.importarRutina({ texto: 'Espalda B\nRemo 4x10', grupos: {} })
+
+    expect(servidor.recibidas.at(-1).cuerpo.id_rutina).toMatch(/^[0-9a-f-]{36}$/)
+  })
+
+  it('CA-010-08a: sin conexión avisa y no cambia nada', async () => {
+    const app = await abrirApp()
+    servidor.conectado = false
+
+    await expect(app.importarRutina({ id: 'r-texto', texto: 'Espalda B\nRemo 4x10', grupos: {} })).rejects.toMatchObject({
+      sinConexion: true,
+    })
+    expect(app.estado.rutinas).toEqual([])
+    expect(app.estado.catalogo.ejercicios).toEqual([])
   })
 })

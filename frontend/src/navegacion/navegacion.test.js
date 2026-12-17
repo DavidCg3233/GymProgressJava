@@ -17,6 +17,8 @@ describe('destinos de la barra (RN-007-01)', () => {
     ['rutinas', 'rutinas'],
     ['editor', 'rutinas'],
     ['catalogo', 'rutinas'],
+    // Spec 010: importar de texto vive dentro de Rutinas.
+    ['importar', 'rutinas'],
     ['progreso', 'progreso'],
     ['historial', 'historial'],
   ])('la vista "%s" marca el destino "%s"', (vista, destino) => {

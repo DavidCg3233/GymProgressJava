@@ -37,6 +37,27 @@ export async function duplicarRutina(id) {
   return rutina
 }
 
+/**
+ * Spec 010: crea una rutina desde el texto pegado, con los ejercicios nuevos y
+ * su grupo ({clave: idDelGrupo}). La pantalla pasa el mismo `id` en cada
+ * reintento, así el servidor no crea dos (plan 010, 4.2). Sin señal se lanza el
+ * error de siempre y no cambia nada: el texto sigue en la pantalla (RNF-010-01).
+ */
+export async function importarRutina({ id = nuevoId(), texto, grupos }) {
+  const { rutina, ejercicios_nuevos: nuevos } = await pedir('POST', '/api/rutinas/importar/', {
+    id_rutina: id,
+    texto,
+    grupos,
+  })
+  estado.rutinas = reemplazar(estado.rutinas, rutina)
+  estado.catalogo = {
+    ...estado.catalogo,
+    ejercicios: nuevos.reduce((lista, ejercicio) => reemplazar(lista, ejercicio), estado.catalogo.ejercicios),
+  }
+  await guardarEstadoLocal()
+  return rutina
+}
+
 // --- Catálogo ---------------------------------------------------------------
 
 export async function guardarGrupo({ id = nuevoId(), nombre }) {
