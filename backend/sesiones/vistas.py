@@ -9,6 +9,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from reglas import series as reglas_de_series
 from reglas import sesiones as reglas_de_sesiones
 from reglas.errores import ErrorDeValidacion
 
@@ -56,7 +57,14 @@ class Arranque(VistaDeSesiones):
                         "grupo": resumen["grupo"],
                         "nota": resumen["nota"],
                         "series": [
-                            {"numero": serie.numero, "peso": float(serie.peso), "reps": serie.reps}
+                            {
+                                "numero": serie.numero,
+                                "peso": float(serie.peso),
+                                "reps": serie.reps,
+                                # Spec 011: para precargar las series por tiempo (segundos y metros).
+                                "tiempo": reglas_de_series.segundos(serie.tiempo),
+                                "distancia": serie.distancia,
+                            }
                             for serie in resumen["series"]
                         ],
                     }
@@ -124,6 +132,8 @@ class DetalleDeSerie(VistaDeSesiones):
             numero=datos.get("numero"),
             peso=datos.get("peso"),
             reps=datos.get("reps"),
+            tiempo=datos.get("tiempo"),
+            distancia=datos.get("distancia"),
             confirmada=datos.get("confirmada"),
             momento=datos.get("momento"),
             ahora=self.ahora,
@@ -178,6 +188,9 @@ def _ejercicio(ejercicio: SesionEjercicio) -> dict:
         "grupo": ejercicio.grupo,
         "orden": ejercicio.orden,
         "nota": ejercicio.nota,
+        # Spec 011: cómo se mide.
+        "control": ejercicio.control,
+        "gana": ejercicio.gana,
         "series": [_serie(serie) for serie in ejercicio.series.all()],
     }
 
@@ -188,6 +201,9 @@ def _serie(serie: Serie) -> dict:
         "numero": serie.numero,
         "peso": float(serie.peso),
         "reps": serie.reps,
+        # Spec 011: segundos y metros.
+        "tiempo": reglas_de_series.segundos(serie.tiempo),
+        "distancia": serie.distancia,
         "confirmada": serie.confirmada,
     }
 

@@ -8,6 +8,7 @@ import { computed, ref, watch } from 'vue'
 import { sesionARutina } from '../estado/rutinas.js'
 import { estado } from '../estado/sesion.js'
 import { DIAS_DE_LA_SEMANA, NOMBRES_DE_LOS_DIAS } from '../reglas/rutinas.js'
+import { textoDeMedida } from '../reglas/series.js'
 
 const props = defineProps({
   idSesion: { type: String, required: true },
@@ -26,10 +27,9 @@ const error = ref('')
 const ocupado = ref(false)
 const guardada = ref(null)
 
-const kg = (valores) => `${valores.peso === 0 ? 'peso corporal' : `${String(valores.peso).replace('.', ',')} kg`} × ${valores.reps}`
 const DESCRIPCION = {
-  agrega: (c) => `Se agrega: ${c.series} ${c.series === 1 ? 'serie' : 'series'} de ${kg(c.despues)}`,
-  mejora: (c) => `Mejora: de ${kg(c.antes)} a ${kg(c.despues)}`,
+  agrega: (c) => `Se agrega: ${c.series} ${c.series === 1 ? 'serie' : 'series'} de ${textoDeMedida(c.despues)}`,
+  mejora: (c) => `Mejora: de ${textoDeMedida(c.antes)} a ${textoDeMedida(c.despues)}`,
   igual: () => 'Queda igual',
 }
 

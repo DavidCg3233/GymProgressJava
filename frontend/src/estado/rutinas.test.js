@@ -192,7 +192,7 @@ describe('importar una rutina de texto (T-010-06 · RF-010-05 · RNF-010-01)', (
     expect(servidor.recibidas.at(-1)).toEqual({
       metodo: 'POST',
       url: '/api/rutinas/importar/',
-      cuerpo: { id_rutina: 'r-texto', texto: 'Espalda B\nRemo Meadows 4x10', grupos: { 'remo meadows': 'g-espalda' } },
+      cuerpo: { id_rutina: 'r-texto', texto: 'Espalda B\nRemo Meadows 4x10', grupos: { 'remo meadows': 'g-espalda' }, ganas: {} },
     })
     expect(rutina.id).toBe('r-texto')
     expect(app.estado.rutinas.map((r) => r.nombre)).toEqual(['Espalda B'])

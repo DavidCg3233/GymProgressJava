@@ -14,6 +14,7 @@ import Tablero from '../componentes/Tablero.vue'
 import { acceso } from '../estado/acceso.js'
 import { empezarSesionDesdeRutina, empezarSesionLibre, estado } from '../estado/sesion.js'
 import { fechaLocal, rutinasHechasHoy } from '../reglas/progreso.js'
+import { textoDeMedida } from '../reglas/series.js'
 
 // Las demás secciones se abren desde la barra inferior (RF-007-01).
 const emit = defineEmits(['sesion', 'contrasena', 'rutinas', 'detalle'])
@@ -82,7 +83,7 @@ function empezar() {
           <span class="grupo__texto">
             <span>{{ ejercicio.nombre }}</span>
             <span class="suave numeros">
-              {{ ejercicio.series.filter((serie) => serie.confirmada).map((serie) => `${String(serie.peso).replace('.', ',')} × ${serie.reps}`).join(' · ') }}
+              {{ ejercicio.series.filter((serie) => serie.confirmada).map((serie) => (serie.tiempo === null || serie.tiempo === undefined ? `${String(serie.peso).replace('.', ',')} × ${serie.reps}` : textoDeMedida(serie))).join(' · ') }}
             </span>
           </span>
         </li>

@@ -70,8 +70,8 @@ def test_la_vista_previa_muestra_los_cambios_y_no_guarda_nada(api):
     assert respuesta.json() == {
         "rutina": None,
         "cambios": [
-            {"tipo": "agrega", "nombre": "Sentadilla", "series": 3, "antes": None, "despues": {"peso": 70.0, "reps": 6}},
-            {"tipo": "agrega", "nombre": "Prensa", "series": 2, "antes": None, "despues": {"peso": 120.0, "reps": 10}},
+            {"tipo": "agrega", "nombre": "Sentadilla", "series": 3, "antes": None, "despues": {"peso": 70.0, "reps": 6, "tiempo": None, "distancia": None}},
+            {"tipo": "agrega", "nombre": "Prensa", "series": 2, "antes": None, "despues": {"peso": 120.0, "reps": 10, "tiempo": None, "distancia": None}},
         ],
     }
     assert Rutina.objects.filter(usuario=api.cuenta).count() == 0
@@ -154,7 +154,7 @@ def test_ca_008_07a_actualizar_suma_mejora_y_no_quita(api):
         ("igual", "Curl femoral"),
         ("agrega", "Prensa"),
     ]
-    assert vista["cambios"][0]["antes"] == {"peso": 65.0, "reps": 6}
+    assert vista["cambios"][0]["antes"] == {"peso": 65.0, "reps": 6, "tiempo": None, "distancia": None}
     assert ejercicios_de(Rutina.objects.get(pk=id_rutina)) == [("Sentadilla", 3, 65.0, 6), ("Curl femoral", 3, 30.0, 12)]
 
     respuesta = a_rutina(api, sesion, modo="actualizar", rutina=id_rutina, confirmar=True)

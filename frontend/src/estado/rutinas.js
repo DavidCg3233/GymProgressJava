@@ -43,11 +43,13 @@ export async function duplicarRutina(id) {
  * reintento, así el servidor no crea dos (plan 010, 4.2). Sin señal se lanza el
  * error de siempre y no cambia nada: el texto sigue en la pantalla (RNF-010-01).
  */
-export async function importarRutina({ id = nuevoId(), texto, grupos }) {
+export async function importarRutina({ id = nuevoId(), texto, grupos, ganas = {} }) {
+  // Spec 011: `ganas` es el "Gana" de cada ejercicio nuevo por tiempo, por clave.
   const { rutina, ejercicios_nuevos: nuevos } = await pedir('POST', '/api/rutinas/importar/', {
     id_rutina: id,
     texto,
     grupos,
+    ganas,
   })
   estado.rutinas = reemplazar(estado.rutinas, rutina)
   estado.catalogo = {
@@ -74,9 +76,13 @@ export async function eliminarGrupo(id) {
 }
 
 /** Crea, renombra o cambia de grupo un ejercicio (RF-002-09, 15). */
-export async function guardarEjercicio({ id, nombre, grupo }) {
+export async function guardarEjercicio({ id, nombre, grupo, control, gana, cualidad }) {
   const existia = Boolean(id)
-  const { ejercicio } = await pedir('PUT', `/api/catalogo/ejercicios/${id ?? nuevoId()}/`, { nombre, grupo })
+  // Spec 011: sin `control`, el servidor deja el ejercicio como estaba (o por reps, si es nuevo).
+  // Lo mismo con `cualidad`: sin enviarla no cambia; vacía la quita (RN-011-14).
+  const cuerpo = control ? { nombre, grupo, control, gana } : { nombre, grupo }
+  if (cualidad !== undefined) cuerpo.cualidad = cualidad
+  const { ejercicio } = await pedir('PUT', `/api/catalogo/ejercicios/${id ?? nuevoId()}/`, cuerpo)
   estado.catalogo = { ...estado.catalogo, ejercicios: reemplazar(estado.catalogo.ejercicios, ejercicio) }
   if (existia) {
     // Las rutinas muestran el nombre y el grupo del ejercicio: se traen de nuevo.

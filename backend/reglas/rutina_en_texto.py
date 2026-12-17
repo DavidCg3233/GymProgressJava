@@ -22,13 +22,30 @@ from .rutinas import (
     validar_nombre_de_rutina,
     validar_series_previstas,
 )
-from .series import REPETICIONES_MAXIMAS, REPETICIONES_MINIMAS, validar_peso, validar_repeticiones
+from .series import (
+    REPETICIONES_MAXIMAS,
+    REPETICIONES_MINIMAS,
+    leer_tiempo,
+    validar_distancia,
+    validar_peso,
+    validar_repeticiones,
+    validar_tiempo,
+)
 
 # RN-010-04: "@2" (RIR) o "@8" (RPE), en cualquier lugar de la línea.
 _ARROBA = re.compile(r"@\s*\d+(?:[.,]\d+)?")
 
 # RN-010-02, 03 y 09: "4x12", "4 X 12", "4×12", "4*12", y un rango "8-12", "8–12" u "8 a 12".
 _SERIES_X_REPS = re.compile(r"(?<![\d.,])(\d+)\s*[xX×*]\s*(\d+)(?:\s*[-–]\s*(\d+)|\s+a\s+(\d+))?(?!\d)")
+
+# Spec 011 (RN-011-13): "3x45s", "3x45 s", "3x30 seg", "1x2min", "3x1:30", "1x1:30,5".
+# El tiempo lleva unidad o dos puntos: "3x45" sin unidad sigue siendo reps.
+_TIEMPO = r"\d+:[0-5]\d(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*(?:seg|min|s)(?![^\W\d_])"
+_SERIES_X_TIEMPO = re.compile(r"(?<![\d.,])(\d+)\s*[xX×*]\s*(" + _TIEMPO + r")", re.IGNORECASE)
+_MINUTOS = re.compile(r"^(\d+(?:[.,]\d+)?)\s*min$", re.IGNORECASE)
+_SEGUNDOS = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(?:seg|s)$", re.IGNORECASE)
+# "100m", "100 m", "1,5km": la distancia va justo después del tiempo.
+_DISTANCIA = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(km|m)(?![^\W\d_])\s*(.*)$", re.IGNORECASE)
 
 # RN-010-05: "50", "52,5", "12.5", con "kg" opcional, pegado o no.
 _PESO = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(?:kg)?$", re.IGNORECASE)
@@ -59,6 +76,9 @@ class Linea:
     series: int | None = None
     reps: int | None = None
     peso: Decimal | None = None
+    # Spec 011: por tiempo, `reps` vacío, `tiempo` en décimas y `distancia` en metros.
+    tiempo: int | None = None
+    distancia: int | None = None
     error: str | None = None
     # Flujo 3c: (series, reps) al revés, cuando así sí caben.
     propuesta: tuple[int, int] | None = None
@@ -146,11 +166,15 @@ def leer_dias(texto: str) -> list[int]:
 
 
 def _es_de_ejercicio(linea: str) -> bool:
-    return bool(_SERIES_X_REPS.search(_ARROBA.sub(" ", linea)))
+    sin_arroba = _ARROBA.sub(" ", linea)
+    return bool(_SERIES_X_TIEMPO.search(sin_arroba) or _SERIES_X_REPS.search(sin_arroba))
 
 
 def leer_linea(texto: str) -> Linea:
     linea = _ARROBA.sub(" ", texto)
+    por_tiempo = list(_SERIES_X_TIEMPO.finditer(linea))
+    if por_tiempo:
+        return _leer_linea_por_tiempo(linea, por_tiempo[-1])
     encontradas = list(_SERIES_X_REPS.finditer(linea))
     if not encontradas:
         return Linea(error="Falta series x reps, como 4x12.")
@@ -181,6 +205,45 @@ def leer_linea(texto: str) -> Linea:
     except ErrorDeValidacion as error:
         return Linea(nombre=nombre, clave=clave, series=series, reps=reps, error=error.mensaje)
     return Linea(nombre=nombre, clave=clave, series=series, reps=reps, peso=peso)
+
+
+def _nombre_de(linea: str, inicio: int) -> str:
+    return " ".join(linea[:inicio].strip().rstrip(_SEPARADORES_AL_FINAL).split())
+
+
+def _leer_linea_por_tiempo(linea: str, partes) -> Linea:
+    """RN-011-13: "<nombre> <series>x<tiempo> [<distancia>] [<peso> kg]"."""
+    nombre = _nombre_de(linea, partes.start())
+    try:
+        nombre = validar_nombre_de_ejercicio(nombre)
+    except ErrorDeValidacion as error:
+        return Linea(nombre=nombre, error=error.mensaje)
+    clave = clave_de_ejercicio(nombre)
+    series = int(partes.group(1))
+    try:
+        validar_series_previstas(series)
+        tiempo = _leer_tiempo_escrito(partes.group(2))
+        resto = linea[partes.end() :].strip()
+        distancia = None
+        con_distancia = _DISTANCIA.match(resto)
+        if con_distancia:
+            metros = Decimal(con_distancia.group(1).replace(",", "."))
+            distancia = validar_distancia(metros * 1000 if con_distancia.group(2).lower() == "km" else metros)
+            resto = con_distancia.group(3).strip()
+        peso = _leer_peso(resto)
+    except ErrorDeValidacion as error:
+        return Linea(nombre=nombre, clave=clave, series=series, error=error.mensaje)
+    return Linea(nombre=nombre, clave=clave, series=series, tiempo=tiempo, distancia=distancia, peso=peso)
+
+
+def _leer_tiempo_escrito(texto: str) -> int:
+    """"45s", "45 s", "30 seg" o "13,8s"; "2min"; "1:30". Devuelve décimas."""
+    limpio = texto.strip()
+    minutos = _MINUTOS.match(limpio)
+    if minutos:
+        return validar_tiempo(Decimal(minutos.group(1).replace(",", ".")) * 60)
+    segundos = _SEGUNDOS.match(limpio)
+    return leer_tiempo(segundos.group(1) if segundos else limpio)
 
 
 def _leer_peso(texto: str) -> Decimal:

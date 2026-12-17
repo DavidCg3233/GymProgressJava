@@ -75,8 +75,8 @@ describe('ejerciciosNuevos (flujo 3a · CA-010-04a)', () => {
     const lectura = leerRutina('Glúteo\nHip thrust 4x10 80 kg\npress de BANCA 4x12\nPatada 3x15\nRemo 12x40')
 
     expect(ejerciciosNuevos(lectura, CATALOGO)).toEqual([
-      { clave: 'hip thrust', nombre: 'Hip thrust' },
-      { clave: 'patada', nombre: 'Patada' },
+      { clave: 'hip thrust', nombre: 'Hip thrust', porTiempo: false },
+      { clave: 'patada', nombre: 'Patada', porTiempo: false },
     ])
   })
 })

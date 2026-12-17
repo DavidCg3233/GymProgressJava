@@ -12,7 +12,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from .ejercicios import clave_de_ejercicio
-from .progreso import SerieHecha, inicio_de_semana, mejor_serie, supera
+from .progreso import SerieHecha, clave_de_distancia, inicio_de_semana, mejor_serie, supera
+from .series import segundos
 
 # RF-009-06: la semana actual y las 7 anteriores.
 SEMANAS_DE_VOLUMEN = 8
@@ -41,6 +42,12 @@ class Hecha:
     sesion: Any
     fecha: date
     serie: SerieHecha
+    gana: str = ""  # spec 011: vacío por reps; "mas" o "menos" por tiempo
+
+
+def _por_reps(serie: SerieHecha) -> bool:
+    """RN-011-12: el volumen y la fuerza estimada solo usan series por reps."""
+    return serie.reps is not None
 
 
 def _entero(valor: Decimal) -> int:
@@ -50,7 +57,9 @@ def _entero(valor: Decimal) -> int:
 
 def _kilos(filas: Iterable[Hecha]) -> Decimal:
     """RN-009-02: peso × reps, solo de las series con peso; el peso corporal no suma."""
-    return sum((fila.serie.peso * fila.serie.reps for fila in filas if fila.serie.peso > 0), Decimal(0))
+    return sum(
+        (fila.serie.peso * fila.serie.reps for fila in filas if fila.serie.peso > 0 and _por_reps(fila.serie)), Decimal(0)
+    )
 
 
 def racha(fechas: Iterable[date], meta: int | None, hoy: date) -> int:
@@ -127,7 +136,8 @@ class RecordSuperado:
     """RN-009-06: la mejor serie de una sesión que superó el récord con el que llegaste.
 
     `mejora` es ("kg", Decimal) si subió el peso, o ("reps", int) si el peso
-    es igual (o es de peso corporal) y subieron las repeticiones.
+    es igual (o es de peso corporal) y subieron las repeticiones. Spec 011:
+    ("s", segundos) si subió el tiempo (gana más) o bajó (gana menos, negativo).
     """
 
     clave: str
@@ -141,29 +151,39 @@ def records_superados(filas: Iterable[Hecha]) -> list[RecordSuperado]:
     """RN-009-06 y regla nueva 1 del plan: uno por ejercicio y por sesión, del más nuevo al más viejo.
 
     La primera sesión de un ejercicio no supera nada: no había récord.
-    Empatar no es superar (RN-008-02).
+    Empatar no es superar (RN-008-02). Spec 011: por tiempo se compara según
+    "Gana" y, si gana menos, cada distancia tiene su récord (RN-011-09).
     """
-    sesiones: dict[str, dict[Any, list[Hecha]]] = {}
+    sesiones: dict[tuple[str, str], dict[Any, list[Hecha]]] = {}
+    gana_de: dict[str, str | None] = {}
     for fila in sorted(filas, key=lambda fila: fila.serie.cuando):
-        sesiones.setdefault(fila.clave, {}).setdefault(fila.sesion, []).append(fila)
+        gana = getattr(fila, "gana", "") or None
+        gana_de[fila.clave] = gana
+        distancia = clave_de_distancia(fila.serie.distancia) if gana == "menos" else ""
+        sesiones.setdefault((fila.clave, distancia), {}).setdefault(fila.sesion, []).append(fila)
 
     eventos = []
-    for por_sesion in sesiones.values():
+    for (clave, _), por_sesion in sesiones.items():
+        gana = gana_de[clave]
         record = None
         for suyas in por_sesion.values():
-            mejor = mejor_serie(fila.serie for fila in suyas)
-            if not supera(mejor, record):
+            mejor = mejor_serie((fila.serie for fila in suyas), gana)
+            if not supera(mejor, record, gana):
                 continue
             if record is not None:
                 fila = next(fila for fila in suyas if fila.serie is mejor)
-                eventos.append(RecordSuperado(fila.clave, fila.nombre, fila.fecha, mejor, _mejora(mejor, record)))
+                eventos.append(RecordSuperado(fila.clave, fila.nombre, fila.fecha, mejor, _mejora(mejor, record, gana)))
             record = mejor
     return sorted(eventos, key=lambda evento: evento.serie.cuando, reverse=True)
 
 
-def _mejora(nueva: SerieHecha, anterior: SerieHecha) -> tuple[str, Decimal | int]:
+def _mejora(nueva: SerieHecha, anterior: SerieHecha, gana: str | None = None) -> tuple[str, Decimal | int | float]:
+    if gana == "menos":
+        return "s", -segundos(anterior.tiempo - nueva.tiempo)
     if nueva.peso > anterior.peso:
         return "kg", nueva.peso - anterior.peso
+    if gana == "mas":
+        return "s", segundos(nueva.tiempo - anterior.tiempo)
     return "reps", nueva.reps - anterior.reps
 
 
@@ -183,7 +203,7 @@ def fuerza_de_serie(serie: SerieHecha) -> Decimal | None:
 
     Solo series con peso y de 1 a 12 repeticiones; las demás no estiman nada.
     """
-    if serie.peso <= 0 or not 1 <= serie.reps <= REPS_MAXIMAS_DE_FUERZA:
+    if serie.peso <= 0 or not _por_reps(serie) or not 1 <= serie.reps <= REPS_MAXIMAS_DE_FUERZA:
         return None
     if serie.reps == 1:
         return Decimal(serie.peso)

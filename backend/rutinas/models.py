@@ -15,6 +15,49 @@ from reglas import rutinas as reglas_de_rutinas
 from reglas import series as reglas_de_series
 
 
+# --- Spec 011: lo que la base vigila (plan 011, 4.2) ----------------------------
+# Las comparten Ejercicio y RutinaEjercicio, y SesionEjercicio y Serie (sesiones).
+
+
+def restricciones_de_control(tabla: str, con_cualidad: bool = False) -> list[models.CheckConstraint]:
+    """RN-011-01 y 02: reps sin "gana", o tiempo con "mas" o "menos". RN-011-14: cualidad conocida."""
+    reps, tiempo = reglas_de_ejercicios.CONTROL_REPS, reglas_de_ejercicios.CONTROL_TIEMPO
+    restricciones = [
+        models.CheckConstraint(
+            condition=(Q(control=reps) & Q(gana=""))
+            | (Q(control=tiempo) & Q(gana__in=reglas_de_ejercicios.GANAS)),
+            name=f"{tabla}_control_y_gana",
+        )
+    ]
+    if con_cualidad:
+        restricciones.append(
+            models.CheckConstraint(
+                condition=Q(cualidad__in=["", *reglas_de_ejercicios.CUALIDADES]), name=f"{tabla}_cualidad_conocida"
+            )
+        )
+    return restricciones
+
+
+def restricciones_de_medida(tabla: str) -> list[models.CheckConstraint]:
+    """Plan 011, 4.2: exactamente uno de reps o tiempo; tiempo y distancia en su rango (RN-011-04, 05)."""
+    return [
+        models.CheckConstraint(
+            condition=(Q(reps__isnull=False) & Q(tiempo__isnull=True)) | (Q(reps__isnull=True) & Q(tiempo__isnull=False)),
+            name=f"{tabla}_reps_o_tiempo",
+        ),
+        models.CheckConstraint(
+            condition=Q(tiempo__isnull=True)
+            | (Q(tiempo__gte=reglas_de_series.TIEMPO_MINIMO) & Q(tiempo__lte=reglas_de_series.TIEMPO_MAXIMO)),
+            name=f"{tabla}_tiempo_en_rango",
+        ),
+        models.CheckConstraint(
+            condition=Q(distancia__isnull=True)
+            | (Q(distancia__gte=reglas_de_series.DISTANCIA_MINIMA) & Q(distancia__lte=reglas_de_series.DISTANCIA_MAXIMA)),
+            name=f"{tabla}_distancia_en_rango",
+        ),
+    ]
+
+
 class ConClave(models.Model):
     """Nombre visible más su forma canónica para comparar."""
 
@@ -53,12 +96,34 @@ class Ejercicio(ConClave):
     # PROTECT también impediría eliminar la cuenta completa, aunque sus ejercicios
     # se borren en la misma operación.
     grupo = models.ForeignKey(GrupoMuscular, on_delete=models.RESTRICT, related_name="ejercicios")
+    # Spec 011: cómo se mide (RN-011-01), qué gana si es por tiempo (RN-011-02) y su
+    # cualidad (RN-011-14). Vacío en `gana` y en `cualidad` es "no aplica".
+    control = models.CharField(
+        max_length=6,
+        choices=[(reglas_de_ejercicios.CONTROL_REPS, "Reps"), (reglas_de_ejercicios.CONTROL_TIEMPO, "Tiempo")],
+        default=reglas_de_ejercicios.CONTROL_REPS,
+    )
+    gana = models.CharField(
+        max_length=5,
+        choices=[(reglas_de_ejercicios.GANA_MAS, "Más tiempo"), (reglas_de_ejercicios.GANA_MENOS, "Menos tiempo")],
+        blank=True,
+        default="",
+    )
+    cualidad = models.CharField(
+        max_length=12,
+        choices=[(cualidad, cualidad.capitalize()) for cualidad in reglas_de_ejercicios.CUALIDADES],
+        blank=True,
+        default="",
+    )
 
     class Meta:
         verbose_name = "ejercicio"
         verbose_name_plural = "ejercicios"
         ordering = ["nombre"]
-        constraints = [models.UniqueConstraint(fields=["usuario", "clave"], name="rutinas_ejercicio_unico_por_usuario")]
+        constraints = [
+            models.UniqueConstraint(fields=["usuario", "clave"], name="rutinas_ejercicio_unico_por_usuario"),
+            *restricciones_de_control("rutinas_ejercicio", con_cualidad=True),
+        ]
 
 
 class Rutina(ConClave):
@@ -80,14 +145,20 @@ class Rutina(ConClave):
 
 
 class RutinaEjercicio(models.Model):
-    """Un ejercicio previsto en una rutina. Sus series comparten reps y peso (RN-002-09)."""
+    """Un ejercicio previsto en una rutina. Sus series comparten reps y peso (RN-002-09).
+
+    Spec 011: un ejercicio por tiempo guarda `tiempo` (décimas de segundo) en lugar
+    de `reps`, y una `distancia` opcional en metros.
+    """
 
     rutina = models.ForeignKey(Rutina, on_delete=models.CASCADE, related_name="ejercicios")
     # RF-002-16: borrar un ejercicio del catálogo lo quita de las rutinas.
     ejercicio = models.ForeignKey(Ejercicio, on_delete=models.CASCADE, related_name="en_rutinas")
     orden = models.PositiveSmallIntegerField()
     series = models.PositiveSmallIntegerField()
-    reps = models.PositiveSmallIntegerField()
+    reps = models.PositiveSmallIntegerField(null=True, blank=True)
+    tiempo = models.PositiveIntegerField(null=True, blank=True)
+    distancia = models.PositiveIntegerField(null=True, blank=True)
     peso = models.DecimalField(max_digits=4, decimal_places=1)
 
     class Meta:
@@ -110,4 +181,5 @@ class RutinaEjercicio(models.Model):
                 condition=Q(peso__gte=reglas_de_series.PESO_MINIMO) & Q(peso__lte=reglas_de_series.PESO_MAXIMO),
                 name="rutinas_peso_en_rango",
             ),
+            *restricciones_de_medida("rutinas_previsto"),
         ]

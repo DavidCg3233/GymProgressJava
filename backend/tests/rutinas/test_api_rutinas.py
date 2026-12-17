@@ -43,7 +43,10 @@ def test_ca_002_01a_crear_una_rutina_para_lunes_y_jueves(api):
         "nombre": "Pecho",
         "dias": [1, 4],
         "ejercicios": [
-            {"ejercicio": ej(api, "press inclinado"), "nombre": "Press inclinado", "grupo": "Pecho", "series": 3, "reps": 10, "peso": 30.0}
+            {
+                "ejercicio": ej(api, "press inclinado"), "nombre": "Press inclinado", "grupo": "Pecho", "series": 3,
+                "reps": 10, "tiempo": None, "distancia": None, "control": "reps", "gana": "", "peso": 30.0,
+            }
         ],
     }
     assert respuesta.json() == {"rutina": esperado}

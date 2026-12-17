@@ -6,8 +6,11 @@ import Encabezado from '../componentes/Encabezado.vue'
 import Esqueleto from '../componentes/Esqueleto.vue'
 import Explicacion from '../componentes/Explicacion.vue'
 import GraficaDeLinea from '../componentes/GraficaDeLinea.vue'
+import Segmentado from '../componentes/Segmentado.vue'
 import { cargarEvolucion, mensajeDeProgreso } from '../estado/progreso.js'
 import { EXPLICACIONES } from '../progreso/explicaciones.js'
+import { textoDeDistancia, textoDeTiempo } from '../reglas/series.js'
+import { textoDeSerie } from '../reglas/tablero.js'
 
 const props = defineProps({
   clave: { type: String, required: true },
@@ -21,22 +24,35 @@ const datos = ref(null)
 const error = ref('')
 const modo = ref('pesada') // 'pesada' o 'volumen'
 
+// Spec 011 (RN-011-11): por tiempo, una línea por distancia si gana menos tiempo;
+// abre en la primera, que el servidor manda como la más usada.
+const porTiempo = computed(() => datos.value?.control === 'tiempo')
+const indiceDeLinea = ref('0') // Segmentado guarda texto
+const opcionesDeDistancia = computed(() =>
+  (datos.value?.lineas ?? []).map((linea, indice) => ({ valor: String(indice), texto: linea.distancia ? textoDeDistancia(linea.distancia) : 'Sin distancia' })),
+)
+const puntosDeTiempo = computed(() => datos.value?.lineas?.[Number(indiceDeLinea.value)]?.puntos ?? [])
+const textoDeSegundos = (segundos) => textoDeTiempo(Math.round(segundos * 10))
+
 const kg = (valor) => `${String(Math.round(valor * 10) / 10).replace('.', ',')} kg`
 const formatoDeFecha = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })
 const fecha = (dia) => formatoDeFecha.format(new Date(`${dia}T12:00:00`))
 
 // Plan 004, regla nueva 2: en peso corporal se grafican repeticiones.
-const formato = computed(() => (datos.value?.peso_corporal ? (valor) => `${valor} reps` : kg))
+const formato = computed(() => {
+  if (porTiempo.value) return textoDeSegundos
+  return datos.value?.peso_corporal ? (valor) => `${valor} reps` : kg
+})
 
 const valores = computed(() =>
-  (datos.value?.puntos ?? []).map((punto) => {
+  porTiempo.value ? puntosDeTiempo.value.map((punto) => punto.tiempo) : (datos.value?.puntos ?? []).map((punto) => {
     if (modo.value === 'volumen') return punto.volumen
     return datos.value.peso_corporal ? punto.reps_de_la_pesada : punto.pesada
   }),
 )
 
 const detalles = computed(() =>
-  (datos.value?.puntos ?? []).map((punto) => {
+  porTiempo.value ? puntosDeTiempo.value.map((punto) => `${fecha(punto.fecha)} · ${textoDeSerie(punto)}`) : (datos.value?.puntos ?? []).map((punto) => {
     if (modo.value === 'volumen') return `${fecha(punto.fecha)} · volumen ${formato.value(punto.volumen)}`
     const serie = datos.value.peso_corporal ? 'peso corporal' : kg(punto.pesada)
     return `${fecha(punto.fecha)} · ${serie} × ${punto.reps_de_la_pesada}`
@@ -65,6 +81,21 @@ onMounted(cargar)
     </template>
 
     <Esqueleto v-else-if="!datos" forma="grafica" />
+
+    <section v-else-if="porTiempo" class="tarjeta al-llegar">
+      <Segmentado
+        v-if="opcionesDeDistancia.length > 1"
+        v-model="indiceDeLinea"
+        :opciones="opcionesDeDistancia"
+        etiqueta="Distancia"
+      />
+      <div class="fila">
+        <span class="suave">{{ datos.gana === 'menos' ? 'Menor tiempo de cada sesión' : 'Mayor tiempo de cada sesión' }}</span>
+        <Explicacion :texto="datos.gana === 'menos' ? EXPLICACIONES.tiempoMenos : EXPLICACIONES.tiempoMas" />
+      </div>
+      <GraficaDeLinea :valores="valores" :detalles="detalles" :formato="formato" />
+      <p class="suave">{{ puntosDeTiempo.length }} {{ puntosDeTiempo.length === 1 ? 'sesión' : 'sesiones' }}</p>
+    </section>
 
     <section v-else class="tarjeta al-llegar">
       <!-- T-007-25: el mismo control segmentado de Progreso; la marca se desliza a la opción elegida. -->

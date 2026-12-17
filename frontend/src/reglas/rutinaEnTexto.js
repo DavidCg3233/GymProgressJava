@@ -18,7 +18,26 @@ import {
   validarNombreDeRutina,
   validarSeriesPrevistas,
 } from './rutinas.js'
-import { REPETICIONES_MAXIMAS, REPETICIONES_MINIMAS, validarPeso, validarRepeticiones } from './series.js'
+import {
+  REPETICIONES_MAXIMAS,
+  REPETICIONES_MINIMAS,
+  leerTiempo,
+  textoDeDistancia,
+  textoDeTiempo,
+  validarDistancia,
+  validarPeso,
+  validarRepeticiones,
+  validarTiempo,
+} from './series.js'
+
+// Spec 011 (RN-011-13): "3x45s", "3x45 s", "3x30 seg", "1x2min", "3x1:30", "1x1:30,5".
+// El tiempo lleva unidad o dos puntos: "3x45" sin unidad sigue siendo reps.
+const TIEMPO = String.raw`\d+:[0-5]\d(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*(?:seg|min|s)(?![a-zñáéíóú])`
+const SERIES_X_TIEMPO = new RegExp(String.raw`(^|[^\d.,])(\d+)\s*[xX×*]\s*(` + TIEMPO + ')', 'gi')
+const MINUTOS = /^(\d+(?:[.,]\d+)?)\s*min$/i
+const SEGUNDOS = /^(\d+(?:[.,]\d+)?)\s*(?:seg|s)$/i
+// "100m", "100 m", "1,5km": la distancia va justo después del tiempo.
+const DISTANCIA = /^(\d+(?:[.,]\d+)?)\s*(km|m)(?![a-zñáéíóú])\s*(.*)$/i
 
 // RN-010-04: "@2" (RIR) o "@8" (RPE), en cualquier lugar de la línea.
 const ARROBA = /@\s*\d+(?:[.,]\d+)?/g
@@ -150,9 +169,17 @@ export function escribirRutina({ nombre, dias = [], ejercicios }) {
     const nombres = [...dias].sort((a, b) => a - b).map((dia) => NOMBRES_DE_LOS_DIAS[dia - 1].toLowerCase())
     lineas.push(`Días: ${nombres.join(', ')}`)
   }
-  for (const { nombre: ejercicio, series, reps, peso } of ejercicios) {
-    const textoDePeso = Number(peso) === 0 ? PESO_CORPORAL : `${String(Number(peso)).replace('.', ',')} kg`
-    lineas.push(`${ejercicio} ${series}x${reps} ${textoDePeso}`)
+  for (const { nombre: ejercicio, series, reps, peso, tiempo, distancia } of ejercicios) {
+    const kilos = `${String(Number(peso)).replace('.', ',')} kg`
+    if (tiempo !== null && tiempo !== undefined) {
+      // Spec 011 (RN-011-13): "Plancha 3x1:30", "Sprint 6x15s 100m"; sin peso no se escribe "PC".
+      const partes = [`${ejercicio} ${series}x${textoDeTiempo(Math.round(tiempo * 10)).replace(' ', '')}`]
+      if (distancia) partes.push(textoDeDistancia(distancia).replace(' ', ''))
+      if (Number(peso) > 0) partes.push(kilos)
+      lineas.push(partes.join(' '))
+      continue
+    }
+    lineas.push(`${ejercicio} ${series}x${reps} ${Number(peso) === 0 ? PESO_CORPORAL : kilos}`)
   }
   return lineas.join('\n')
 }
@@ -177,7 +204,8 @@ export function leerDias(texto) {
 }
 
 function esDeEjercicio(linea) {
-  return [...linea.replace(ARROBA, ' ').matchAll(SERIES_X_REPS)].length > 0
+  const sinArroba = linea.replace(ARROBA, ' ')
+  return [...sinArroba.matchAll(SERIES_X_TIEMPO)].length > 0 || [...sinArroba.matchAll(SERIES_X_REPS)].length > 0
 }
 
 function conPuntos(numero) {
@@ -191,6 +219,10 @@ function conPuntos(numero) {
  */
 export function leerLinea(texto) {
   const linea = texto.replace(ARROBA, ' ')
+  const porTiempo = [...linea.matchAll(SERIES_X_TIEMPO)]
+  if (porTiempo.length > 0) {
+    return leerLineaPorTiempo(linea, porTiempo.at(-1))
+  }
   const encontradas = [...linea.matchAll(SERIES_X_REPS)]
   if (encontradas.length === 0) {
     return resultado({ error: 'Falta series x reps, como 4x12.' })
@@ -230,6 +262,47 @@ export function leerLinea(texto) {
   }
 }
 
+/** RN-011-13: "<nombre> <series>x<tiempo> [<distancia>] [<peso> kg]". */
+function leerLineaPorTiempo(linea, partes) {
+  const inicio = partes.index + partes[1].length
+  const fin = partes.index + partes[0].length
+  let nombre = linea.slice(0, inicio).trim().replace(SEPARADORES_AL_FINAL, '').split(/\s+/).join(' ')
+  try {
+    nombre = validarNombreDeEjercicio(nombre)
+  } catch (error) {
+    return resultado({ nombre, error: mensajeDe(error) })
+  }
+  const clave = claveDeEjercicio(nombre)
+  const series = Number(partes[2])
+  try {
+    validarSeriesPrevistas(series)
+    const tiempo = leerTiempoEscrito(partes[3])
+    let resto = linea.slice(fin).trim()
+    let distancia = null
+    const conDistancia = DISTANCIA.exec(resto)
+    if (conDistancia) {
+      const metros = Number(conDistancia[1].replace(',', '.'))
+      distancia = validarDistancia(conDistancia[2].toLowerCase() === 'km' ? Number((metros * 1000).toFixed(6)) : conDistancia[1])
+      resto = conDistancia[3].trim()
+    }
+    const peso = leerPeso(resto)
+    return resultado({ nombre, clave, series, tiempo, distancia, peso })
+  } catch (error) {
+    return resultado({ nombre, clave, series, error: mensajeDe(error) })
+  }
+}
+
+/** "45s", "45 s", "30 seg" o "13,8s"; "2min"; "1:30". Devuelve décimas. */
+function leerTiempoEscrito(texto) {
+  const limpio = texto.trim()
+  const minutos = MINUTOS.exec(limpio)
+  if (minutos) {
+    return validarTiempo(Number((Number(minutos[1].replace(',', '.')) * 60).toFixed(6)))
+  }
+  const segundos = SEGUNDOS.exec(limpio)
+  return leerTiempo(segundos ? segundos[1] : limpio)
+}
+
 /** RN-010-05: sin peso, o "PC", es 0 (peso corporal). */
 function leerPeso(texto) {
   if (!texto || texto.toLowerCase() === PESO_CORPORAL.toLowerCase()) {
@@ -250,9 +323,20 @@ function caben(series, reps) {
   return seriesCaben && reps >= REPETICIONES_MINIMAS && reps <= REPETICIONES_MAXIMAS
 }
 
-function resultado({ nombre = '', clave = '', series = null, reps = null, peso = null, error = null, propuesta = null }) {
+function resultado({
+  nombre = '',
+  clave = '',
+  series = null,
+  reps = null,
+  peso = null,
+  tiempo = null,
+  distancia = null,
+  error = null,
+  propuesta = null,
+}) {
   // `numero` es la línea en el texto pegado; leerRutina la llena.
-  return { nombre, clave, series, reps, peso, error, propuesta, numero: 0 }
+  // Spec 011: por tiempo, `tiempo` en décimas y `distancia` en metros.
+  return { nombre, clave, series, reps, peso, tiempo, distancia, error, propuesta, numero: 0 }
 }
 
 function mensajeDe(error) {

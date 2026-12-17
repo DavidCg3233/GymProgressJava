@@ -11,6 +11,7 @@ import Icono from '../componentes/Icono.vue'
 import { cargarProgreso, fijarMeta, mensajeDeProgreso } from '../estado/progreso.js'
 import { EXPLICACIONES } from '../progreso/explicaciones.js'
 import { META_MAXIMA, META_MINIMA } from '../reglas/progreso.js'
+import { textoDeSerie } from '../reglas/tablero.js'
 import Evolucion from './Evolucion.vue'
 import PesoCorporal from './PesoCorporal.vue'
 
@@ -196,10 +197,12 @@ onMounted(cargar)
           <h2>Récords</h2>
           <Explicacion :texto="EXPLICACIONES.records" />
         </header>
-        <button v-for="record in datos.records" :key="record.clave" class="record" type="button" @click="ejercicio = record">
+        <!-- Spec 011: si gana menos tiempo hay un récord por distancia, con la misma clave. -->
+        <button v-for="record in datos.records" :key="`${record.clave}-${record.distancia ?? ''}`" class="record" type="button" @click="ejercicio = record">
           <span class="record__nombre">{{ record.nombre }}</span>
           <span class="record__valor">
-            <strong>{{ record.peso_corporal ? 'peso corporal' : kg(record.peso) }} × {{ record.reps }}</strong>
+            <strong v-if="record.tiempo === null || record.tiempo === undefined">{{ record.peso_corporal ? 'peso corporal' : kg(record.peso) }} × {{ record.reps }}</strong>
+            <strong v-else>{{ textoDeSerie(record) }}</strong>
             <span class="suave"> · {{ fecha(record.fecha) }}</span>
           </span>
           <Icono class="record__ir" nombre="derecha" :tamano="18" />

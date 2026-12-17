@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from cuerpo import servicios as cuerpo
 from reglas import progreso as reglas
+from reglas import series as reglas_de_series
 from reglas import tablero as reglas_del_tablero
 from reglas.ejercicios import clave_de_ejercicio
 from reglas.progreso import SerieHecha, validar_meta
@@ -38,6 +39,7 @@ class Fila:
     sesion: object
     fecha: date  # día local en que empezó la sesión (RN-004-02)
     serie: SerieHecha
+    gana: str = ""  # spec 011: vacío por reps; "mas" o "menos" por tiempo
 
 
 def _filas(usuario) -> list[Fila]:
@@ -52,12 +54,16 @@ def _filas(usuario) -> list[Fila]:
             identidad=Coalesce("ejercicio__ejercicio__clave", "ejercicio__clave"),
             nombre_actual=Coalesce("ejercicio__ejercicio__nombre", "ejercicio__nombre"),
             grupo_actual=Coalesce("ejercicio__ejercicio__grupo__nombre", "ejercicio__grupo"),
+            gana_actual=Coalesce("ejercicio__ejercicio__gana", "ejercicio__gana"),
             id_sesion=F("ejercicio__sesion_id"),
             inicio=F("ejercicio__sesion__inicio"),
             orden=F("ejercicio__orden"),
         )
         .order_by("inicio", "orden", "numero")
-        .values("peso", "reps", "numero", "identidad", "nombre_actual", "grupo_actual", "id_sesion", "inicio", "orden")
+        .values(
+            "peso", "reps", "tiempo", "distancia", "numero", "identidad", "nombre_actual", "grupo_actual",
+            "gana_actual", "id_sesion", "inicio", "orden",
+        )
     )
     return [
         Fila(
@@ -66,7 +72,10 @@ def _filas(usuario) -> list[Fila]:
             grupo=fila["grupo_actual"],
             sesion=fila["id_sesion"],
             fecha=timezone.localtime(fila["inicio"]).date(),
-            serie=SerieHecha(fila["peso"], fila["reps"], (fila["inicio"], fila["orden"], fila["numero"])),
+            serie=SerieHecha(
+                fila["peso"], fila["reps"], (fila["inicio"], fila["orden"], fila["numero"]), fila["tiempo"], fila["distancia"]
+            ),
+            gana=fila["gana_actual"],
         )
         for fila in consulta
     ]
@@ -123,22 +132,32 @@ def _grupos(usuario, filas: list[Fila], hoy: date) -> list[dict]:
 
 
 def _records(filas: list[Fila]) -> list[dict]:
-    """RF-004-04: un récord por ejercicio, ordenados por nombre."""
+    """RF-004-04: un récord por ejercicio, ordenados por nombre.
+
+    Spec 011: por tiempo trae `tiempo` (segundos) y `distancia`; si gana menos
+    tiempo, uno por distancia, de la más corta a la más larga (RN-011-09).
+    """
     records = []
     for clave, suyas in _por_ejercicio(filas).items():
         series = [fila.serie for fila in suyas]
-        mejor = reglas.mejor_serie(series)
-        fecha = next(fila.fecha for fila in suyas if fila.serie is mejor)
-        records.append(
-            {
-                "clave": clave,
-                "nombre": suyas[-1].nombre,
-                "peso": float(mejor.peso),
-                "reps": mejor.reps,
-                "fecha": fecha.isoformat(),
-                "peso_corporal": reglas.es_de_peso_corporal(series),
-            }
-        )
+        gana = suyas[-1].gana or None
+        mejores = reglas.records_de(series, gana)
+        if gana != "menos":
+            mejores = {"": mejores}
+        for mejor in sorted(mejores.values(), key=lambda serie: serie.distancia or 0):
+            fecha = next(fila.fecha for fila in suyas if fila.serie is mejor)
+            records.append(
+                {
+                    "clave": clave,
+                    "nombre": suyas[-1].nombre,
+                    "peso": float(mejor.peso),
+                    "reps": mejor.reps,
+                    "tiempo": reglas_de_series.segundos(mejor.tiempo),
+                    "distancia": mejor.distancia,
+                    "fecha": fecha.isoformat(),
+                    "peso_corporal": reglas.es_de_peso_corporal(series),
+                }
+            )
     return sorted(records, key=lambda record: clave_de_ejercicio(record["nombre"]))
 
 
@@ -150,6 +169,9 @@ def evolucion(usuario, clave) -> dict:
     suyas = _por_ejercicio(_filas(usuario)).get(clave) if isinstance(clave, str) else None
     if not suyas:
         raise NoEncontrado()
+    gana = suyas[-1].gana or None
+    if gana is not None:
+        return _evolucion_por_tiempo(suyas, gana)
 
     peso_corporal = reglas.es_de_peso_corporal([fila.serie for fila in suyas])
     por_sesion: dict[object, list[Fila]] = defaultdict(list)
@@ -171,6 +193,46 @@ def evolucion(usuario, clave) -> dict:
             }
         )
     return {"nombre": suyas[-1].nombre, "peso_corporal": peso_corporal, "puntos": puntos}
+
+
+def _evolucion_por_tiempo(suyas: list[Fila], gana: str) -> dict:
+    """RF-011-07 y RN-011-11: el mejor tiempo de cada sesión, en segundos.
+
+    Si gana más tiempo, el mayor tiempo de la sesión. Si gana menos, una línea
+    por distancia con el menor tiempo; primero la de más series (si empatan,
+    la más corta), que es con la que abre la gráfica.
+    """
+    lineas: dict[int | None, dict[object, Fila]] = {}
+    cuantas: dict[int | None, int] = defaultdict(int)
+    for fila in suyas:
+        if fila.serie.tiempo is None:
+            continue  # series anotadas por reps antes de pasar a tiempo no se grafican
+        distancia = fila.serie.distancia if gana == "menos" else None
+        cuantas[distancia] += 1
+        por_sesion = lineas.setdefault(distancia, {})
+        actual = por_sesion.get(fila.sesion)
+        mejor = actual is None or (
+            fila.serie.tiempo < actual.serie.tiempo if gana == "menos" else fila.serie.tiempo > actual.serie.tiempo
+        )
+        if mejor:
+            por_sesion[fila.sesion] = fila
+    orden = sorted(lineas, key=lambda distancia: (-cuantas[distancia], distancia or 0))
+    return {
+        "nombre": suyas[-1].nombre,
+        "peso_corporal": False,
+        "control": "tiempo",
+        "gana": gana,
+        "lineas": [
+            {
+                "distancia": distancia,
+                "puntos": [
+                    {"fecha": fila.fecha.isoformat(), "tiempo": reglas_de_series.segundos(fila.serie.tiempo), "peso": float(fila.serie.peso)}
+                    for fila in lineas[distancia].values()
+                ],
+            }
+            for distancia in orden
+        ],
+    }
 
 
 # --- Inicio sin señal: recientes y rutinas hechas hoy (plan 004, 4.5) -------
@@ -217,12 +279,26 @@ def records_por_clave(usuario) -> dict[str, dict]:
 
     El celular lo guarda para precargar sesiones y mostrar la referencia de las
     rutinas sin señal (RNF-008-02). Quien llama ya puso al día las sesiones.
+
+    Spec 011 (RF-011-06): por reps, {peso, reps} como siempre; por tiempo,
+    {peso, tiempo (segundos), distancia}; si gana menos tiempo, uno por
+    distancia con la distancia como clave ("" sin distancia), RN-011-09.
     """
-    return {
-        clave: {"peso": float(mejor.peso), "reps": mejor.reps}
-        for clave, suyas in _por_ejercicio(_filas(usuario)).items()
-        if (mejor := reglas.mejor_serie([fila.serie for fila in suyas])) is not None
-    }
+    resultado = {}
+    for clave, suyas in _por_ejercicio(_filas(usuario)).items():
+        gana = suyas[-1].gana or None
+        records = reglas.records_de([fila.serie for fila in suyas], gana)
+        if gana == "menos":
+            resultado[clave] = {distancia: _record_json(serie, gana) for distancia, serie in records.items()}
+        elif records is not None:
+            resultado[clave] = _record_json(records, gana)
+    return resultado
+
+
+def _record_json(serie: SerieHecha, gana: str | None) -> dict:
+    if gana is None:
+        return {"peso": float(serie.peso), "reps": serie.reps}
+    return {"peso": float(serie.peso), "tiempo": reglas_de_series.segundos(serie.tiempo), "distancia": serie.distancia}
 
 
 # --- GET /api/progreso/tablero/ (spec 009 · plan 009, 4.3) -------------------
@@ -280,6 +356,8 @@ def _record_superado(evento) -> dict:
         "nombre": evento.nombre,
         "peso": float(evento.serie.peso),
         "reps": evento.serie.reps,
+        "tiempo": reglas_de_series.segundos(evento.serie.tiempo),
+        "distancia": evento.serie.distancia,
         "fecha": evento.fecha.isoformat(),
         "mejora": {"tipo": tipo, "valor": float(valor) if tipo == "kg" else valor},
     }

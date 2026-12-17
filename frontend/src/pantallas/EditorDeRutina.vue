@@ -7,33 +7,39 @@ import BuscadorDeEjercicio from '../componentes/BuscadorDeEjercicio.vue'
 import PasoNumerico from '../componentes/PasoNumerico.vue'
 import { guardarEjercicio, guardarRutina } from '../estado/rutinas.js'
 import { estado } from '../estado/sesion.js'
-import { claveDeEjercicio } from '../reglas/ejercicios.js'
-import { referencia } from '../reglas/progreso.js'
+import { claveDeEjercicio, nombreDeCualidad } from '../reglas/ejercicios.js'
+import { nuevoPrevisto, validarPrevisto } from '../reglas/previsto.js'
+import { recordDe as recordDeLaDistancia, referencia } from '../reglas/progreso.js'
 import {
   DIAS_DE_LA_SEMANA,
   NOMBRES_DE_LOS_DIAS,
   validarDias,
   validarEjerciciosDeRutina,
   validarNombreDeRutina,
-  validarSeriesPrevistas,
 } from '../reglas/rutinas.js'
-import { validarPeso, validarRepeticiones } from '../reglas/series.js'
+import { textoDeRecord } from '../reglas/series.js'
 
 const props = defineProps({ rutinaId: { type: String, default: null } })
 const emit = defineEmits(['listo', 'cancelar'])
 
 const original = estado.rutinas.find((rutina) => rutina.id === props.rutinaId)
 
-// RN-008-01: el récord de un ejercicio, el mismo en todas las rutinas.
-const recordDe = (nombre) => estado.records[claveDeEjercicio(nombre)] ?? null
-const kg = (peso) => (peso === 0 ? 'peso corporal' : `${String(peso).replace('.', ',')} kg`)
-const textoDeRecord = (record) => `Récord: ${kg(record.peso)} × ${record.reps}`
+// RN-008-01: el récord de un ejercicio, el mismo en todas las rutinas. Spec 011
+// (RN-011-09): si gana menos tiempo, el de la distancia prevista.
+const ganaDe = (previsto) => previsto.gana || undefined
+const recordDe = (previsto) =>
+  recordDeLaDistancia(estado.records[claveDeEjercicio(previsto.nombre)], previsto, ganaDe(previsto))
+const DE_TIEMPO = { mas: 'Por tiempo · gana más', menos: 'Por tiempo · gana menos' }
+// RF-011-11: la cualidad del catálogo, como etiqueta.
+const cualidadDe = (previsto) =>
+  nombreDeCualidad(estado.catalogo.ejercicios.find((ejercicio) => ejercicio.id === previsto.ejercicio)?.cualidad)
 
 // RF-008-02 y RN-008-03: cada ejercicio muestra su referencia (el récord si supera
 // lo previsto). Lo guardado no cambia hasta que se guarde la rutina (RN-008-04).
 function conReferencia(previsto) {
-  const valores = referencia(previsto, recordDe(previsto.nombre))
-  return { ...previsto, peso: valores.peso, reps: valores.reps, subioConRecord: valores.delRecord }
+  const control = previsto.control ?? 'reps'
+  const valores = referencia(previsto, recordDe(previsto), ganaDe(previsto))
+  return { ...previsto, control, gana: previsto.gana ?? '', ...valores, subioConRecord: valores.delRecord }
 }
 
 // Copia de trabajo: nada cambia en la rutina guardada hasta que el servidor acepte.
@@ -81,17 +87,9 @@ async function agregarEjercicio() {
       error.value = 'Ese ejercicio ya está en la rutina.'
       return
     }
-    // RF-008-01: con récord, se proponen su peso y sus reps.
-    const record = recordDe(ejercicio.nombre)
-    formulario.ejercicios.push({
-      ejercicio: ejercicio.id,
-      nombre: ejercicio.nombre,
-      grupo: nombreDeGrupo(ejercicio.grupo),
-      series: 3,
-      reps: record?.reps ?? 10,
-      peso: record?.peso ?? 0,
-      subioConRecord: false,
-    })
+    // RF-008-01: con récord, se proponen su peso y sus reps (o su tiempo).
+    const record = recordDe({ nombre: ejercicio.nombre, gana: ejercicio.gana, distancia: null })
+    formulario.ejercicios.push(nuevoPrevisto(ejercicio, nombreDeGrupo(ejercicio.grupo), record))
     nombreNuevo.value = ''
     grupoNuevo.value = ''
   } catch (fallo) {
@@ -119,12 +117,7 @@ function validar() {
   validarNombreDeRutina(formulario.nombre)
   validarDias(formulario.dias)
   validarEjerciciosDeRutina(formulario.ejercicios.map((previsto) => previsto.ejercicio))
-  return formulario.ejercicios.map((previsto) => ({
-    ejercicio: previsto.ejercicio,
-    series: validarSeriesPrevistas(Number(previsto.series)),
-    reps: validarRepeticiones(previsto.reps),
-    peso: validarPeso(previsto.peso),
-  }))
+  return formulario.ejercicios.map(validarPrevisto)
 }
 
 async function guardar() {
@@ -180,10 +173,13 @@ async function guardar() {
         <div class="fila fila--separada">
           <div>
             <strong>{{ indice + 1 }}. {{ previsto.nombre }}</strong>
-            <p class="suave">{{ previsto.grupo }}</p>
+            <span v-if="cualidadDe(previsto)" class="previsto__cualidad">{{ cualidadDe(previsto) }}</span>
+            <p class="suave">
+              {{ previsto.grupo }}<template v-if="previsto.control === 'tiempo'"> · {{ DE_TIEMPO[previsto.gana] }}</template>
+            </p>
             <!-- RF-008-01, 02: el récord a la vista, y si la referencia ya subió con él. -->
-            <p v-if="recordDe(previsto.nombre)" class="previsto__record">
-              {{ textoDeRecord(recordDe(previsto.nombre)) }}<span v-if="previsto.subioConRecord"> · subió con tu récord</span>
+            <p v-if="recordDe(previsto)" class="previsto__record">
+              {{ textoDeRecord(recordDe(previsto)) }}<span v-if="previsto.subioConRecord"> · subió con tu récord</span>
             </p>
           </div>
           <div class="fila">
@@ -202,7 +198,12 @@ async function guardar() {
         </div>
         <div class="previsto__valores">
           <PasoNumerico v-model="previsto.series" etiqueta="series" :paso="1" :minimo="1" :maximo="10" />
-          <PasoNumerico v-model="previsto.reps" etiqueta="reps" :paso="1" :minimo="1" :maximo="100" />
+          <!-- RF-011-04: por tiempo, tiempo con −5 s / +5 s y distancia opcional en lugar de reps. -->
+          <template v-if="previsto.control === 'tiempo'">
+            <PasoNumerico v-model="previsto.tiempo" etiqueta="s" nombre="segundos" :paso="5" :minimo="1" :maximo="3600" decimales />
+            <PasoNumerico v-model="previsto.distancia" etiqueta="m" nombre="metros" :paso="50" :minimo="50" :maximo="50000" />
+          </template>
+          <PasoNumerico v-else v-model="previsto.reps" etiqueta="reps" :paso="1" :minimo="1" :maximo="100" />
           <PasoNumerico v-model="previsto.peso" etiqueta="kg" :paso="0.5" :minimo="0" :maximo="500" decimales />
         </div>
       </section>
@@ -264,6 +265,18 @@ async function guardar() {
   gap: var(--espacio-2);
   padding-bottom: var(--espacio-3);
   border-bottom: 1px solid var(--linea);
+}
+
+.previsto__cualidad {
+  display: inline-block;
+  margin-left: var(--espacio-2);
+  padding: 1px 8px;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tinta-suave);
+  vertical-align: 2px;
 }
 
 .previsto__record {

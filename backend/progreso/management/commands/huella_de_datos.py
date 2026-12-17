@@ -9,14 +9,21 @@ perdió ni se cambió nada sin querer.
     python manage.py huella_de_datos --comparar antes.json
 
 No escribe nada en la base. Solo lee.
+
+Spec 011 (T-011-21): también el catálogo de ejercicios, y los campos de tiempo
+(tiempo, distancia, control, gana, cualidad). Un campo nuevo entra en la huella
+solo cuando no tiene su valor de siempre, así que una fila de antes da la misma
+huella que en la 008. Sirve también con la base sin migrar: lo que aún no
+existe en la tabla se toma con su valor de siempre ("lo viejo es reps").
 """
 
 import hashlib
 import json
 
 from django.core.management.base import BaseCommand
+from django.db import connection
 
-from rutinas.models import Rutina, RutinaEjercicio
+from rutinas.models import Ejercicio, Rutina, RutinaEjercicio
 from sesiones.models import Serie, Sesion, SesionEjercicio
 
 TABLAS = {
@@ -25,15 +32,33 @@ TABLAS = {
     "series": (Serie, ["ejercicio_id", "numero", "peso", "reps", "confirmada"]),
     "rutinas": (Rutina, ["usuario_id", "nombre", "dias"]),
     "ejercicios_de_rutina": (RutinaEjercicio, ["rutina_id", "ejercicio_id", "orden", "series", "reps", "peso"]),
+    "ejercicios": (Ejercicio, ["usuario_id", "nombre", "clave", "grupo_id"]),
 }
+
+# Spec 011: campo nuevo → su valor de siempre.
+NUEVOS = {
+    "ejercicios_de_sesion": {"control": "reps", "gana": ""},
+    "series": {"tiempo": None, "distancia": None},
+    "ejercicios_de_rutina": {"tiempo": None, "distancia": None},
+    "ejercicios": {"control": "reps", "gana": "", "cualidad": ""},
+}
+
+
+def _columnas(Modelo) -> set[str]:
+    with connection.cursor() as cursor:
+        return {c.name for c in connection.introspection.get_table_description(cursor, Modelo._meta.db_table)}
 
 
 def huella() -> dict:
     resultado = {}
     for tabla, (Modelo, campos) in TABLAS.items():
+        columnas = _columnas(Modelo)
+        nuevos = {campo: siempre for campo, siempre in NUEVOS.get(tabla, {}).items() if campo in columnas}
         filas = {}
-        for fila in Modelo.objects.values("pk", *campos):
-            contenido = json.dumps([str(fila[campo]) for campo in campos], ensure_ascii=False)
+        for fila in Modelo.objects.values("pk", *campos, *nuevos):
+            valores = [str(fila[campo]) for campo in campos]
+            valores += [f"{campo}={fila[campo]}" for campo, siempre in nuevos.items() if fila[campo] != siempre]
+            contenido = json.dumps(valores, ensure_ascii=False)
             filas[str(fila["pk"])] = hashlib.sha256(contenido.encode()).hexdigest()[:16]
         resultado[tabla] = filas
     return resultado
@@ -54,7 +79,7 @@ def comparar(antes: dict, despues: dict) -> dict:
 
 
 class Command(BaseCommand):
-    help = "Huella de sesiones, series y rutinas, o la comparación con una anterior."
+    help = "Huella de sesiones, series, rutinas y catálogo, o la comparación con una anterior."
 
     def add_arguments(self, parser):
         parser.add_argument("--comparar", help="Archivo JSON con una huella anterior")

@@ -29,11 +29,11 @@ def nombres_por_grupo(usuario) -> dict[str, list[str]]:
 # --- T-002-04: al crear una cuenta ------------------------------------------
 
 
-def test_una_cuenta_nueva_trae_8_grupos_y_40_ejercicios():
+def test_una_cuenta_nueva_trae_8_grupos_y_42_ejercicios():
     david = crear_cuenta()
 
     assert GrupoMuscular.objects.filter(usuario=david).count() == 8
-    assert Ejercicio.objects.filter(usuario=david).count() == 40
+    assert Ejercicio.objects.filter(usuario=david).count() == 42  # 40 de la spec 002 + Sprint y Remo ergómetro (spec 011, RN-011-15)
 
 
 def test_el_catalogo_es_el_de_la_spec():
@@ -44,7 +44,7 @@ def test_el_catalogo_es_el_de_la_spec():
     assert sorted(catalogo) == ["Abdomen", "Bíceps", "Espalda", "Hombro", "Pantorrilla", "Pecho", "Pierna", "Tríceps"]
     assert "Press inclinado" in catalogo["Pecho"]
     assert "Plancha" in catalogo["Abdomen"]
-    assert len(catalogo["Pierna"]) == 7
+    assert len(catalogo["Pierna"]) == 8  # con Sprint (spec 011)
 
 
 def test_la_lista_tiene_exactamente_40_ejercicios_sin_repetir():
@@ -72,7 +72,7 @@ def test_cargar_dos_veces_no_duplica():
 
     catalogo_inicial.cargar(david, GrupoMuscular, Ejercicio)
 
-    assert Ejercicio.objects.filter(usuario=david).count() == 40
+    assert Ejercicio.objects.filter(usuario=david).count() == 42  # 40 de la spec 002 + Sprint y Remo ergómetro (spec 011, RN-011-15)
 
 
 def test_no_pisa_un_ejercicio_que_la_persona_ya_tenia_con_otro_nombre_o_grupo():
@@ -119,7 +119,7 @@ def test_la_migracion_le_carga_el_catalogo_a_una_cuenta_que_no_lo_tenia():
 
     migracion_de_datos.aplicar(apps)
 
-    assert Ejercicio.objects.filter(usuario=david).count() == 40
+    assert Ejercicio.objects.filter(usuario=david).count() == 42  # 40 de la spec 002 + Sprint y Remo ergómetro (spec 011, RN-011-15)
 
 
 def test_la_migracion_enlaza_las_sesiones_viejas_con_el_catalogo():
@@ -163,4 +163,4 @@ def test_aplicar_la_migracion_dos_veces_no_cambia_nada():
 
     migracion_de_datos.aplicar(apps)
 
-    assert Ejercicio.objects.filter(usuario=david).count() == 41
+    assert Ejercicio.objects.filter(usuario=david).count() == 43  # 40 de la spec 002 + Sprint y Remo ergómetro (spec 011, RN-011-15)

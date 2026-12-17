@@ -47,28 +47,93 @@ export function rutinasHechasHoy(hechas, hoy) {
 // --- Spec 008: el récord manda ------------------------------------------------
 
 /**
+ * Spec 011, plan 4.1: lo que se compara para saber cuál serie es mejor (más es mejor).
+ * `gana` es el del ejercicio: vacío es por reps (lo de siempre); "mas" o
+ * "menos" es por tiempo.
+ * - Reps (RN-004-03): más peso, y con el mismo peso, más reps.
+ * - Gana más tiempo (RN-011-08): más peso, y con el mismo peso, más tiempo.
+ * - Gana menos tiempo (RN-011-09): solo el tiempo, el menor. El peso no cuenta;
+ *   la distancia la separa quien llama (un récord por distancia).
+ */
+export function medida(serie, gana) {
+  if (gana === 'menos') {
+    return [-serie.tiempo]
+  }
+  if (gana === 'mas') {
+    return [serie.peso, serie.tiempo]
+  }
+  return [serie.peso, serie.reps]
+}
+
+/** Compara dos medidas por orden, como las tuplas de Python: 1 si `a` es mayor, -1 si es menor. */
+function comparar(a, b) {
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) {
+      return a[i] > b[i] ? 1 : -1
+    }
+  }
+  return 0
+}
+
+/**
  * RN-008-02: más peso supera, sin importar las reps; con el mismo peso, más reps.
  * Empatar no es superar. Sin récord anterior, cualquier serie lo supera.
+ * Por tiempo, según `medida` (RN-011-08 y 09).
  */
-export function supera(nueva, anterior) {
+export function supera(nueva, anterior, gana) {
   if (!anterior) {
     return true
   }
-  return nueva.peso > anterior.peso || (nueva.peso === anterior.peso && nueva.reps > anterior.reps)
+  return comparar(medida(nueva, gana), medida(anterior, gana)) > 0
 }
 
 /** RN-004-03 y RN-008-01: la serie que supera a todas; en empate, la primera (la más antigua). */
-export function mejorSerie(series) {
-  return series.reduce((mejor, serie) => (supera(serie, mejor) ? serie : mejor), null)
+export function mejorSerie(series, gana) {
+  return series.reduce((mejor, serie) => (supera(serie, mejor, gana) ? serie : mejor), null)
+}
+
+/** La distancia como clave del récord: "100", o "" sin distancia (viaja así en el JSON). */
+export function claveDeDistancia(distancia) {
+  return distancia === null || distancia === undefined ? '' : String(distancia)
+}
+
+/**
+ * RN-011-09: si gana menos tiempo, un récord por distancia ({"100": serie});
+ * si no, el récord de siempre (una serie, o null).
+ */
+export function recordsDe(series, gana) {
+  if (gana !== 'menos') {
+    return mejorSerie(series, gana)
+  }
+  const porDistancia = {}
+  for (const serie of series) {
+    const clave = claveDeDistancia(serie.distancia)
+    porDistancia[clave] = supera(serie, porDistancia[clave], gana) ? serie : porDistancia[clave]
+  }
+  return porDistancia
+}
+
+/**
+ * RN-011-09 y 10: el récord que le toca a lo previsto. Si gana menos tiempo,
+ * el de su misma distancia; si no, el único que hay.
+ */
+export function recordDe(records, previsto, gana) {
+  if (gana === 'menos') {
+    return records?.[claveDeDistancia(previsto.distancia)] ?? null
+  }
+  return records ?? null
 }
 
 /**
  * RN-008-03: lo previsto en la rutina, reemplazado por el récord solo si lo supera.
- * No cambia lo guardado: se calcula al mostrar (RN-008-04).
+ * No cambia lo guardado: se calcula al mostrar (RN-008-04). Por tiempo
+ * (RN-011-10), lo que se reemplaza es el tiempo en lugar de las reps.
  */
-export function referencia(previsto, record) {
-  if (record && supera(record, previsto)) {
-    return { peso: record.peso, reps: record.reps, delRecord: true }
+export function referencia(previsto, record, gana) {
+  const delRecord = Boolean(record) && supera(record, previsto, gana)
+  const fuente = delRecord ? record : previsto
+  if (gana === 'mas' || gana === 'menos') {
+    return { peso: fuente.peso, tiempo: fuente.tiempo, delRecord }
   }
-  return { peso: previsto.peso, reps: previsto.reps, delRecord: false }
+  return { peso: fuente.peso, reps: fuente.reps, delRecord }
 }

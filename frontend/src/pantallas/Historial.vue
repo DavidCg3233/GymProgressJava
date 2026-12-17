@@ -8,6 +8,7 @@ import GuardarComoRutina from '../componentes/GuardarComoRutina.vue'
 import Icono from '../componentes/Icono.vue'
 import { cargarHistorial, cargarSesion, eliminarSesion } from '../estado/sesion.js'
 import { NOMBRE_SESION_LIBRE } from '../reglas/textos.js'
+import { textoDeMedida } from '../reglas/series.js'
 
 // "volver" ya no se usa aquí (la barra inferior navega), pero App lo sigue escuchando.
 defineEmits(['volver'])
@@ -87,7 +88,8 @@ onMounted(() => cargar(1))
       </header>
       <ol class="series">
         <li v-for="serie in ejercicio.series.filter((s) => s.confirmada)" :key="serie.id">
-          {{ peso(serie.peso) }} × {{ serie.reps }}
+          <!-- Spec 011: una serie por tiempo se lee "14,2 s · 100 m". -->
+          {{ serie.tiempo === null || serie.tiempo === undefined ? `${peso(serie.peso)} × ${serie.reps}` : textoDeMedida(serie) }}
         </li>
       </ol>
       <p v-if="ejercicio.nota" class="suave">Nota: “{{ ejercicio.nota }}”</p>

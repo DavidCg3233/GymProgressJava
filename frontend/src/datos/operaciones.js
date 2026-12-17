@@ -27,6 +27,12 @@ export function guardarEjercicio(sesion, ejercicio, momento) {
 }
 
 export function guardarSerie(ejercicio, serie, momento) {
+  // Spec 011: una serie por tiempo lleva tiempo (segundos) y distancia en lugar de
+  // reps. Una de reps viaja como siempre, así el servidor la lee igual que antes.
+  const medida =
+    serie.tiempo === null || serie.tiempo === undefined
+      ? { reps: serie.reps }
+      : { tiempo: serie.tiempo, distancia: serie.distancia ?? null }
   return {
     metodo: 'PUT',
     url: `/api/series/${serie.id}/`,
@@ -34,7 +40,7 @@ export function guardarSerie(ejercicio, serie, momento) {
       ejercicio: ejercicio.id,
       numero: serie.numero,
       peso: serie.peso,
-      reps: serie.reps,
+      ...medida,
       confirmada: serie.confirmada,
       momento: momento.toISOString(),
     },

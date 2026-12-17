@@ -39,18 +39,40 @@ CATALOGO: dict[str, list[str]] = {
     "Abdomen": ["Crunch", "Plancha", "Elevación de piernas", "Rueda abdominal"],
 }
 
+# Spec 011 (RN-011-15, decisión 10): lo que llega con los ejercicios por tiempo.
+# Va aparte porque la migración de la 002 usa CATALOGO con modelos que aún no
+# saben de tiempo; esos dos se agregan en la migración 0005.
+NUEVOS_POR_TIEMPO: dict[str, list[str]] = {"Pierna": ["Sprint"], "Espalda": ["Remo ergómetro"]}
+# (gana, cualidad) de los ejercicios de base que se miden por tiempo.
+POR_TIEMPO: dict[str, tuple[str, str]] = {
+    "Plancha": ("mas", "resistencia"),
+    "Sprint": ("menos", "velocidad"),
+    "Remo ergómetro": ("menos", "resistencia"),
+}
+
+
+def sabe_de_tiempo(Ejercicio) -> bool:
+    """Los modelos de antes de la 011 (en las migraciones viejas) no tienen `control`."""
+    return any(campo.name == "control" for campo in Ejercicio._meta.get_fields())
+
 
 def cargar(usuario, GrupoMuscular, Ejercicio) -> None:
     """Agrega al catálogo de la persona lo predefinido que le falte. No pisa nada."""
-    for nombre_de_grupo, ejercicios in CATALOGO.items():
+    catalogo = {grupo: list(nombres) for grupo, nombres in CATALOGO.items()}
+    if sabe_de_tiempo(Ejercicio):
+        for grupo, nombres in NUEVOS_POR_TIEMPO.items():
+            catalogo[grupo] += nombres
+    for nombre_de_grupo, ejercicios in catalogo.items():
         for nombre in ejercicios:
-            asegurar_ejercicio(usuario, nombre, nombre_de_grupo, GrupoMuscular, Ejercicio)
+            asegurar_ejercicio(usuario, nombre, nombre_de_grupo, GrupoMuscular, Ejercicio, de_base=True)
 
 
-def asegurar_ejercicio(usuario, nombre: str, nombre_de_grupo: str, GrupoMuscular, Ejercicio):
+def asegurar_ejercicio(usuario, nombre: str, nombre_de_grupo: str, GrupoMuscular, Ejercicio, de_base: bool = False):
     """Devuelve el ejercicio de la persona con ese nombre; si no existe, lo crea con ese grupo.
 
     Si ya existía, se devuelve tal cual: no se le cambia el nombre ni el grupo.
+    `de_base`: es del catálogo de base, así que Plancha, Sprint y Remo ergómetro
+    nacen por tiempo (RN-011-15). Fuera de eso, todo nace por reps.
     """
     clave = clave_de_ejercicio(nombre)
     existente = Ejercicio.objects.filter(usuario=usuario, clave=clave).first()
@@ -63,4 +85,10 @@ def asegurar_ejercicio(usuario, nombre: str, nombre_de_grupo: str, GrupoMuscular
         grupo = GrupoMuscular.objects.create(
             id=uuid.uuid4(), usuario=usuario, nombre=nombre_de_grupo.strip(), clave=clave_de_grupo
         )
-    return Ejercicio.objects.create(id=uuid.uuid4(), usuario=usuario, nombre=nombre.strip(), clave=clave, grupo=grupo)
+    extra = {}
+    if de_base and nombre in POR_TIEMPO and sabe_de_tiempo(Ejercicio):
+        gana, cualidad = POR_TIEMPO[nombre]
+        extra = {"control": "tiempo", "gana": gana, "cualidad": cualidad}
+    return Ejercicio.objects.create(
+        id=uuid.uuid4(), usuario=usuario, nombre=nombre.strip(), clave=clave, grupo=grupo, **extra
+    )

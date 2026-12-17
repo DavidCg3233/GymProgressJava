@@ -10,6 +10,9 @@ export const EXPLICACIONES = {
     'Tu serie de mayor peso. Si empatan en peso, la de más reps; si siguen empatadas, la primera vez que la lograste. En peso corporal, la de más reps.',
   pesada: 'El mayor peso que levantaste en esa sesión. En peso corporal, las reps de tu mejor serie.',
   volumen: 'Suma de peso × reps de las series confirmadas en esa sesión. En peso corporal, la suma de reps.',
+  // Spec 011 (RN-011-11): la evolución de un ejercicio por tiempo.
+  tiempoMas: 'Tu mayor tiempo de cada sesión, en segundos.',
+  tiempoMenos: 'Tu menor tiempo de cada sesión a esa distancia, en segundos. Cada distancia tiene su propia línea.',
   // Spec 009, sección 5: las cifras del tablero del Inicio (RNF-009-05).
   racha:
     'Semanas seguidas que cumplieron tu meta, contadas desde la semana pasada. Sin meta, cuenta cada semana con al menos una sesión. Esta semana suma cuando ya cumple y, mientras no, no rompe la racha.',

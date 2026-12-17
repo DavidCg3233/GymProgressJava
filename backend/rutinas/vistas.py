@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from reglas import rutinas as reglas_de_rutinas
+from reglas import series as reglas_de_series
 from reglas.errores import ErrorDeValidacion
 
 from . import servicios
@@ -41,7 +42,10 @@ class DetalleDeGrupo(VistaConDatos):
 class DetalleDeEjercicio(VistaConDatos):
     def put(self, request, id):
         datos = self.datos()
-        ejercicio = servicios.guardar_ejercicio(request.user, id, datos.get("nombre"), datos.get("grupo"))
+        ejercicio = servicios.guardar_ejercicio(
+            request.user, id, datos.get("nombre"), datos.get("grupo"), datos.get("control"), datos.get("gana"),
+            datos.get("cualidad"),
+        )
         return Response({"ejercicio": ejercicio_json(ejercicio)})
 
     def delete(self, request, id):
@@ -81,7 +85,7 @@ class ImportarRutina(VistaConDatos):
     def post(self, request):
         datos = self.datos()
         rutina, nuevos = servicios.importar_rutina(
-            request.user, datos.get("id_rutina"), datos.get("texto"), datos.get("grupos")
+            request.user, datos.get("id_rutina"), datos.get("texto"), datos.get("grupos"), datos.get("ganas")
         )
         return Response({"rutina": rutina_json(rutina), "ejercicios_nuevos": [ejercicio_json(e) for e in nuevos]})
 
@@ -100,7 +104,15 @@ def grupo_json(grupo: GrupoMuscular) -> dict:
 
 
 def ejercicio_json(ejercicio: Ejercicio) -> dict:
-    return {"id": str(ejercicio.pk), "nombre": ejercicio.nombre, "grupo": str(ejercicio.grupo_id)}
+    return {
+        "id": str(ejercicio.pk),
+        "nombre": ejercicio.nombre,
+        "grupo": str(ejercicio.grupo_id),
+        # Spec 011: cómo se mide.
+        "control": ejercicio.control,
+        "gana": ejercicio.gana,
+        "cualidad": ejercicio.cualidad,
+    }
 
 
 def rutina_json(rutina: Rutina) -> dict:
@@ -115,6 +127,11 @@ def rutina_json(rutina: Rutina) -> dict:
                 "grupo": previsto.ejercicio.grupo.nombre,
                 "series": previsto.series,
                 "reps": previsto.reps,
+                # Spec 011: el tiempo viaja en segundos y la distancia en metros.
+                "tiempo": reglas_de_series.segundos(previsto.tiempo),
+                "distancia": previsto.distancia,
+                "control": previsto.ejercicio.control,
+                "gana": previsto.ejercicio.gana,
                 "peso": float(previsto.peso),
             }
             for previsto in rutina.ejercicios.select_related("ejercicio__grupo")
@@ -137,7 +154,11 @@ class SesionARutina(VistaConDatos):
 
 def _cambio_json(cambio, previsto) -> dict:
     def valores(par):
-        return {"peso": float(par[0]), "reps": par[1]} if par else None
+        """(peso, reps, tiempo, distancia); spec 011: el tiempo en segundos, como el resto de la API."""
+        if not par:
+            return None
+        peso, reps, tiempo, distancia = par
+        return {"peso": float(peso), "reps": reps, "tiempo": reglas_de_series.segundos(tiempo), "distancia": distancia}
 
     return {
         "tipo": cambio.tipo,

@@ -16,6 +16,7 @@ from reglas import series as reglas_de_series
 from reglas import sesion_a_rutina as reglas_de_sesion_a_rutina
 from reglas.progreso import SerieHecha
 from reglas.errores import ErrorDeValidacion
+from sesiones.models import Serie
 from sesiones.servicios import Conflicto, NoEncontrado
 
 from . import catalogo_inicial
@@ -54,9 +55,19 @@ def eliminar_grupo(usuario, id) -> None:
 
 
 @transaction.atomic
-def guardar_ejercicio(usuario, id, nombre, id_grupo) -> Ejercicio:
-    """Crea, renombra o cambia de grupo un ejercicio del catálogo (RF-002-09, 15)."""
+def guardar_ejercicio(usuario, id, nombre, id_grupo, control=None, gana=None, cualidad=None) -> Ejercicio:
+    """Crea, renombra o cambia de grupo un ejercicio del catálogo (RF-002-09, 15).
+
+    Spec 011: también cómo se mide y qué gana (RF-011-01, 02). Eso solo cambia
+    mientras el ejercicio no tenga series ni esté en una rutina (RN-011-03).
+    """
     ejercicio = _propio_o_nuevo(Ejercicio, usuario, id)
+    actual = (ejercicio.control, ejercicio.gana)
+    control, gana = reglas_de_ejercicios.validar_control(control, gana, actual)
+    if (control, gana) != actual:
+        _exigir_tipo_libre(ejercicio)
+    # RN-011-14: la cualidad es solo etiqueta: cambia siempre.
+    cualidad = reglas_de_ejercicios.validar_cualidad(cualidad, ejercicio.cualidad)
     nombre = reglas_de_ejercicios.validar_nombre_de_ejercicio(nombre)
     grupo = GrupoMuscular.objects.filter(usuario=usuario, pk=_uuid(id_grupo)).first() if _uuid(id_grupo) else None
     if grupo is None:
@@ -65,8 +76,18 @@ def guardar_ejercicio(usuario, id, nombre, id_grupo) -> Ejercicio:
 
     ejercicio.nombre = nombre
     ejercicio.grupo = grupo
+    ejercicio.control, ejercicio.gana = control, gana
+    ejercicio.cualidad = cualidad
     ejercicio.save()
     return ejercicio
+
+
+def _exigir_tipo_libre(ejercicio: Ejercicio) -> None:
+    """RN-011-03: con series o en una rutina, cambiar el tipo dejaría lo guardado sin sentido (plan 011, 5)."""
+    if Serie.objects.filter(ejercicio__ejercicio=ejercicio).exists():
+        raise ErrorDeValidacion("control", "Ya tiene series registradas: crea otro ejercicio.")
+    if RutinaEjercicio.objects.filter(ejercicio=ejercicio).exists():
+        raise ErrorDeValidacion("control", "Ya está en una rutina: crea otro ejercicio.")
 
 
 def uso_de_ejercicio(usuario, id) -> list[tuple[Rutina, bool]]:
@@ -143,7 +164,8 @@ def duplicar_rutina(usuario, id, id_copia) -> Rutina:
     RutinaEjercicio.objects.bulk_create(
         RutinaEjercicio(
             rutina=copia, ejercicio=previsto.ejercicio, orden=previsto.orden,
-            series=previsto.series, reps=previsto.reps, peso=previsto.peso,
+            series=previsto.series, reps=previsto.reps, tiempo=previsto.tiempo, distancia=previsto.distancia,
+            peso=previsto.peso,
         )
         for previsto in original.ejercicios.all()
     )
@@ -151,7 +173,7 @@ def duplicar_rutina(usuario, id, id_copia) -> Rutina:
 
 
 @transaction.atomic
-def importar_rutina(usuario, id_rutina, texto, grupos) -> tuple[Rutina, list[Ejercicio]]:
+def importar_rutina(usuario, id_rutina, texto, grupos, ganas=None) -> tuple[Rutina, list[Ejercicio]]:
     """Spec 010: crea los ejercicios nuevos y la rutina del texto, todo o nada (RF-010-04, 05).
 
     El servidor vuelve a leer el texto con la misma regla que la vista previa
@@ -170,7 +192,9 @@ def importar_rutina(usuario, id_rutina, texto, grupos) -> tuple[Rutina, list[Eje
         raise ErrorDeValidacion("texto", "Pega el texto de la rutina.")
     if grupos is None:
         grupos = {}
-    if not isinstance(grupos, dict):
+    if ganas is None:
+        ganas = {}
+    if not isinstance(grupos, dict) or not isinstance(ganas, dict):
         raise ErrorDeValidacion("grupos", "No pudimos entender la petición.")
 
     leida = leer_rutina(texto)
@@ -186,22 +210,46 @@ def importar_rutina(usuario, id_rutina, texto, grupos) -> tuple[Rutina, list[Eje
     for fila in leida.filas:
         ejercicio = del_catalogo.get(fila.clave)
         if ejercicio is None:
-            ejercicio = _ejercicio_nuevo(usuario, fila, grupos.get(fila.clave))
+            ejercicio = _ejercicio_nuevo(usuario, fila, grupos.get(fila.clave), ganas.get(fila.clave))
             del_catalogo[fila.clave] = ejercicio
             nuevos.append(ejercicio)
-        previstos.append({"ejercicio": str(ejercicio.pk), "series": fila.series, "reps": fila.reps, "peso": str(fila.peso)})
+        _exigir_el_mismo_tipo(ejercicio, fila)
+        previsto = {"ejercicio": str(ejercicio.pk), "series": fila.series, "peso": str(fila.peso)}
+        if fila.tiempo is None:
+            previsto["reps"] = fila.reps
+        else:
+            previsto |= {"tiempo": reglas_de_series.segundos(fila.tiempo), "distancia": fila.distancia}
+        previstos.append(previsto)
 
     rutina = guardar_rutina(usuario, id_rutina, leida.nombre, leida.dias, previstos)
     return rutina, nuevos
 
 
-def _ejercicio_nuevo(usuario, fila, id_grupo) -> Ejercicio:
-    """RF-010-04: el grupo lo elige el usuario en la vista previa, entre los suyos."""
+def _ejercicio_nuevo(usuario, fila, id_grupo, gana=None) -> Ejercicio:
+    """RF-010-04: el grupo lo elige el usuario en la vista previa, entre los suyos.
+
+    Spec 011 (RN-011-13): si la línea trae tiempo, se crea por tiempo con el
+    "Gana" elegido en la vista previa.
+    """
     if id_grupo in (None, ""):
         raise ErrorDeValidacion("grupos", f"Elige el grupo muscular de {fila.nombre}.", linea=fila.numero)
     if not GrupoMuscular.objects.filter(usuario=usuario, pk=_uuid(id_grupo)).exists():
         raise ErrorDeValidacion("grupos", "Ese grupo no existe.", linea=fila.numero)
-    return guardar_ejercicio(usuario, uuid.uuid4(), fila.nombre, id_grupo)
+    if fila.tiempo is None:
+        return guardar_ejercicio(usuario, uuid.uuid4(), fila.nombre, id_grupo)
+    try:
+        control, gana = reglas_de_ejercicios.validar_control(reglas_de_ejercicios.CONTROL_TIEMPO, gana)
+    except ErrorDeValidacion as error:
+        raise ErrorDeValidacion("ganas", error.mensaje, linea=fila.numero) from None
+    return guardar_ejercicio(usuario, uuid.uuid4(), fila.nombre, id_grupo, control, gana)
+
+
+def _exigir_el_mismo_tipo(ejercicio, fila) -> None:
+    """RN-011-13: un ejercicio por reps que llega con tiempo, o al revés, es error de su línea."""
+    del_catalogo_por_tiempo = ejercicio.control == reglas_de_ejercicios.CONTROL_TIEMPO
+    if (fila.tiempo is not None) != del_catalogo_por_tiempo:
+        tipo = "tiempo" if del_catalogo_por_tiempo else "reps"
+        raise ErrorDeValidacion("texto", f"{ejercicio.nombre} se mide en {tipo}.", linea=fila.numero)
 
 
 def _validar_previstos(usuario, ejercicios) -> list[dict]:
@@ -215,11 +263,14 @@ def _validar_previstos(usuario, ejercicios) -> list[dict]:
     for dato in ejercicios:
         if not isinstance(dato, dict) or _uuid(dato.get("ejercicio")) not in del_catalogo:
             raise ErrorDeValidacion("ejercicios", MENSAJE_FUERA_DEL_CATALOGO)
+        ejercicio = del_catalogo[_uuid(dato["ejercicio"])]
         previstos.append(
             {
-                "ejercicio": del_catalogo[_uuid(dato["ejercicio"])],
+                "ejercicio": ejercicio,
                 "series": reglas_de_rutinas.validar_series_previstas(dato.get("series")),
-                "reps": reglas_de_series.validar_repeticiones(dato.get("reps")),
+                **reglas_de_series.validar_medida(
+                    ejercicio.control, dato.get("reps"), dato.get("tiempo"), dato.get("distancia")
+                ),
                 "peso": reglas_de_series.validar_peso(dato.get("peso")),
             }
         )
@@ -294,7 +345,10 @@ def sesion_a_rutina(usuario, id_sesion, datos: dict) -> tuple[list, Rutina | Non
 
     if modo == "nueva":
         previstos = reglas_de_sesion_a_rutina.rutina_nueva(de_la_sesion)
-        cambios = [reglas_de_sesion_a_rutina.Cambio("agrega", p.nombre, None, (p.peso, p.reps)) for p in previstos]
+        cambios = [
+            reglas_de_sesion_a_rutina.Cambio("agrega", p.nombre, None, reglas_de_sesion_a_rutina.valores(p))
+            for p in previstos
+        ]
         destino = None
     elif modo == "actualizar":
         destino = _propio(Rutina, usuario, datos.get("rutina"))
@@ -311,6 +365,9 @@ def sesion_a_rutina(usuario, id_sesion, datos: dict) -> tuple[list, Rutina | Non
             "ejercicio": str(catalogo_inicial.asegurar_ejercicio(usuario, p.nombre, p.grupo, GrupoMuscular, Ejercicio).pk),
             "series": p.series,
             "reps": p.reps,
+            # Spec 011: guardar_rutina recibe segundos, como la API.
+            "tiempo": reglas_de_series.segundos(p.tiempo),
+            "distancia": p.distancia,
             "peso": p.peso,
         }
         for p in previstos
@@ -332,7 +389,7 @@ def _ejercicios_de(sesion) -> list[dict]:
     for ejercicio in sesion.ejercicios.select_related("ejercicio__grupo").order_by("orden"):
         del_catalogo = ejercicio.ejercicio
         series = [
-            SerieHecha(serie.peso, serie.reps, serie.numero)
+            SerieHecha(serie.peso, serie.reps, serie.numero, serie.tiempo, serie.distancia)
             for serie in ejercicio.series.filter(confirmada=True).order_by("numero")
         ]
         ejercicios.append(
@@ -340,6 +397,8 @@ def _ejercicios_de(sesion) -> list[dict]:
                 "clave": del_catalogo.clave if del_catalogo else ejercicio.clave,
                 "nombre": del_catalogo.nombre if del_catalogo else ejercicio.nombre,
                 "grupo": del_catalogo.grupo.nombre if del_catalogo else ejercicio.grupo,
+                # Spec 011: la copia de la sesión, la misma con que se guardaron sus series.
+                "gana": ejercicio.gana,
                 "series": series,
             }
         )
@@ -355,6 +414,9 @@ def _previstos_de(rutina) -> list:
             series=p.series,
             peso=p.peso,
             reps=p.reps,
+            tiempo=p.tiempo,
+            distancia=p.distancia,
+            gana=p.ejercicio.gana,
         )
         for p in rutina.ejercicios.select_related("ejercicio__grupo").order_by("orden")
     ]

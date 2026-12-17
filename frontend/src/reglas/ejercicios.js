@@ -49,3 +49,60 @@ export function claveDeEjercicio(nombre) {
     .normalize('NFC')
   return sinTildes.trim().split(/\s+/).join(' ')
 }
+
+// --- Spec 011: cómo se mide (RN-011-01 a 03) --------------------------------
+
+/** RN-011-01 y 02: por reps no hay "Gana"; por tiempo es obligatorio. */
+export function validarControl(control, gana) {
+  if (control !== 'reps' && control !== 'tiempo') {
+    throw new ErrorDeValidacion('control', 'Elige cómo se mide: reps o tiempo.')
+  }
+  if (control === 'reps') {
+    return { control: 'reps', gana: '' }
+  }
+  if (gana !== 'mas' && gana !== 'menos') {
+    throw new ErrorDeValidacion('gana', 'Elige si gana más tiempo o menos tiempo.')
+  }
+  return { control: 'tiempo', gana }
+}
+
+/**
+ * RN-011-03: por qué no se puede cambiar cómo se mide un ejercicio, o "" si se puede.
+ * Lo sabe con lo que tiene el celular; el servidor lo vuelve a revisar al guardar.
+ */
+export function bloqueoDeControl(ejercicio, { ultimaVez, rutinas }) {
+  if (!ejercicio?.id) {
+    return ''
+  }
+  if (ultimaVez?.[claveDeEjercicio(ejercicio.nombre)]?.series?.length) {
+    return 'Ya tiene series registradas: crea otro ejercicio.'
+  }
+  if (rutinas?.some((rutina) => rutina.ejercicios.some((previsto) => previsto.ejercicio === ejercicio.id))) {
+    return 'Ya está en una rutina: crea otro ejercicio.'
+  }
+  return ''
+}
+
+// --- Cualidad (spec 011 · RN-011-14) -----------------------------------------
+
+export const CUALIDADES = [
+  { valor: 'fuerza', texto: 'Fuerza' },
+  { valor: 'potencia', texto: 'Potencia' },
+  { valor: 'velocidad', texto: 'Velocidad' },
+  { valor: 'resistencia', texto: 'Resistencia' },
+]
+
+/** Opcional: vacía no tiene cualidad. El mismo mensaje que el servidor. */
+export function validarCualidad(cualidad) {
+  if (cualidad === null || cualidad === undefined || cualidad === '') return ''
+  if (!CUALIDADES.some((opcion) => opcion.valor === cualidad)) {
+    throw new ErrorDeValidacion('cualidad', 'Elige una cualidad: Fuerza, Potencia, Velocidad o Resistencia.')
+  }
+  return cualidad
+}
+
+/** RF-011-11: sin cualidad elegida, todos. */
+export const filtrarPorCualidad = (ejercicios, cualidad) =>
+  cualidad ? ejercicios.filter((ejercicio) => ejercicio.cualidad === cualidad) : ejercicios
+
+export const nombreDeCualidad = (cualidad) => CUALIDADES.find((opcion) => opcion.valor === cualidad)?.texto ?? ''

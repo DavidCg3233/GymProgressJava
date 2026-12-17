@@ -15,6 +15,15 @@ SERIES_MAXIMAS = 10
 
 _TILDE_DE_LA_ENIE = "̃"
 
+# Spec 011, RN-011-01, 02 y 14: cómo se mide un ejercicio y su cualidad.
+CONTROL_REPS = "reps"
+CONTROL_TIEMPO = "tiempo"
+CONTROLES = (CONTROL_REPS, CONTROL_TIEMPO)
+GANA_MAS = "mas"
+GANA_MENOS = "menos"
+GANAS = (GANA_MAS, GANA_MENOS)
+CUALIDADES = ("fuerza", "potencia", "velocidad", "resistencia")
+
 
 def validar_nombre_de_ejercicio(valor: str | None) -> str:
     nombre = exigir_texto(valor, "nombre").strip()
@@ -41,6 +50,36 @@ def validar_numero_de_serie(valor: object) -> int:
     if not es_entero or not SERIES_MINIMAS <= valor <= SERIES_MAXIMAS:
         raise ErrorDeValidacion("numero", f"Un ejercicio admite entre {SERIES_MINIMAS} y {SERIES_MAXIMAS} series.")
     return valor
+
+
+def validar_control(control: object, gana: object, actual: tuple[str, str] = (CONTROL_REPS, "")) -> tuple[str, str]:
+    """RN-011-01 y 02: devuelve (control, gana). Por reps no hay "gana"; por tiempo es obligatorio.
+
+    Sin `control` no cambia nada: es una pantalla de antes de la 011 (RNF-011-02).
+    Sin `gana` en un ejercicio que ya era por tiempo, se queda el que tenía.
+    """
+    if control is None:
+        return actual
+    if control not in CONTROLES:
+        raise ErrorDeValidacion("control", "Elige cómo se mide: reps o tiempo.")
+    if control == CONTROL_REPS:
+        return (CONTROL_REPS, "")
+    if gana is None and actual[0] == CONTROL_TIEMPO:
+        gana = actual[1]
+    if gana not in GANAS:
+        raise ErrorDeValidacion("gana", "Elige si gana más tiempo o menos tiempo.")
+    return (CONTROL_TIEMPO, gana)
+
+
+def validar_cualidad(cualidad: object, actual: str = "") -> str:
+    """RN-011-14: opcional, una de las cuatro. Sin enviarla (None) no cambia; vacía la quita."""
+    if cualidad is None:
+        return actual
+    if cualidad == "":
+        return ""
+    if cualidad not in CUALIDADES:
+        raise ErrorDeValidacion("cualidad", "Elige una cualidad: Fuerza, Potencia, Velocidad o Resistencia.")
+    return cualidad
 
 
 def clave_de_ejercicio(nombre: str) -> str:

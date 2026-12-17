@@ -85,6 +85,9 @@ def test_ca_004_04a_record_por_la_api(api, jueves):
         "nombre": "Press inclinado",
         "peso": 35.0,
         "reps": 6,
+        # Spec 011: por reps, sin tiempo ni distancia.
+        "tiempo": None,
+        "distancia": None,
         "fecha": "2026-11-16",
         "peso_corporal": False,
     }

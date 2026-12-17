@@ -86,7 +86,7 @@ def test_ca_006_15a_las_series_eliminadas_dejan_de_contar_como_ultima_vez(api, a
 
     api.delete(f"{LISTA}{reciente}/")
 
-    assert api.get(ARRANQUE).json()["ultima_vez"]["press inclinado"]["series"] == [{"numero": 1, "peso": 30.0, "reps": 10}]
+    assert api.get(ARRANQUE).json()["ultima_vez"]["press inclinado"]["series"] == [{"numero": 1, "peso": 30.0, "reps": 10, "tiempo": None, "distancia": None}]
 
 
 def test_una_sesion_en_curso_no_se_elimina_desde_el_historial(api, ahora):
@@ -128,9 +128,9 @@ def test_ca_006_04a_el_arranque_trae_lo_registrado_la_ultima_vez_en_cada_serie(a
     assert ultima["nombre"] == "Press inclinado"
     assert ultima["grupo"] == "Pecho"
     assert ultima["series"] == [
-        {"numero": 1, "peso": 30.0, "reps": 10},
-        {"numero": 2, "peso": 32.5, "reps": 8},
-        {"numero": 3, "peso": 32.5, "reps": 6},
+        {"numero": 1, "peso": 30.0, "reps": 10, "tiempo": None, "distancia": None},
+        {"numero": 2, "peso": 32.5, "reps": 8, "tiempo": None, "distancia": None},
+        {"numero": 3, "peso": 32.5, "reps": 6, "tiempo": None, "distancia": None},
     ]
 
 
@@ -141,9 +141,9 @@ def test_rn_006_08_si_la_sesion_mas_reciente_no_tiene_una_serie_se_toma_de_la_an
     series = api.get(ARRANQUE).json()["ultima_vez"]["press inclinado"]["series"]
 
     assert series == [
-        {"numero": 1, "peso": 35.0, "reps": 5},
-        {"numero": 2, "peso": 35.0, "reps": 4},
-        {"numero": 3, "peso": 32.5, "reps": 6},
+        {"numero": 1, "peso": 35.0, "reps": 5, "tiempo": None, "distancia": None},
+        {"numero": 2, "peso": 35.0, "reps": 4, "tiempo": None, "distancia": None},
+        {"numero": 3, "peso": 32.5, "reps": 6, "tiempo": None, "distancia": None},
     ]
 
 
@@ -167,7 +167,7 @@ def test_rn_006_09_las_series_sin_confirmar_no_cuentan(api, ahora):
 
     series = api.get(ARRANQUE).json()["ultima_vez"]["press inclinado"]["series"]
 
-    assert series == [{"numero": 1, "peso": 30.0, "reps": 10}]
+    assert series == [{"numero": 1, "peso": 30.0, "reps": 10, "tiempo": None, "distancia": None}]
 
 
 def test_la_sesion_en_curso_no_cuenta_como_ultima_vez(api, ahora):

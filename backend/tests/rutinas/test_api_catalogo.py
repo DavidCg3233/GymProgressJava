@@ -44,10 +44,10 @@ def test_el_catalogo_trae_los_grupos_y_ejercicios_de_la_persona(api):
     datos = api.get(CATALOGO).json()
 
     assert len(datos["grupos"]) == 8
-    assert len(datos["ejercicios"]) == 40
+    assert len(datos["ejercicios"]) == 42  # 40 de la spec 002 + Sprint y Remo ergómetro (spec 011, RN-011-15)
     press = next(e for e in datos["ejercicios"] if e["nombre"] == "Press inclinado")
     pecho = next(g for g in datos["grupos"] if g["nombre"] == "Pecho")
-    assert press == {"id": press["id"], "nombre": "Press inclinado", "grupo": pecho["id"]}
+    assert press == {"id": press["id"], "nombre": "Press inclinado", "grupo": pecho["id"], "control": "reps", "gana": "", "cualidad": ""}
 
 
 # --- Grupos (RF-002-19) -----------------------------------------------------
@@ -109,7 +109,9 @@ def test_ca_002_09a_crear_un_ejercicio_en_un_grupo(api):
     respuesta = api.put(f"/api/catalogo/ejercicios/{id}/", nombre="Press en máquina", grupo=grupo(api, "pecho"))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"ejercicio": {"id": id, "nombre": "Press en máquina", "grupo": grupo(api, "pecho")}}
+    assert respuesta.json() == {
+        "ejercicio": {"id": id, "nombre": "Press en máquina", "grupo": grupo(api, "pecho"), "control": "reps", "gana": "", "cualidad": ""}
+    }
 
 
 def test_renombrar_y_cambiar_de_grupo_un_ejercicio_predefinido(api):

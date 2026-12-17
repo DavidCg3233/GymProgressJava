@@ -19,15 +19,23 @@
 export function valoresParaSerie({ numero, historial = [], previsto = null, serieAnterior = null }) {
   const ultimaVez = buscarUltimaVez(numero, historial)
   if (ultimaVez) {
-    return { peso: ultimaVez.peso, reps: ultimaVez.reps, origen: 'ultima-vez' }
+    return conMedida({ peso: ultimaVez.peso, reps: ultimaVez.reps, origen: 'ultima-vez' }, ultimaVez)
   }
   if (previsto && numero <= previsto.series) {
-    return { peso: previsto.peso, reps: previsto.reps, origen: 'rutina' }
+    return conMedida({ peso: previsto.peso, reps: previsto.reps, origen: 'rutina' }, previsto)
   }
   if (serieAnterior) {
-    return { peso: serieAnterior.peso, reps: serieAnterior.reps, origen: 'serie-anterior' }
+    return conMedida({ peso: serieAnterior.peso, reps: serieAnterior.reps, origen: 'serie-anterior' }, serieAnterior)
   }
   return null
+}
+
+/** Spec 011: si la fuente es por tiempo, también su tiempo y su distancia. */
+function conMedida(valores, fuente) {
+  if (fuente.tiempo === null || fuente.tiempo === undefined) {
+    return valores
+  }
+  return { ...valores, tiempo: fuente.tiempo, distancia: fuente.distancia ?? null }
 }
 
 /** La serie confirmada con ese número en la sesión terminada más reciente que la tenga. */
