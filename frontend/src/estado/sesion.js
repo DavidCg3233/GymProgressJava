@@ -70,10 +70,25 @@ function guardarLocal() {
 /** Lo usan las acciones de rutinas y catálogo para dejar sus cambios guardados en el celular. */
 export const guardarEstadoLocal = guardarLocal
 
-async function registrar(operacion) {
-  await guardarLocal()
-  await cola.agregar(operacion)
-  await sincronizar()
+// Las acciones se guardan de a una, en el orden en que se hicieron: dos toques
+// casi simultáneos no mezclan sus envíos (RNF-012-01).
+let turno = Promise.resolve()
+
+function enTurno(accion) {
+  const resultado = turno.then(accion)
+  turno = resultado.catch(() => {})
+  return resultado
+}
+
+/** Guarda en el celular los envíos de una acción y los manda. */
+async function registrar(...envios) {
+  await enTurno(async () => {
+    await guardarLocal()
+    await cola.agregarVarios(envios)
+  })
+  if (envios.length > 0) {
+    await sincronizar()
+  }
 }
 
 /** Envía lo pendiente. Se llama tras cada cambio, al abrir la app y al volver la señal. */
@@ -198,15 +213,13 @@ export function empezarSesionDesdeRutina(rutina) {
   return registrarInicioDeRutina(sesion)
 }
 
-async function registrarInicioDeRutina(sesion) {
+function registrarInicioDeRutina(sesion) {
   // La sesión primero, luego sus ejercicios en orden. Las series viajan al confirmarse.
   const momento = new Date()
-  await guardarLocal()
-  await cola.agregar(operaciones.guardarSesion(sesion))
-  for (const ejercicio of sesion.ejercicios) {
-    await cola.agregar(operaciones.guardarEjercicio(sesion, ejercicio, momento))
-  }
-  await sincronizar()
+  return registrar(
+    operaciones.guardarSesion(sesion),
+    ...sesion.ejercicios.map((ejercicio) => operaciones.guardarEjercicio(sesion, ejercicio, momento)),
+  )
 }
 
 export function agregarEjercicio(nombre, grupo) {
@@ -290,7 +303,7 @@ export async function quitarSerie(ejercicio, serie) {
   for (const renumerada of quitada.renumeradas.filter((otra) => otra.confirmada)) {
     envios.push(operaciones.guardarSerie(ejercicio, renumerada, momento))
   }
-  await registrarEnOrden(envios)
+  await registrar(...envios)
   return quitada
 }
 
@@ -308,17 +321,7 @@ export async function deshacerQuitarSerie(ejercicio, quitada) {
   if (quitada.serie.confirmada) {
     envios.push(operaciones.guardarSerie(ejercicio, quitada.serie, momento))
   }
-  await registrarEnOrden(envios)
-}
-
-async function registrarEnOrden(envios) {
-  await guardarLocal()
-  for (const envio of envios) {
-    await cola.agregar(envio)
-  }
-  if (envios.length > 0) {
-    await sincronizar()
-  }
+  await registrar(...envios)
 }
 
 export function anotarEjercicio(ejercicio, nota) {

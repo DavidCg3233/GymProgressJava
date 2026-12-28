@@ -286,3 +286,44 @@ describe('RF-006-18: avisar cuántos cambios faltan por enviar', () => {
     expect(await cola.pendientes()).toBe(0)
   })
 })
+
+describe('T-012-01: varios envíos juntos (RNF-012-01)', () => {
+  it('entran seguidos: lo que otra acción agregue a la vez queda detrás, no en medio', async () => {
+    const srv = servidor()
+    const cola = crearCola({ almacen: almacenEnMemoria(), enviar: srv.enviar })
+
+    await Promise.all([
+      cola.agregarVarios([op('/a', {}, 'DELETE'), op('/b', { n: 1 }), op('/c', { n: 2 })]),
+      cola.agregarVarios([op('/b', {}, 'DELETE'), op('/c', { n: 1 })]),
+    ])
+    await cola.procesar()
+
+    expect(srv.recibidas.map((o) => `${o.metodo} ${o.url}`)).toEqual(['DELETE /a', 'PUT /b', 'PUT /c', 'DELETE /b', 'PUT /c'])
+  })
+
+  it('una lista vacía no cambia nada', async () => {
+    const srv = servidor()
+    const cola = crearCola({ almacen: almacenEnMemoria(), enviar: srv.enviar })
+
+    await cola.agregarVarios([])
+
+    expect(await cola.pendientes()).toBe(0)
+  })
+})
+
+describe('T-012-01: avisa lo que el servidor aceptó (RF-012-06)', () => {
+  it('una vez por envío aceptado, y nunca por uno rechazado o detenido', async () => {
+    const srv = servidor()
+    const aceptadas = []
+    const cola = crearCola({ almacen: almacenEnMemoria(), enviar: srv.enviar, alAceptar: (o) => aceptadas.push(o.url) })
+    srv.enviar.mockImplementation(async (o) => {
+      if (o.url === '/mala') throw rechazo(400)
+      if (o.url === '/ultima') throw sinConexion()
+    })
+
+    await cola.agregarVarios([op('/buena'), op('/mala'), op('/ultima')])
+    await cola.procesar()
+
+    expect(aceptadas).toEqual(['/buena'])
+  })
+})

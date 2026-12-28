@@ -507,6 +507,41 @@ describe('T-008-10: quitar y deshacer viajan en un orden que el servidor acepta 
     ])
   })
 
+  // T-012-01 · CA-012-05c (RNF-012-01): lo guardado es lo que se ve, aunque dos toques lleguen a la vez.
+  it.each([
+    ['con señal', true],
+    ['sin señal', false],
+  ])('CA-012-05c: dos "Quitar" a la vez, %s: el servidor queda como la pantalla', async (_, conectado) => {
+    const { app, ejercicio, ids } = await tresConfirmadas()
+    servidor.conectado = conectado
+
+    await Promise.all([
+      app.quitarSerie(ejercicio, ejercicio.series[0]),
+      app.quitarSerie(ejercicio, ejercicio.series[0]),
+    ])
+    servidor.conectado = true
+    await app.sincronizar()
+
+    expect(ejercicio.series.map((serie) => [serie.id, serie.numero])).toEqual([[ids[2], 1]])
+    expect(reproducir(servidor.recibidas)).toEqual([[ids[2], 1]])
+  })
+
+  it('RNF-012-01: quitar, confirmar y deshacer sin esperar entre uno y otro terminan igual en los dos lados', async () => {
+    const { app, ejercicio, ids } = await tresConfirmadas()
+
+    const quitando = app.quitarSerie(ejercicio, ejercicio.series[0])
+    const confirmando = app.confirmarSerie(ejercicio, ejercicio.series[0], { peso: 66, reps: 6 })
+    const quitada = await quitando
+    await Promise.all([confirmando, app.deshacerQuitarSerie(ejercicio, quitada)])
+    await app.sincronizar()
+
+    expect(reproducir(servidor.recibidas)).toEqual([
+      [ids[0], 1],
+      [ids[1], 2],
+      [ids[2], 3],
+    ])
+  })
+
   it('quitar una serie sin confirmar no envía nada', async () => {
     const app = await abrirApp()
     app.empezarSesionLibre()
