@@ -12,6 +12,8 @@ const props = defineProps({
   // RF-003-07: una línea horizontal, como el peso objetivo, con su texto.
   referencia: { type: Number, default: null },
   textoDeReferencia: { type: String, default: '' },
+  // HU-003-03: la fecha de cada valor ("2026-12-28"), para separar los puntos según los días que pasaron.
+  fechas: { type: Array, default: null },
   // Lo que cuenta cada punto, para los lectores de pantalla.
   unidad: { type: String, default: 'sesiones' },
 })
@@ -20,7 +22,7 @@ const AREA = { ancho: 300, alto: 160, margen: 16 }
 // Arriba, en medio y abajo del área donde caen los puntos.
 const REJILLA = [AREA.margen, AREA.alto / 2, AREA.alto - AREA.margen]
 
-const grafica = computed(() => puntosDeLaGrafica(props.valores, AREA, props.referencia))
+const grafica = computed(() => puntosDeLaGrafica(props.valores, AREA, props.referencia, props.fechas))
 const linea = computed(() => grafica.value.puntos.map(({ x, y }) => `${x},${y}`).join(' '))
 
 // T-007-27: el largo de la línea, para dibujarla de izquierda a derecha al llegar.

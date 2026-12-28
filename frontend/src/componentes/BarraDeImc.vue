@@ -7,7 +7,7 @@
 // lleva borde blanco y su categoría va escrita arriba, junto al valor.
 import { computed } from 'vue'
 
-import { posicionEnLaBarra, textoDeImc, tramoDelImc, tramosDelImc } from '../reglas/tablero.js'
+import { posicionEnLaBarra, textoDeImc, tramosDelImc } from '../reglas/tablero.js'
 
 const props = defineProps({
   imc: { type: Object, required: true }, // { valor, categoria }
@@ -17,7 +17,6 @@ const props = defineProps({
 const tramos = tramosDelImc()
 // Nombres cortos dentro de la barra; el completo va en la etiqueta y arriba.
 const CORTOS = { 'Bajo peso': 'Bajo', Normal: 'Normal', Sobrepeso: 'Sobrep.', 'Obesidad I': 'Ob. I', 'Obesidad II': 'Ob. II', 'Obesidad III': 'Ob. III' }
-const actual = computed(() => tramoDelImc(props.imc.valor))
 const posicion = computed(() => posicionEnLaBarra(props.imc.valor))
 const posicionAnterior = computed(() => (props.anterior ? posicionEnLaBarra(props.anterior.valor) : null))
 
@@ -36,12 +35,13 @@ const textoDelCorte = (valor) => textoDeImc(valor).replace(/,0$/, '')
       <span v-if="anterior" class="suave barra-imc__antes">hace 30 días: {{ textoDeImc(anterior.valor) }}</span>
     </p>
 
+    <!-- RN-009-08: el tramo es el de la categoría, que el servidor decide con el IMC sin redondear. -->
     <div class="barra-imc__riel" aria-hidden="true">
       <span
         v-for="tramo in tramos"
         :key="tramo.nombre"
         class="barra-imc__tramo"
-        :class="[`barra-imc__tramo--${tramos.indexOf(tramo)}`, { 'barra-imc__tramo--actual': tramo.nombre === actual }]"
+        :class="[`barra-imc__tramo--${tramos.indexOf(tramo)}`, { 'barra-imc__tramo--actual': tramo.nombre === imc.categoria }]"
         :data-tramo="tramo.nombre"
         :style="{ left: `${tramo.inicio}%`, width: `${tramo.ancho}%` }"
       >
