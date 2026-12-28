@@ -9,6 +9,7 @@ import {
   agregarSerie,
   confirmarSerie,
   conLoQueFalta,
+  ejerciciosHechos,
   incorporarAUltimaVez,
   nuevaSesionDesdeRutina,
   nuevaSesionLibre,
@@ -305,6 +306,15 @@ describe('RF-006-07, 19, 21, 22: terminar', () => {
 
     expect(seriesConfirmadas(sesion)).toBe(1)
   })
+
+  it('B-09: un ejercicio sin series confirmadas no es un ejercicio hecho', () => {
+    const { sesion, ejercicio } = sesionConPress()
+    agregarEjercicio(sesion, { id: id(), idSerie: id(), nombre: 'Fondos', grupo: 'Pecho', ultimaVez: {} })
+
+    expect(ejerciciosHechos(sesion)).toEqual([])
+    confirmarSerie(ejercicio.series[0], { peso: 30, reps: 10 })
+    expect(ejerciciosHechos(sesion).map((hecho) => hecho.nombre)).toEqual(['Press inclinado'])
+  })
 })
 
 describe('RN-006-08: al terminar, lo de hoy pasa a ser "la última vez" (también sin conexión)', () => {
@@ -341,6 +351,33 @@ describe('RN-006-08: al terminar, lo de hoy pasa a ser "la última vez" (tambié
 
     expect(nueva.fondos).toEqual({ nombre: 'Fondos', grupo: 'Pecho', nota: '', series: [{ numero: 1, peso: 0, reps: 12 }] })
     expect(nueva.aperturas).toBeUndefined()
+  })
+
+  it('B-04: por tiempo, guarda también el tiempo y la distancia', () => {
+    const catalogo = {
+      ejercicios: [
+        { nombre: 'Plancha', control: 'tiempo', gana: 'mas' },
+        { nombre: 'Sprint', control: 'tiempo', gana: 'menos' },
+      ],
+    }
+    const entrenar = (ultimaVez) => {
+      const sesion = nuevaSesionLibre({ id: id(), ahora: AHORA })
+      const con = (nombre, grupo) => agregarEjercicio(sesion, { id: id(), idSerie: id(), nombre, grupo, ultimaVez, catalogo })
+      return { sesion, plancha: con('Plancha', 'Abdomen'), sprint: con('Sprint', 'Pierna') }
+    }
+    const hoy = entrenar({})
+    confirmarSerie(hoy.plancha.series[0], { peso: 0, tiempo: 40 }, 'tiempo')
+    confirmarSerie(hoy.sprint.series[0], { peso: 0, tiempo: 12.3, distancia: 100 }, 'tiempo')
+
+    const nueva = incorporarAUltimaVez({}, hoy.sesion)
+
+    // Con la misma forma con que las entrega el servidor.
+    expect(nueva.plancha.series).toEqual([{ numero: 1, peso: 0, reps: null, tiempo: 40, distancia: null }])
+    expect(nueva.sprint.series).toEqual([{ numero: 1, peso: 0, reps: null, tiempo: 12.3, distancia: 100 }])
+    // La siguiente sesión, sin recargar: la pista completa y el sprint ya con sus datos.
+    const siguiente = entrenar(nueva)
+    expect(siguiente.plancha.series[0].pista).toEqual({ peso: 0, reps: null, tiempo: 40, distancia: null })
+    expect(siguiente.sprint.series[0]).toMatchObject({ tiempo: 12.3, distancia: 100, pista: { tiempo: 12.3, distancia: 100 } })
   })
 
   it('no modifica la última vez original', () => {

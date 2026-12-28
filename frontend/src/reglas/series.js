@@ -187,6 +187,17 @@ export function textoDeMedida({ peso, reps, tiempo = null, distancia = null }) {
 }
 
 /**
+ * Las series confirmadas de un ejercicio, seguidas. La barra separa series; el
+ * punto, las medidas de una. Los espacios dentro de una serie no se parten.
+ */
+export function textoDeSeries(series) {
+  return series
+    .filter((serie) => serie.confirmada)
+    .map((serie) => textoDeMedida(serie).replaceAll(' ', '\u00a0'))
+    .join(' / ')
+}
+
+/**
  * HU-011-03 y CA-011-06a: "Récord: 75 s", "Récord: 100 m en 13,8 s" o
  * "Récord: 40 s con 10 kg". Por reps, como siempre: "Récord: 70 kg × 6".
  */

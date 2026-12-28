@@ -131,9 +131,3 @@ export function textoDeSerie({ peso, reps, tiempo, distancia }) {
   const partes = [distancia ? textoDeDistancia(distancia) : '', textoDeTiempo(Math.round(tiempo * 10))]
   return [...partes, peso > 0 ? textoDeKilos(peso) : ''].filter(Boolean).join(' · ')
 }
-
-/** El nombre del tramo en el que cae un IMC (para marcarlo en la barra). */
-export function tramoDelImc(valor) {
-  const indice = CORTES_DEL_IMC.filter((corte) => valor >= corte).length
-  return NOMBRES_DEL_IMC[indice]
-}

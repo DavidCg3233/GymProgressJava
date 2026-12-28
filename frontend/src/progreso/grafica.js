@@ -7,8 +7,10 @@
  * @param {{ ancho: number, alto: number, margen: number }} area
  * @param {number|null} referencia una línea horizontal opcional, como el peso objetivo (RF-003-07).
  *   Entra en el rango, para que siempre se vea aunque quede lejos de los valores.
+ * @param {string[]|null} fechas "2026-12-28" por punto, para separarlos según los días
+ *   que pasaron (HU-003-03). Sin fechas van a la misma distancia: un punto por sesión.
  */
-export function puntosDeLaGrafica(valores, { ancho, alto, margen }, referencia = null) {
+export function puntosDeLaGrafica(valores, { ancho, alto, margen }, referencia = null, fechas = null) {
   if (valores.length === 0) {
     return { puntos: [], minimo: 0, maximo: 0, referencia: null }
   }
@@ -18,7 +20,10 @@ export function puntosDeLaGrafica(valores, { ancho, alto, margen }, referencia =
   const anchoUtil = ancho - 2 * margen
   const altoUtil = alto - 2 * margen
 
-  const x = (indice) => (valores.length === 1 ? ancho / 2 : margen + (anchoUtil * indice) / (valores.length - 1))
+  const momentos = fechas ? fechas.map((fecha) => Date.parse(fecha)) : valores.map((_, indice) => indice)
+  const primero = momentos[0]
+  const duracion = momentos.at(-1) - primero
+  const x = (indice) => (duracion === 0 ? ancho / 2 : margen + (anchoUtil * (momentos[indice] - primero)) / duracion)
   // Si todos valen lo mismo no hay rango: la línea va por el medio.
   const y = (valor) => (maximo === minimo ? alto / 2 : margen + (altoUtil * (maximo - valor)) / (maximo - minimo))
 

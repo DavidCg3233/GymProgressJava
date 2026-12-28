@@ -45,6 +45,22 @@ describe('puntos de la gráfica', () => {
   })
 })
 
+describe('B-06: el peso contra la fecha (HU-003-03)', () => {
+  const xDe = (valores, fechas) => puntosDeLaGrafica(valores, AREA, null, fechas).puntos.map(({ x }) => x)
+
+  it('la distancia entre puntos sale de los días que pasaron: 10, 8 y 2', () => {
+    expect(xDe([72.6, 72.9, 73.1, 73.9], ['2026-12-08', '2026-12-18', '2026-12-26', '2026-12-28'])).toEqual([20, 150, 254, 280])
+  })
+
+  it('cruza el fin de mes y de año', () => {
+    expect(xDe([70, 71, 72], ['2026-12-31', '2027-01-01', '2027-01-02'])).toEqual([20, 150, 280])
+  })
+
+  it('un solo registro sigue en el centro', () => {
+    expect(xDe([70], ['2026-12-28'])).toEqual([150])
+  })
+})
+
 describe('línea de referencia: el peso objetivo (T-003-08 · RF-003-07)', () => {
   it('sin referencia no hay línea', () => {
     expect(puntosDeLaGrafica([80, 79], AREA).referencia).toBeNull()

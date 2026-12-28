@@ -31,8 +31,9 @@ export function sugerencias(catalogo, texto) {
   }
   const conClave = catalogo
     .map((ejercicio) => ({ ejercicio, clave: claveDeEjercicio(ejercicio.nombre) }))
-    .filter(({ clave }) => clave !== buscado && clave.includes(buscado))
-  const empiezan = conClave.filter(({ clave }) => clave.startsWith(buscado))
+    .filter(({ clave }) => clave.includes(buscado))
+  const exacto = conClave.filter(({ clave }) => clave === buscado)
+  const empiezan = conClave.filter(({ clave }) => clave !== buscado && clave.startsWith(buscado))
   const contienen = conClave.filter(({ clave }) => !clave.startsWith(buscado))
-  return [...empiezan, ...contienen].slice(0, MAXIMO_DE_SUGERENCIAS).map(({ ejercicio }) => ejercicio)
+  return [...exacto, ...empiezan, ...contienen].slice(0, MAXIMO_DE_SUGERENCIAS).map(({ ejercicio }) => ejercicio)
 }

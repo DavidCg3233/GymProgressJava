@@ -87,7 +87,8 @@ describe('sugerencias de ejercicios (RN-008-10)', () => {
     expect(sugerencias(catalogo, 'zancadas')).toEqual([])
   })
 
-  it('el nombre ya escrito completo no se sugiere a sí mismo', () => {
-    expect(nombres(sugerencias(catalogo, 'Peso muerto'))).toEqual(['Peso muerto rumano'])
+  it('B-07: el nombre escrito completo también se sugiere, y va primero', () => {
+    expect(nombres(sugerencias(catalogo, 'pajaros'))).toEqual(['Pájaros'])
+    expect(nombres(sugerencias([...catalogo].reverse(), 'peso muerto'))).toEqual(['Peso muerto', 'Peso muerto rumano'])
   })
 })

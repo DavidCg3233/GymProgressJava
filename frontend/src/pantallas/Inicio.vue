@@ -15,7 +15,8 @@ import Tablero from '../componentes/Tablero.vue'
 import { acceso } from '../estado/acceso.js'
 import { cerrarAvisoDeCorrecciones, empezarSesionDesdeRutina, empezarSesionLibre, estado } from '../estado/sesion.js'
 import { fechaLocal, rutinasHechasHoy } from '../reglas/progreso.js'
-import { textoDeMedida } from '../reglas/series.js'
+import { textoDeSeries } from '../reglas/series.js'
+import { ejerciciosHechos } from '../sesion/modelo.js'
 
 // Las demás secciones se abren desde la barra inferior (RF-007-01).
 const emit = defineEmits(['sesion', 'contrasena', 'rutinas', 'detalle'])
@@ -43,6 +44,8 @@ function empezarRutina(rutina) {
 const error = ref('')
 // RF-008-06, 07: guardar la sesión que se acaba de terminar como rutina.
 const guardandoComoRutina = ref(false)
+// RF-006-07: el resumen es de lo que hice; lo que agregué sin confirmar no cuenta.
+const hechos = computed(() => (estado.resumen ? ejerciciosHechos(estado.resumen) : []))
 
 const formatoDeHoy = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })
 const textoDeHoy = (() => {
@@ -86,14 +89,14 @@ function empezar() {
         <li class="grupo__fila">
           <strong>{{ estado.resumen.nombre }}</strong>
           <span class="grupo__detalle">
-            {{ estado.resumen.ejercicios.length }} {{ estado.resumen.ejercicios.length === 1 ? 'ejercicio' : 'ejercicios' }}
+            {{ hechos.length }} {{ hechos.length === 1 ? 'ejercicio' : 'ejercicios' }}
           </span>
         </li>
-        <li v-for="ejercicio in estado.resumen.ejercicios" :key="ejercicio.id" class="grupo__fila">
+        <li v-for="ejercicio in hechos" :key="ejercicio.id" class="grupo__fila">
           <span class="grupo__texto">
             <span>{{ ejercicio.nombre }}</span>
             <span class="suave numeros">
-              {{ ejercicio.series.filter((serie) => serie.confirmada).map((serie) => (serie.tiempo === null || serie.tiempo === undefined ? `${String(serie.peso).replace('.', ',')} × ${serie.reps}` : textoDeMedida(serie))).join(' · ') }}
+              {{ textoDeSeries(ejercicio.series) }}
             </span>
           </span>
         </li>

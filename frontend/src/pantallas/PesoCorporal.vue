@@ -108,6 +108,7 @@ const textoDelCambio = computed(() => {
 
 const enOrden = computed(() => [...(datos.value?.registros ?? [])].reverse())
 const valores = computed(() => enOrden.value.map((registro) => registro.peso))
+const fechas = computed(() => enOrden.value.map((registro) => registro.fecha))
 const detalles = computed(() => enOrden.value.map((registro) => `${fechaCorta(registro.fecha)} · ${kg(registro.peso)}`))
 
 // --- Historial: corregir y eliminar (RF-003-10, 11) --------------------------
@@ -229,6 +230,7 @@ onMounted(cargar)
         <h2>Tu peso en el tiempo</h2>
         <GraficaDeLinea
           :valores="valores"
+          :fechas="fechas"
           :detalles="detalles"
           :formato="kg"
           :referencia="datos.objetivo"

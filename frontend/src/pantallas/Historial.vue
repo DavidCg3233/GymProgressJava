@@ -1,6 +1,6 @@
 <script setup>
 // Historial de sesiones terminadas, y el detalle de una (T-006-29 · RF-006-09, 10, 15).
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 import Encabezado from '../componentes/Encabezado.vue'
 import Esqueleto from '../componentes/Esqueleto.vue'
@@ -23,12 +23,15 @@ const abierta = ref(null)
 // RF-008-06, 07: guardar la sesión abierta como rutina.
 const guardandoComoRutina = ref(false)
 const confirmandoEliminar = ref(false)
+// RN-006-09: un ejercicio sin series confirmadas no se hizo. Con nota sí se ve, para no perderla.
+const conAlgoQueVer = computed(() =>
+  abierta.value.ejercicios.filter((ejercicio) => ejercicio.nota || ejercicio.series.some((serie) => serie.confirmada)),
+)
 
 const formatoDeFecha = new Intl.DateTimeFormat('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 const formatoDeHora = new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit' })
 const fecha = (iso) => formatoDeFecha.format(new Date(iso))
 const hora = (iso) => formatoDeHora.format(new Date(iso))
-const peso = (kg) => (kg === 0 ? 'peso corporal' : `${String(kg).replace('.', ',')} kg`)
 
 async function intentar(accion) {
   error.value = ''
@@ -81,7 +84,7 @@ onMounted(() => cargar(1))
 
     <p v-if="abierta.nota" class="mensaje mensaje--aviso">“{{ abierta.nota }}”</p>
 
-    <section v-for="ejercicio in abierta.ejercicios" :key="ejercicio.id" class="tarjeta">
+    <section v-for="ejercicio in conAlgoQueVer" :key="ejercicio.id" class="tarjeta">
       <header>
         <h2>{{ ejercicio.nombre }}</h2>
         <p class="suave">{{ ejercicio.grupo }}</p>
@@ -89,7 +92,7 @@ onMounted(() => cargar(1))
       <ol class="series">
         <li v-for="serie in ejercicio.series.filter((s) => s.confirmada)" :key="serie.id">
           <!-- Spec 011: una serie por tiempo se lee "14,2 s · 100 m". -->
-          {{ serie.tiempo === null || serie.tiempo === undefined ? `${peso(serie.peso)} × ${serie.reps}` : textoDeMedida(serie) }}
+          {{ textoDeMedida(serie) }}
         </li>
       </ol>
       <p v-if="ejercicio.nota" class="suave">Nota: “{{ ejercicio.nota }}”</p>

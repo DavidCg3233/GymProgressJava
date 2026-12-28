@@ -269,6 +269,11 @@ export function seriesConfirmadas(sesion) {
   )
 }
 
+/** RN-006-09: solo cuenta como hecho un ejercicio con alguna serie confirmada. */
+export function ejerciciosHechos(sesion) {
+  return sesion.ejercicios.filter((ejercicio) => ejercicio.series.some((serie) => serie.confirmada))
+}
+
 /**
  * El servidor ya entrega "la última vez" resuelta serie por serie. Se le da
  * la forma de historial que espera `valoresParaSerie`.
@@ -299,7 +304,7 @@ export function incorporarAUltimaVez(ultimaVez, sesion) {
     const clave = claveDeEjercicio(ejercicio.nombre)
     const porNumero = new Map((nueva[clave]?.series ?? []).map((serie) => [serie.numero, serie]))
     for (const serie of confirmadas) {
-      porNumero.set(serie.numero, { numero: serie.numero, peso: serie.peso, reps: serie.reps })
+      porNumero.set(serie.numero, conMedida({ numero: serie.numero, peso: serie.peso, reps: serie.reps }, serie))
     }
     nueva[clave] = {
       nombre: ejercicio.nombre,

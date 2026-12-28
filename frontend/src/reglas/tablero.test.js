@@ -17,7 +17,6 @@ import {
   textoDeMejora,
   textoDePeso,
   textoDeSerie,
-  tramoDelImc,
   tramosDelImc,
 } from './tablero.js'
 
@@ -198,15 +197,6 @@ describe('textoDeSerie', () => {
     expect(textoDeSerie({ peso: 37.5, reps: 5 })).toBe('37,5 × 5')
     expect(textoDeSerie({ peso: 15, reps: 12 })).toBe('15 × 12')
     expect(textoDeSerie({ peso: 0, reps: 12 })).toBe('12 reps')
-  })
-})
-
-describe('tramo del IMC', () => {
-  it('CA-009-11b: 24,8 cae en Normal; los bordes van al tramo de arriba', () => {
-    expect(tramoDelImc(24.8)).toBe('Normal')
-    expect(tramoDelImc(25)).toBe('Sobrepeso')
-    expect(tramoDelImc(13.1)).toBe('Bajo peso')
-    expect(tramoDelImc(52)).toBe('Obesidad III')
   })
 })
 

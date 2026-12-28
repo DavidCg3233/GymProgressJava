@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-27) |
 | **Creado** | 2026-12-27 |
-| **Avance** | 13 de 15 con código (PR 1 y PR 2). Faltan la prueba en el iPhone y repetir `/probar-web`. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 14 de 15 (PR 1 y PR 2 publicados el 2026-12-28). Falta la prueba en el iPhone. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -57,12 +57,14 @@
 ## Cierre
 
 - [ ] **T-012-14** `[D]` En tu iPhone: Intro en el buscador del editor, doble toque en "Quitar", y corregir una serie sin confirmar y terminar.
-- [ ] **T-012-15** Repetir `/probar-web` con novato y desconfiado.
+- [x] **T-012-15** Repetir `/probar-web` con novato y desconfiado.
 
 ## Bitácora
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-28 | T-012-15 | Novato y desconfiado cumplieron su meta: 15 hallazgos nuevos, ninguno alto. Los que incumplen un requisito son B-04 a B-09 en `SPECS/issues.md`. Nadie usó «Deshacer» ni entrenó sin señal: eso lo cubren las pruebas automáticas y T-012-14. | IA |
+| 2026-12-28 | Entrega | PR 1 y PR 2 fusionados y publicados con el visto bueno de David. | IA |
 | 2026-12-28 | T-012-13 | Los 9 criterios del editor pasan en WebKit contra la imagen de producción. El recorrido a 375 px mostró que WebKit estiraba la pregunta a toda la pantalla; ahora la prueba también mide su alto. La prueba de importar (spec 010) fallaba según la hora y se arregló. | IA |
 | 2026-12-28 | T-012-12 | CA-012-11a y 11b pasan. Atrás, la barra y la franja pasan por la misma pregunta. Subir un peso por mi récord no cuenta como cambio mío, porque se compara con lo que se vio al abrir. | IA |
 | 2026-12-28 | T-012-11 | CA-012-10a pasa. «Deshacer» flota sobre la barra: en una rutina larga, debajo de la lista no se vería. | IA |

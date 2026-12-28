@@ -456,6 +456,32 @@ test.describe('récords, fuerza y peso (RF-009-08 a 12)', () => {
     await expect(barra.locator('.barra-imc__marcador--anterior')).toHaveCount(0)
   })
 
+  test('B-05: 73,9 kg con 172 cm es 24,98: se lee "25,0 Normal" y la barra también marca Normal', async ({ page }) => {
+    await servirTablero(page, { ...CON_DATOS, peso: { ...PESO_NORMAL, actual: 73.9, imc: { valor: 25, categoria: 'Normal' }, imc_anterior: null } })
+    await entrar(page)
+
+    const barra = tableroDe(page).locator('.barra-imc')
+    await expect(barra.locator('.barra-imc__valor')).toHaveText(/25,0\s*Normal/)
+    await expect(barra.locator('.barra-imc__tramo--actual')).toHaveAttribute('data-tramo', 'Normal')
+  })
+
+  test('B-06: en "Tu peso en el tiempo", 10 días ocupan cinco veces más que 2', async ({ page }) => {
+    const registros = [['2026-12-28', 73.9], ['2026-12-26', 73.1], ['2026-12-18', 72.9], ['2026-12-08', 72.6]].map(([fecha, peso]) => ({ fecha, peso }))
+    await page.route('**/api/peso/', async (ruta) => {
+      const real = await (await ruta.fetch()).json()
+      const resumen = { actual: 73.9, fecha: '2026-12-28', cambio: null, imc: null, imc_anterior: null, objetivo: null }
+      await ruta.fulfill({ json: { ...real, registros, resumen } })
+    })
+    await entrar(page)
+    await page.locator('nav[aria-label="Secciones"] button', { hasText: 'Progreso' }).click()
+    await page.getByRole('tab', { name: 'Peso' }).click()
+
+    const puntos = page.locator('.grafica__punto')
+    await expect(puntos).toHaveCount(4)
+    const x = await puntos.evaluateAll((circulos) => circulos.map((circulo) => Number(circulo.getAttribute('cx'))))
+    expect((x[1] - x[0]) / (x[3] - x[2])).toBeCloseTo(5, 5)
+  })
+
   test('CA-009-11d: sin estatura, la invitación en lugar de la barra', async ({ page }) => {
     await servirTablero(page, { ...CON_DATOS, peso: { ...PESO_NORMAL, estatura: false, imc: null, imc_anterior: null } })
     await entrar(page)

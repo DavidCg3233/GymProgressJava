@@ -1,6 +1,6 @@
 <script setup>
 // Editor de rutina (T-002-15 · RF-002-03, 04, 08, 09, 20 · RNF-002-01).
-import { computed, onUnmounted, reactive, ref } from 'vue'
+import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 
 import Encabezado from '../componentes/Encabezado.vue'
 import BuscadorDeEjercicio from '../componentes/BuscadorDeEjercicio.vue'
@@ -12,7 +12,7 @@ import { estado } from '../estado/sesion.js'
 import { descartarYSalir, salida, seguirEditando, vigilarSalida } from '../navegacion/salida.js'
 import { claveDeEjercicio, nombreDeCualidad } from '../reglas/ejercicios.js'
 import { ErrorDeValidacion } from '../reglas/errores.js'
-import { nuevoPrevisto, validarPrevisto } from '../reglas/previsto.js'
+import { nuevoPrevisto, validarPrevistos } from '../reglas/previsto.js'
 import { recordDe as recordDeLaDistancia, referencia } from '../reglas/progreso.js'
 import {
   DIAS_DE_LA_SEMANA,
@@ -81,6 +81,10 @@ const delCatalogo = computed(() =>
 )
 
 const yaEsta = (ejercicio) => formulario.ejercicios.some((previsto) => previsto.ejercicio === ejercicio.id)
+
+// RNF-USA-02: al corregir lo que decía el aviso, el aviso se quita. En el momento
+// (sync), para no borrar el que se escriba justo después del cambio.
+watch([formulario, nombreNuevo, grupoNuevo], () => (error.value = ''), { deep: true, flush: 'sync' })
 
 // RN-012-10: confirma qué entró, porque el buscador se vacía de una vez.
 const agregado = ref('')
@@ -197,7 +201,7 @@ function validar() {
   validarNombreDeRutina(formulario.nombre)
   validarDias(formulario.dias)
   validarEjerciciosDeRutina(formulario.ejercicios.map((previsto) => previsto.ejercicio))
-  return formulario.ejercicios.map(validarPrevisto)
+  return validarPrevistos(formulario.ejercicios)
 }
 
 async function guardar() {

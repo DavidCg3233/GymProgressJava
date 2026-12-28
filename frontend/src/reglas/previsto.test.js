@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { nuevoPrevisto, validarPrevisto } from './previsto.js'
+import { nuevoPrevisto, validarPrevisto, validarPrevistos } from './previsto.js'
 
 describe('validarPrevisto', () => {
   it('por reps viaja como siempre', () => {
@@ -32,6 +32,22 @@ describe('validarPrevisto', () => {
     [{ tiempo: 15, distancia: 50001 }, 'La distancia debe estar entre 1 m y 50 km.'],
   ])('CA-011-04b: %o se rechaza', (campos, mensaje) => {
     expect(() => validarPrevisto({ ejercicio: 'e2', control: 'tiempo', series: 3, peso: 0, ...campos })).toThrow(mensaje)
+  })
+})
+
+describe('validarPrevistos', () => {
+  const press = { ejercicio: 'e1', nombre: 'Press de banca', series: 3, reps: 10, peso: 60 }
+  const prensa = { ejercicio: 'e2', nombre: 'Prensa', series: 3, reps: 10, peso: 100 }
+
+  it('todos válidos: viajan en orden', () => {
+    expect(validarPrevistos([press, prensa]).map((previsto) => previsto.ejercicio)).toEqual(['e1', 'e2'])
+  })
+
+  it.each([
+    [{ peso: '20 kilos' }, 'Prensa: el peso debe ser un número.'],
+    [{ series: 11 }, 'Prensa: las series previstas van de 1 a 10.'],
+  ])('B-08: con %o, el error dice en cuál ejercicio', (campos, mensaje) => {
+    expect(() => validarPrevistos([press, { ...prensa, ...campos }])).toThrow(mensaje)
   })
 })
 
