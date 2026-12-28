@@ -21,7 +21,7 @@ Proceso de la clase: requisitos → RF / RNF → épicas → historias → espec
 | 009 | [Inicio como tablero](009-inicio-dashboard/spec.md) | Progreso | **Aprobada** (2026-12-02) | [**Aprobado**](009-inicio-dashboard/plan.md) (2026-12-02) | [Escritas](009-inicio-dashboard/tasks.md) · 27 de 28 con código |
 | 010 | [Rutinas en texto: importar y exportar](010-rutinas-en-texto/spec.md) | Rutinas | **Aprobada** (2026-12-05) | [**Aprobado**](010-rutinas-en-texto/plan.md) (2026-12-05) | [Escritas](010-rutinas-en-texto/tasks.md) · 11 de 12 con código |
 | 011 | [Ejercicios por tiempo y cualidades](011-ejercicios-por-tiempo/spec.md) | Rutinas, Sesiones | **Aprobada** (2026-12-05) | [Aprobado](011-ejercicios-por-tiempo/plan.md) (2026-12-12) | [Escritas](011-ejercicios-por-tiempo/tasks.md) · 24 de 26 con código |
-| 012 | [Nada se pierde sin aviso](012-nada-se-pierde/spec.md) | Sesiones, Rutinas, Progreso | **Aprobada** (2026-12-27) | [**Aprobado**](012-nada-se-pierde/plan.md) (2026-12-27) | [Escritas](012-nada-se-pierde/tasks.md) · 8 de 15 con código |
+| 012 | [Nada se pierde sin aviso](012-nada-se-pierde/spec.md) | Sesiones, Rutinas, Progreso | **Aprobada** (2026-12-27) | [**Aprobado**](012-nada-se-pierde/plan.md) (2026-12-27) | [Escritas](012-nada-se-pierde/tasks.md) · 13 de 15 con código |
 | ~~001~~ | ~~Cuentas y acceso~~ | — | Retirada: es RNF → `rnf.md` | | |
 | ~~005~~ | ~~Perfil~~ | — | Retirada: es RNF → `rnf.md` | | |
 

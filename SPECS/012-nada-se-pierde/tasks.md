@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-27) |
 | **Creado** | 2026-12-27 |
-| **Avance** | 8 de 15 con código (PR 1). Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 13 de 15 con código (PR 1 y PR 2). Faltan la prueba en el iPhone y repetir `/probar-web`. Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -42,16 +42,16 @@
 
 ## PR 2 — Armar rutinas sin trampas (hallazgos 3, 4, 10 y 15)
 
-- [ ] **T-012-09** Solo "Guardar rutina" guarda.
+- [x] **T-012-09** Solo "Guardar rutina" guarda.
   - Cumple: RF-012-07, 09, RN-012-09, 11, 15. Hecho cuando: CA-012-07a, 07b, 07c, 09a y 09b pasan en WebKit.
-- [ ] **T-012-10** Tocar una sugerencia agrega el ejercicio.
+- [x] **T-012-10** Tocar una sugerencia agrega el ejercicio.
   - Cumple: RF-012-08, RN-012-10. Hecho cuando: CA-012-08a y 08b pasan en WebKit.
-- [ ] **T-012-11** ✕ sin doble toque y con "Deshacer".
+- [x] **T-012-11** ✕ sin doble toque y con "Deshacer".
   - Cumple: RF-012-10, RN-012-07, 12. Hecho cuando: CA-012-10a pasa en WebKit.
-- [ ] **T-012-12** Preguntar antes de salir con cambios.
+- [x] **T-012-12** Preguntar antes de salir con cambios.
   - `huellaDeRutina` en `reglas/rutinas.js`, `navegacion/salida.js` y la ventana de confirmación.
   - Cumple: RF-012-11, RN-012-13. Hecho cuando: CA-012-11a y 11b pasan.
-- [ ] **T-012-13** Flujo completo y recorrido a 375 px del editor.
+- [x] **T-012-13** Flujo completo y recorrido a 375 px del editor.
   - Hecho cuando: `e2e/editor-de-rutinas.e2e.js` pasa contra la imagen de producción junto a todas las demás.
 
 ## Cierre
@@ -63,6 +63,11 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-28 | T-012-13 | Los 9 criterios del editor pasan en WebKit contra la imagen de producción. El recorrido a 375 px mostró que WebKit estiraba la pregunta a toda la pantalla; ahora la prueba también mide su alto. La prueba de importar (spec 010) fallaba según la hora y se arregló. | IA |
+| 2026-12-28 | T-012-12 | CA-012-11a y 11b pasan. Atrás, la barra y la franja pasan por la misma pregunta. Subir un peso por mi récord no cuenta como cambio mío, porque se compara con lo que se vio al abrir. | IA |
+| 2026-12-28 | T-012-11 | CA-012-10a pasa. «Deshacer» flota sobre la barra: en una rutina larga, debajo de la lista no se vería. | IA |
+| 2026-12-28 | T-012-10 | CA-012-08a y 08b pasan. Al tocar una sugerencia se cierra el teclado, para ver lo que entró. | IA |
+| 2026-12-28 | T-012-09 | CA-012-07a a 07c, 09a y 09b pasan. El formulario ya no se envía: guarda solo el botón. | IA |
 | 2026-12-28 | T-012-02 | CA-012-05a falló en Linux y con razón: entre los dos toques aparecía «Enviando…», la pantalla bajaba y el segundo toque caía en el «−» del peso (41 pasó a 40,5). Ahora la lista completa no responde durante 0,5 s; «Deshacer» sí. RN-012-07 ampliada. La limpieza de las pruebas termina primero la sesión en curso, porque el servidor no deja borrarla. | IA |
 | 2026-12-27 | T-012-08 | Las pruebas de antes y las 5 nuevas pasan en WebKit contra la imagen de producción. Dos hallazgos: CA-011-05b mostró una serie confirmada que nunca llegaba al servidor (B-03, ver T-012-05), y el recorrido a 375 px mostró el Inicio desplazado 150 px, con el encabezado tapando el aviso. Al terminar, el Inicio ahora se ve desde arriba. | IA |
 | 2026-12-27 | T-012-07 | CA-012-04a y 04b pasan. El aviso va aparte de `estado.aviso`, que se borra al sincronizar, y sobrevive a cerrar la app. | IA |
