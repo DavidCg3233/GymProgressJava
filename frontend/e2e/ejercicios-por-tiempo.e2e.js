@@ -72,7 +72,8 @@ test('CA-011-05b: una plancha y un sprint sin señal llegan una sola vez, con su
   await sprint.getByRole('textbox', { name: 'metros' }).fill('100')
   await sprint.getByRole('button', { name: 'Confirmar serie 1' }).click()
   await expect(sprint.getByRole('button', { name: 'Serie 1 confirmada' })).toBeVisible()
-  await expect(page.getByText(/guardados en el celular/)).toBeVisible()
+  // Sesión, 2 ejercicios y 2 series: con la última ya guardada se puede cerrar la app.
+  await expect(page.getByText(/5 cambios guardados en el celular/)).toBeVisible()
 
   // --- Cerrar la app y volver a abrirla, todavía sin señal ---------------------
   await page.close()
