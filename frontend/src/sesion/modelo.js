@@ -215,24 +215,24 @@ export function restaurarSerie(ejercicio, { serie, indice }) {
 }
 
 /**
- * RF-006-03, 14 y 24: confirma (o corrige) una serie con valores válidos.
+ * RF-006-24: los valores de una serie, ya válidos, o el error que dice qué corregir.
  * Spec 011 (RF-011-05): por tiempo, el tiempo (número, "13,8" o "1:30") y la
  * distancia opcional en lugar de reps. En el celular el tiempo va en segundos,
  * como en la API.
  */
-export function confirmarSerie(serie, { peso, reps, tiempo, distancia }, control = 'reps') {
+export function validarSerie({ peso, reps, tiempo, distancia }, control = 'reps') {
   const pesoValido = validarPeso(peso)
   if (control === 'tiempo') {
     const decimas = typeof tiempo === 'string' ? leerTiempo(tiempo) : validarTiempo(tiempo)
-    const metros = validarDistancia(distancia)
-    Object.assign(serie, { peso: pesoValido, reps: null, tiempo: decimas / 10, distancia: metros, confirmada: true })
-    return serie
+    return { peso: pesoValido, reps: null, tiempo: decimas / 10, distancia: validarDistancia(distancia) }
   }
-  const repsValidas = validarRepeticiones(reps)
+  return { peso: pesoValido, reps: validarRepeticiones(reps) }
+}
 
-  serie.peso = pesoValido
-  serie.reps = repsValidas
-  serie.confirmada = true
+/** RF-006-03 y 14: confirma (o corrige) una serie con valores válidos. Ya no queda nada por confirmar. */
+export function confirmarSerie(serie, valores, control = 'reps') {
+  Object.assign(serie, validarSerie(valores, control), { confirmada: true })
+  delete serie.borrador
   return serie
 }
 
