@@ -74,10 +74,35 @@ const delCatalogo = computed(() =>
 
 const yaEsta = (ejercicio) => formulario.ejercicios.some((previsto) => previsto.ejercicio === ejercicio.id)
 
+// RN-012-10: confirma qué entró, porque el buscador se vacía de una vez.
+const agregado = ref('')
+
+/** RF-012-08: entra al final con sus valores de siempre; repetido, solo avisa. En los dos casos se vacía el buscador. */
+function agregarDelCatalogo(ejercicio) {
+  error.value = ''
+  agregado.value = ''
+  nombreNuevo.value = ''
+  grupoNuevo.value = ''
+  if (yaEsta(ejercicio)) {
+    error.value = 'Ese ejercicio ya está en la rutina.'
+    return
+  }
+  // RF-008-01: con récord, se proponen su peso y sus reps (o su tiempo).
+  const record = recordDe({ nombre: ejercicio.nombre, gana: ejercicio.gana, distancia: null })
+  formulario.ejercicios.push(nuevoPrevisto(ejercicio, nombreDeGrupo(ejercicio.grupo), record))
+  agregado.value = `${ejercicio.nombre}, agregado`
+}
+
+function elegirSugerencia(ejercicio) {
+  agregarDelCatalogo(ejercicio)
+  // Cierra el teclado para ver lo agregado; al volver a tocar el buscador, salen las sugerencias.
+  document.activeElement?.blur()
+}
+
 // RN-012-09: Intro en el buscador agrega solo si es el nombre exacto de un ejercicio del catálogo.
 function alPresionarIntroEnElBuscador(evento) {
   if (!evento.isComposing && delCatalogo.value) {
-    agregarEjercicio()
+    agregarDelCatalogo(delCatalogo.value)
   }
 }
 
@@ -90,6 +115,7 @@ function alPresionarIntro(evento) {
 
 async function agregarEjercicio() {
   error.value = ''
+  agregado.value = ''
   try {
     let ejercicio = delCatalogo.value
     if (!ejercicio) {
@@ -100,15 +126,7 @@ async function agregarEjercicio() {
       }
       ejercicio = await guardarEjercicio({ nombre: nombreNuevo.value, grupo: grupoNuevo.value })
     }
-    if (yaEsta(ejercicio)) {
-      error.value = 'Ese ejercicio ya está en la rutina.'
-      return
-    }
-    // RF-008-01: con récord, se proponen su peso y sus reps (o su tiempo).
-    const record = recordDe({ nombre: ejercicio.nombre, gana: ejercicio.gana, distancia: null })
-    formulario.ejercicios.push(nuevoPrevisto(ejercicio, nombreDeGrupo(ejercicio.grupo), record))
-    nombreNuevo.value = ''
-    grupoNuevo.value = ''
+    agregarDelCatalogo(ejercicio)
   } catch (fallo) {
     error.value = fallo.sinConexion ? 'Para crear un ejercicio necesitas conexión.' : fallo.mensaje
   }
@@ -148,6 +166,7 @@ function validar() {
 
 async function guardar() {
   error.value = ''
+  agregado.value = ''
   let ejercicios
   try {
     ejercicios = validar()
@@ -241,6 +260,7 @@ async function guardar() {
           :opciones="opcionesDelCatalogo"
           etiqueta="Agregar ejercicio"
           placeholder="Busca en tu catálogo"
+          @elegir="elegirSugerencia"
           @keydown.enter="alPresionarIntroEnElBuscador"
         />
         <label v-if="nombreNuevo.trim() && !delCatalogo" class="campo">
@@ -251,6 +271,7 @@ async function guardar() {
           </select>
         </label>
         <button class="boton" type="button" :disabled="!nombreNuevo.trim()" @click="agregarEjercicio">Agregar</button>
+        <p class="suave editor__agregado" role="status">{{ agregado }}</p>
       </div>
 
       <p v-if="error" class="mensaje mensaje--error" role="alert">{{ error }}</p>
@@ -263,6 +284,11 @@ async function guardar() {
 </template>
 
 <style scoped>
+/* Siempre presente, para que el lector de pantalla anuncie el cambio; vacío no ocupa espacio. */
+.editor__agregado:empty {
+  display: none;
+}
+
 .dias {
   border: 0;
   margin: 0;
