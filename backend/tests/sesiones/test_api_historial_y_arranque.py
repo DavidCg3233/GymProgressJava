@@ -33,6 +33,20 @@ def test_el_historial_lista_las_terminadas_de_la_mas_reciente_a_la_mas_antigua(a
     }
 
 
+def test_b_09_un_ejercicio_sin_series_confirmadas_no_cuenta(api, ahora):
+    inicio = ahora - timedelta(days=1)
+    sesion = api.sesion(inicio=inicio)
+    press = api.ejercicio(sesion, momento=inicio)
+    api.serie(press, numero=1, momento=inicio)
+    api.serie(press, numero=2, momento=inicio)
+    api.ejercicio(sesion, nombre="Fondos", orden=2, momento=inicio)
+    api.terminar(sesion, inicio)
+
+    [resumen] = api.get(LISTA).json()["sesiones"]
+
+    assert (resumen["ejercicios"], resumen["series"]) == (1, 2)
+
+
 def test_la_sesion_en_curso_no_aparece_en_el_historial(api, ahora):
     api.sesion(inicio=ahora)
 

@@ -269,6 +269,11 @@ export function seriesConfirmadas(sesion) {
   )
 }
 
+/** RN-006-09: solo cuenta como hecho un ejercicio con alguna serie confirmada. */
+export function ejerciciosHechos(sesion) {
+  return sesion.ejercicios.filter((ejercicio) => ejercicio.series.some((serie) => serie.confirmada))
+}
+
 /**
  * El servidor ya entrega "la última vez" resuelta serie por serie. Se le da
  * la forma de historial que espera `valoresParaSerie`.

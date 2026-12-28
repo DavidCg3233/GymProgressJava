@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { textoDeMedida, textoDeRecord } from './series.js'
+import { textoDeMedida, textoDeRecord, textoDeSeries } from './series.js'
 
 describe('textoDeMedida', () => {
   it.each([
@@ -17,6 +17,29 @@ describe('textoDeMedida', () => {
     [{ peso: 2.5, reps: null, tiempo: 15, distancia: 100 }, '15 s · 100 m · 2,5 kg'],
   ])('%o se lee "%s"', (valores, texto) => {
     expect(textoDeMedida(valores)).toBe(texto)
+  })
+})
+
+describe('textoDeSeries (B-09)', () => {
+  const hecha = (valores) => ({ tiempo: null, distancia: null, confirmada: true, ...valores })
+
+  it.each([
+    [[hecha({ peso: 0, reps: 8 }), hecha({ peso: 22.5, reps: 10 })], 'peso corporal × 8 / 22,5 kg × 10'],
+    [
+      [hecha({ peso: 0, reps: null, tiempo: 12.3, distancia: 100 }), hecha({ peso: 0, reps: null, tiempo: 11.8, distancia: 100 })],
+      '12,3 s · 100 m / 11,8 s · 100 m',
+    ],
+    [[hecha({ peso: 30, reps: 10 }), { ...hecha({ peso: 30, reps: 9 }), confirmada: false }], '30 kg × 10'],
+  ])('se ve dónde acaba cada serie, y solo salen las confirmadas', (series, texto) => {
+    expect(textoDeSeries(series).replaceAll('\u00a0', ' ')).toBe(texto)
+  })
+})
+
+describe('textoDeSeries en un renglón que no cabe', () => {
+  it('solo se parte entre una serie y otra', () => {
+    const serie = { peso: 65, reps: 8, confirmada: true }
+
+    expect(textoDeSeries([serie, serie]).split(' ')).toEqual(['65\u00a0kg\u00a0×\u00a08', '/', '65\u00a0kg\u00a0×\u00a08'])
   })
 })
 

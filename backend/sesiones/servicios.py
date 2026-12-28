@@ -98,7 +98,8 @@ def historial(usuario, pagina: int) -> tuple[list[Sesion], bool]:
         _visibles(usuario)
         .filter(fin__isnull=False)
         .annotate(
-            total_de_ejercicios=Count("ejercicios", distinct=True),
+            # RN-006-09: solo cuentan los ejercicios con alguna serie confirmada.
+            total_de_ejercicios=Count("ejercicios", filter=Q(ejercicios__series__confirmada=True), distinct=True),
             total_de_series=Count("ejercicios__series", filter=Q(ejercicios__series__confirmada=True), distinct=True),
         )
         .order_by("-fin")

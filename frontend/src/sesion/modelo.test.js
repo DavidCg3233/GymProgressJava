@@ -9,6 +9,7 @@ import {
   agregarSerie,
   confirmarSerie,
   conLoQueFalta,
+  ejerciciosHechos,
   incorporarAUltimaVez,
   nuevaSesionDesdeRutina,
   nuevaSesionLibre,
@@ -304,6 +305,15 @@ describe('RF-006-07, 19, 21, 22: terminar', () => {
     agregarSerie(ejercicio, { id: id(), ultimaVez: ULTIMA_VEZ })
 
     expect(seriesConfirmadas(sesion)).toBe(1)
+  })
+
+  it('B-09: un ejercicio sin series confirmadas no es un ejercicio hecho', () => {
+    const { sesion, ejercicio } = sesionConPress()
+    agregarEjercicio(sesion, { id: id(), idSerie: id(), nombre: 'Fondos', grupo: 'Pecho', ultimaVez: {} })
+
+    expect(ejerciciosHechos(sesion)).toEqual([])
+    confirmarSerie(ejercicio.series[0], { peso: 30, reps: 10 })
+    expect(ejerciciosHechos(sesion).map((hecho) => hecho.nombre)).toEqual(['Press inclinado'])
   })
 })
 
