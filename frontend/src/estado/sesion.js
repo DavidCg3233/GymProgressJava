@@ -18,7 +18,7 @@ import { ErrorDeValidacion } from '../reglas/errores.js'
 import { claveDeDistancia, fechaLocal, mejorSerie, recordDe, recordsDe, supera } from '../reglas/progreso.js'
 import { debeCerrarse } from '../reglas/sesiones.js'
 import * as modelo from '../sesion/modelo.js'
-import { olvidarTablero } from './tablero.js'
+import { olvidarTablero, refrescarTablero } from './tablero.js'
 
 const CLAVE_DEL_ESTADO = 'estado'
 
@@ -48,6 +48,12 @@ const cola = crearCola({
   enviar: (operacion) => pedir(operacion.metodo, operacion.url, operacion.cuerpo),
   alCambiar: (cantidad) => {
     estado.pendientes = cantidad
+  },
+  // RF-012-06: la sesión ya está en el servidor, así que el tablero ya la puede contar.
+  alAceptar: (operacion) => {
+    if (operaciones.esCierreDeSesion(operacion)) {
+      refrescarTablero()
+    }
   },
 })
 
@@ -369,10 +375,11 @@ function incorporarAlInicio(sesion) {
 
 /** Al salir de la cuenta: nada de esta persona queda en el celular (RNF-ACC-04). */
 export async function olvidarDatosLocales() {
+  // Lo primero: así una respuesta del tablero en camino ya no se guarda (T-012-03).
+  olvidarTablero()
   await cola.vaciar()
   // Borra todas las claves del celular, también el tablero y el ejercicio elegido (spec 009).
   await almacen.borrarTodo()
-  olvidarTablero()
   Object.assign(estado, {
     sesion: null,
     ultimaVez: {},
