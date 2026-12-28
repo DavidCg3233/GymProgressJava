@@ -299,7 +299,7 @@ export function incorporarAUltimaVez(ultimaVez, sesion) {
     const clave = claveDeEjercicio(ejercicio.nombre)
     const porNumero = new Map((nueva[clave]?.series ?? []).map((serie) => [serie.numero, serie]))
     for (const serie of confirmadas) {
-      porNumero.set(serie.numero, { numero: serie.numero, peso: serie.peso, reps: serie.reps })
+      porNumero.set(serie.numero, conMedida({ numero: serie.numero, peso: serie.peso, reps: serie.reps }, serie))
     }
     nueva[clave] = {
       nombre: ejercicio.nombre,
