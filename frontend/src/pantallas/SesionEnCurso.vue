@@ -9,6 +9,7 @@ import TarjetaDeEjercicio from '../componentes/TarjetaDeEjercicio.vue'
 import { agregarEjercicio, estado, terminarSesion } from '../estado/sesion.js'
 import { claveDeEjercicio } from '../reglas/ejercicios.js'
 import { LARGO_MAXIMO_NOMBRE, LARGO_MAXIMO_NOTA } from '../reglas/textos.js'
+import { seriesCambiadas } from '../sesion/borradores.js'
 import { seriesConfirmadas } from '../sesion/modelo.js'
 
 const emit = defineEmits(['volver'])
@@ -20,6 +21,13 @@ const nombreDeGrupo = (id) => estado.catalogo.grupos.find((g) => g.id === id)?.n
 
 const sesion = computed(() => estado.sesion)
 const confirmadas = computed(() => (sesion.value ? seriesConfirmadas(sesion.value) : 0))
+// RF-012-01: confirmadas con otro valor escrito encima. Siguen contando con el anterior (RN-012-02).
+const cambiadas = computed(() => (sesion.value ? seriesCambiadas(sesion.value) : []))
+const resumenDeSeries = computed(() => {
+  const hechas = `${confirmadas.value} ${confirmadas.value === 1 ? 'serie confirmada' : 'series confirmadas'}`
+  const porConfirmar = cambiadas.value.length
+  return porConfirmar === 0 ? hechas : `${hechas} · ${porConfirmar} ${porConfirmar === 1 ? 'cambiada' : 'cambiadas'}`
+})
 
 // --- Agregar ejercicio ---
 const agregando = ref(false)
@@ -81,10 +89,7 @@ async function terminar() {
 <template>
   <main v-if="sesion" class="pantalla pantalla--densa">
     <!-- T-007-20: el encabezado común, con su barra compacta al bajar entre ejercicios. -->
-    <Encabezado
-      titulo="Sesión en curso"
-      :subtitulo="`${confirmadas} ${confirmadas === 1 ? 'serie confirmada' : 'series confirmadas'}`"
-    >
+    <Encabezado titulo="Sesión en curso" :subtitulo="resumenDeSeries">
       <template #accion>
         <!-- RF-007-02: la sesión sigue; se ve en la franja sobre la barra. -->
         <button class="boton boton--texto" type="button" @click="emit('volver')">Minimizar</button>

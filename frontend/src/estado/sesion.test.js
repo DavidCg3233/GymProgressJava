@@ -730,3 +730,64 @@ describe('T-011-11: precarga y récord por tiempo, también sin señal (RN-011-1
     expect(sprint.series[0].confirmada).toBe(false)
   })
 })
+
+describe('T-012-05: lo escrito sin confirmar se conserva (RF-012-02, RNF-012-02)', () => {
+  async function dosSeries() {
+    const app = await abrirApp()
+    app.empezarSesionLibre()
+    await app.agregarEjercicio('Sentadilla', 'Pierna')
+    const ejercicio = app.estado.sesion.ejercicios[0]
+    await app.confirmarSerie(ejercicio, ejercicio.series[0], { peso: 53, reps: 9 })
+    await app.agregarSerie(ejercicio)
+    return { app, ejercicio }
+  }
+
+  it('CA-012-02a: sin señal y cerrando la app, la cambiada y la pendiente siguen como las escribí', async () => {
+    const { app, ejercicio } = await dosSeries()
+    servidor.conectado = false
+    await app.escribirSerie(ejercicio.series[0], { peso: '53,5', reps: 5, tiempo: null, distancia: null })
+    await app.escribirSerie(ejercicio.series[1], { peso: 50, reps: 8, tiempo: null, distancia: null })
+
+    const despues = await abrirApp()
+
+    const [cambiada, pendiente] = despues.estado.sesion.ejercicios[0].series
+    expect(cambiada).toMatchObject({ peso: 53, reps: 9, confirmada: true, borrador: { peso: '53,5', reps: 5 } })
+    expect(pendiente).toMatchObject({ confirmada: false, borrador: { peso: 50, reps: 8 } })
+  })
+
+  it('RN-012-03: escribir no envía nada al servidor, y ningún envío lleva el borrador', async () => {
+    const { app, ejercicio } = await dosSeries()
+    const antes = servidor.recibidas.length
+
+    await app.escribirSerie(ejercicio.series[0], { peso: 60, reps: 5, tiempo: null, distancia: null })
+    expect(servidor.recibidas.length).toBe(antes)
+
+    await app.anotarEjercicio(ejercicio, 'nota')
+    await app.terminarSesion('', '')
+    expect(JSON.stringify(servidor.recibidas)).not.toContain('borrador')
+  })
+
+  it('CA-012-02b: quitar y deshacer devuelve la serie con su corrección', async () => {
+    const { app, ejercicio } = await dosSeries()
+    await app.escribirSerie(ejercicio.series[0], { peso: '53,5', reps: 5, tiempo: null, distancia: null })
+
+    const quitada = await app.quitarSerie(ejercicio, ejercicio.series[0])
+    await app.deshacerQuitarSerie(ejercicio, quitada)
+
+    expect(ejercicio.series[0]).toMatchObject({ numero: 1, peso: 53, reps: 9, borrador: { peso: '53,5', reps: 5 } })
+  })
+
+  it('CA-012-RNF: una sesión de antes de la 012 sigue igual y se termina sin avisos', async () => {
+    const { app, ejercicio } = await dosSeries()
+    servidor.conectado = false
+    await app.confirmarSerie(ejercicio, ejercicio.series[1], { peso: 50, reps: 8 })
+    servidor.conectado = true
+
+    const despues = await abrirApp()
+    expect(despues.estado.sesion.ejercicios[0].series.map((serie) => [serie.peso, serie.reps])).toEqual([[53, 9], [50, 8]])
+    await despues.terminarSesion('', '')
+
+    expect(despues.estado.aviso).toBe('')
+    expect(despues.estado.pendientes).toBe(0)
+  })
+})

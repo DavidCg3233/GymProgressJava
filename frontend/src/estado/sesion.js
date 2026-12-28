@@ -17,6 +17,7 @@ import { claveDeEjercicio } from '../reglas/ejercicios.js'
 import { ErrorDeValidacion } from '../reglas/errores.js'
 import { claveDeDistancia, fechaLocal, mejorSerie, recordDe, recordsDe, supera } from '../reglas/progreso.js'
 import { debeCerrarse } from '../reglas/sesiones.js'
+import * as borradores from '../sesion/borradores.js'
 import * as modelo from '../sesion/modelo.js'
 import { olvidarTablero, refrescarTablero } from './tablero.js'
 
@@ -246,6 +247,11 @@ export function agregarSerie(ejercicio) {
   // Una serie solo viaja al servidor cuando se confirma; aquí basta con recordarla.
   modelo.agregarSerie(ejercicio, { id: nuevoId(), ultimaVez: estado.ultimaVez })
   return guardarLocal()
+}
+
+/** RF-012-02: conserva en el celular lo escrito en una serie sin confirmar. No se envía. */
+export function escribirSerie(serie, valores) {
+  return borradores.escribir(serie, valores) ? guardarLocal() : Promise.resolve()
 }
 
 export function confirmarSerie(ejercicio, serie, valores) {
