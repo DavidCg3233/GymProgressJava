@@ -8,6 +8,7 @@ import PasoNumerico from '../componentes/PasoNumerico.vue'
 import { guardarEjercicio, guardarRutina } from '../estado/rutinas.js'
 import { estado } from '../estado/sesion.js'
 import { claveDeEjercicio, nombreDeCualidad } from '../reglas/ejercicios.js'
+import { ErrorDeValidacion } from '../reglas/errores.js'
 import { nuevoPrevisto, validarPrevisto } from '../reglas/previsto.js'
 import { recordDe as recordDeLaDistancia, referencia } from '../reglas/progreso.js'
 import {
@@ -71,6 +72,22 @@ const delCatalogo = computed(() =>
   estado.catalogo.ejercicios.find((ejercicio) => claveDeEjercicio(ejercicio.nombre) === claveDeEjercicio(nombreNuevo.value)),
 )
 
+const yaEsta = (ejercicio) => formulario.ejercicios.some((previsto) => previsto.ejercicio === ejercicio.id)
+
+// RN-012-09: Intro en el buscador agrega solo si es el nombre exacto de un ejercicio del catálogo.
+function alPresionarIntroEnElBuscador(evento) {
+  if (!evento.isComposing && delCatalogo.value) {
+    agregarEjercicio()
+  }
+}
+
+// RF-012-07: en cualquier campo, Intro cierra el teclado y nada más. En un botón lo activa, como siempre.
+function alPresionarIntro(evento) {
+  if (evento.target.tagName !== 'INPUT' || evento.isComposing) return
+  evento.preventDefault()
+  evento.target.blur()
+}
+
 async function agregarEjercicio() {
   error.value = ''
   try {
@@ -83,7 +100,7 @@ async function agregarEjercicio() {
       }
       ejercicio = await guardarEjercicio({ nombre: nombreNuevo.value, grupo: grupoNuevo.value })
     }
-    if (formulario.ejercicios.some((previsto) => previsto.ejercicio === ejercicio.id)) {
+    if (yaEsta(ejercicio)) {
       error.value = 'Ese ejercicio ya está en la rutina.'
       return
     }
@@ -112,7 +129,16 @@ function quitar(indice) {
 
 // --- Guardar ----------------------------------------------------------------
 
+/** RN-012-11 y 15: algo escrito en el buscador que no está en la rutina se perdería al guardar. */
+function exigirBuscadorResuelto() {
+  const escrito = nombreNuevo.value.trim()
+  if (escrito && !(delCatalogo.value && yaEsta(delCatalogo.value))) {
+    throw new ErrorDeValidacion('ejercicios', `“${escrito}” no está en la rutina. Agrégalo o borra el texto.`)
+  }
+}
+
 function validar() {
+  exigirBuscadorResuelto()
   // Las mismas reglas que el servidor, para avisar sin esperar a la red.
   validarNombreDeRutina(formulario.nombre)
   validarDias(formulario.dias)
@@ -147,7 +173,8 @@ async function guardar() {
     <!-- "Atrás" descarta lo no guardado, como el antiguo "Cancelar". -->
     <Encabezado :titulo="props.rutinaId ? 'Editar rutina' : 'Nueva rutina'" atras="Rutinas" @atras="emit('cancelar')" />
 
-    <form class="tarjeta" @submit.prevent="guardar">
+    <!-- RF-012-07: el formulario no se envía; guarda solo el botón "Guardar rutina". -->
+    <form class="tarjeta" @submit.prevent @keydown.enter="alPresionarIntro">
       <label class="campo">
         <span>Nombre</span>
         <input v-model="formulario.nombre" type="text" maxlength="50" placeholder="Ej.: Pecho" />
@@ -209,7 +236,13 @@ async function guardar() {
       </section>
 
       <div class="tarjeta">
-        <BuscadorDeEjercicio v-model="nombreNuevo" :opciones="opcionesDelCatalogo" etiqueta="Agregar ejercicio" placeholder="Busca en tu catálogo" />
+        <BuscadorDeEjercicio
+          v-model="nombreNuevo"
+          :opciones="opcionesDelCatalogo"
+          etiqueta="Agregar ejercicio"
+          placeholder="Busca en tu catálogo"
+          @keydown.enter="alPresionarIntroEnElBuscador"
+        />
         <label v-if="nombreNuevo.trim() && !delCatalogo" class="campo">
           <span>Es nuevo: elige su grupo muscular</span>
           <select v-model="grupoNuevo">
@@ -222,7 +255,7 @@ async function guardar() {
 
       <p v-if="error" class="mensaje mensaje--error" role="alert">{{ error }}</p>
 
-      <button class="boton boton--principal boton--ancho" type="submit" :disabled="guardando">
+      <button class="boton boton--principal boton--ancho" type="button" :disabled="guardando" @click="guardar">
         {{ guardando ? 'Guardando…' : 'Guardar rutina' }}
       </button>
     </form>
