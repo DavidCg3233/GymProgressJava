@@ -9,7 +9,7 @@ const CLAVE = 'cola'
 
 /**
  * @param {object}   dependencias
- * @param {object}   dependencias.almacen    Dónde se guarda la cola (leer, guardar).
+ * @param {object}   dependencias.almacen    Dónde se guarda la cola (leer, guardarJuntos).
  * @param {Function} dependencias.enviar     Envía una operación; lanza un error con `estado` si falla.
  * @param {Function} [dependencias.alCambiar] Recibe la cantidad de pendientes cada vez que cambia.
  * @param {Function} [dependencias.alAceptar] Recibe cada operación que el servidor aceptó (RF-012-06).
@@ -27,8 +27,8 @@ export function crearCola({ almacen, enviar, alCambiar = () => {}, alAceptar = (
     return carga
   }
 
-  async function guardar() {
-    await almacen.guardar(CLAVE, operaciones)
+  async function guardar(otros = {}) {
+    await almacen.guardarJuntos({ ...otros, [CLAVE]: operaciones })
     alCambiar(operaciones.length)
   }
 
@@ -73,14 +73,11 @@ export function crearCola({ almacen, enviar, alCambiar = () => {}, alAceptar = (
     }
   }
 
-  async function agregarVarios(nuevas) {
+  async function agregarVarios(nuevas, junto = () => ({})) {
     await cargar()
-    if (nuevas.length === 0) {
-      return
-    }
     // Sin esperas entre una y otra: nada de otra acción puede quedar en medio (RNF-012-01).
     nuevas.forEach(poner)
-    await guardar()
+    await guardar(junto())
   }
 
   async function intentar(operacion) {
@@ -102,7 +99,11 @@ export function crearCola({ almacen, enviar, alCambiar = () => {}, alAceptar = (
       return agregarVarios([operacion])
     },
 
-    /** Agrega al final, seguidos, todos los cambios de una misma acción. */
+    /**
+     * Agrega al final, seguidos, todos los cambios de una misma acción. `junto`
+     * devuelve lo que se guarda en la misma escritura: así, si la app se cierra a
+     * mitad, no queda en pantalla algo que nunca se va a enviar.
+     */
     agregarVarios,
 
     /** Envía lo pendiente. Si ya se está enviando, devuelve esa misma vuelta. */

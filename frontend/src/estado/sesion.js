@@ -64,8 +64,8 @@ const nuevoId = () => crypto.randomUUID()
 
 // --- Guardar y enviar -------------------------------------------------------
 
-function guardarLocal() {
-  return almacen.guardar(CLAVE_DEL_ESTADO, {
+const loDelCelular = () => ({
+  [CLAVE_DEL_ESTADO]: {
     sesion: estado.sesion,
     ultimaVez: estado.ultimaVez,
     catalogo: estado.catalogo,
@@ -74,8 +74,10 @@ function guardarLocal() {
     hechasHoy: estado.hechasHoy,
     records: estado.records,
     correccionesPerdidas: estado.correccionesPerdidas,
-  })
-}
+  },
+})
+
+const guardarLocal = () => almacen.guardarJuntos(loDelCelular())
 
 /** Lo usan las acciones de rutinas y catálogo para dejar sus cambios guardados en el celular. */
 export const guardarEstadoLocal = guardarLocal
@@ -90,12 +92,9 @@ function enTurno(accion) {
   return resultado
 }
 
-/** Guarda en el celular los envíos de una acción y los manda. */
+/** Guarda en el celular la acción y sus envíos, en una sola escritura, y los manda. */
 async function registrar(...envios) {
-  await enTurno(async () => {
-    await guardarLocal()
-    await cola.agregarVarios(envios)
-  })
+  await enTurno(() => cola.agregarVarios(envios, loDelCelular))
   if (envios.length > 0) {
     await sincronizar()
   }

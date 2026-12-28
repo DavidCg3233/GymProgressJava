@@ -4,7 +4,7 @@
 // El servidor es falso y controlable: puede estar arriba o "sin señal".
 // El almacén del celular es un IndexedDB simulado que persiste entre "aperturas".
 
-import { IDBFactory } from 'fake-indexeddb'
+import { IDBFactory, IDBObjectStore as FDBObjectStore } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ErrorDeApi } from '../datos/api.js'
@@ -922,5 +922,38 @@ describe('terminar con series cambiadas (RF-012-03, 04)', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('T-012-05: cerrar la app a mitad de un guardado (RF-012-02, RNF-012-01)', () => {
+  /** Desde ahora solo se completan las primeras `cantidad` escrituras; las demás, como si la app ya no estuviera. */
+  function cortarTras(cantidad) {
+    const vistas = new Set()
+    return vi.spyOn(FDBObjectStore.prototype, 'put').mockImplementation(function (...datos) {
+      vistas.add(this.transaction)
+      if ([...vistas].indexOf(this.transaction) >= cantidad) throw new Error('La app se cerró.')
+      return ponerDeVerdad.apply(this, datos)
+    })
+  }
+  const ponerDeVerdad = FDBObjectStore.prototype.put
+
+  it.each([0, 1, 2, 3])('con %i escrituras hechas, lo que se ve confirmado llega al servidor', async (escrituras) => {
+    const app = await abrirApp()
+    app.empezarSesionLibre()
+    await app.agregarEjercicio('Sprint', 'Pierna')
+    const ejercicio = app.estado.sesion.ejercicios[0]
+    servidor.conectado = false
+
+    const corte = cortarTras(escrituras)
+    await app.confirmarSerie(ejercicio, ejercicio.series[0], { peso: 53, reps: 9 }).catch(() => {})
+    corte.mockRestore()
+
+    servidor.conectado = true
+    const despues = await abrirApp()
+    await despues.sincronizar()
+
+    const enPantalla = despues.estado.sesion.ejercicios[0].series.filter((serie) => serie.confirmada).length
+    const enElServidor = servidor.recibidas.filter(({ url }) => url.startsWith('/api/series/')).length
+    expect(enElServidor).toBe(enPantalla)
   })
 })

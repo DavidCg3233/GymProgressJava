@@ -36,17 +36,24 @@ export function crearAlmacen() {
     })
   }
 
+  /** Guarda varias claves en una sola escritura: quedan todas o ninguna, aunque la app se cierre. */
+  async function guardarJuntos(valores) {
+    // Copia en datos simples: los objetos reactivos de Vue no se pueden guardar tal cual,
+    // y así un cambio posterior al objeto no altera lo guardado.
+    const copias = Object.entries(JSON.parse(JSON.stringify(valores)))
+    await operar('readwrite', (tabla) => copias.map(([clave, copia]) => tabla.put(copia, clave)).at(-1))
+  }
+
   return {
     async leer(clave) {
       return (await operar('readonly', (tabla) => tabla.get(clave))) ?? null
     },
 
-    async guardar(clave, valor) {
-      // Copia en datos simples: los objetos reactivos de Vue no se pueden guardar tal cual,
-      // y así un cambio posterior al objeto no altera lo guardado.
-      const copia = JSON.parse(JSON.stringify(valor))
-      await operar('readwrite', (tabla) => tabla.put(copia, clave))
+    guardar(clave, valor) {
+      return guardarJuntos({ [clave]: valor })
     },
+
+    guardarJuntos,
 
     async borrarTodo() {
       await operar('readwrite', (tabla) => tabla.clear())

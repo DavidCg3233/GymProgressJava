@@ -12,7 +12,7 @@ function almacenEnMemoria() {
   const datos = new Map()
   return {
     leer: async (clave) => structuredClone(datos.get(clave) ?? null),
-    guardar: async (clave, valor) => void datos.set(clave, structuredClone(valor)),
+    guardarJuntos: async (valores) => Object.entries(valores).forEach(([clave, valor]) => datos.set(clave, structuredClone(valor))),
     borrarTodo: async () => datos.clear(),
   }
 }
