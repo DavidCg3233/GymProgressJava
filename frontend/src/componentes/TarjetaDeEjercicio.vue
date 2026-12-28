@@ -118,16 +118,6 @@ function guardarNota() {
 </template>
 
 <style scoped>
-.deshacer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-left: var(--espacio-3);
-  border-radius: var(--radio);
-  background: var(--superficie-2);
-  font-size: 15px;
-}
-
 .ejercicio {
   /* La sesión es la pantalla más densa (DESIGN.md, Fila de serie): 12 de aire a los lados. */
   padding: var(--espacio-3);

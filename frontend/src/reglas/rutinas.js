@@ -2,6 +2,7 @@
 
 import { claveDeEjercicio } from './ejercicios.js'
 import { ErrorDeValidacion } from './errores.js'
+import { valorEscrito } from './series.js'
 import { exigirTexto } from './textos.js'
 
 // RN-002-01.
@@ -74,6 +75,20 @@ export function validarSeriesPrevistas(valor) {
     throw new ErrorDeValidacion('series', `Las series previstas van de ${SERIES_PREVISTAS_MINIMAS} a ${SERIES_PREVISTAS_MAXIMAS}.`)
   }
   return valor
+}
+
+const VALORES = ['series', 'reps', 'tiempo', 'distancia', 'peso']
+
+/**
+ * RN-012-13: lo que el usuario puede cambiar de una rutina, en un texto que se compara.
+ * El orden de los días no cuenta; el de los ejercicios, sí.
+ */
+export function huellaDeRutina({ nombre, dias, ejercicios }) {
+  return JSON.stringify([
+    nombre.trim(),
+    [...dias].sort((a, b) => a - b),
+    ejercicios.map((previsto) => [previsto.ejercicio, ...VALORES.map((campo) => valorEscrito(campo, previsto[campo]))]),
+  ])
 }
 
 /**

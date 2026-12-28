@@ -76,6 +76,8 @@
   /* Sombras (T-007-19): solo dos, siempre con desplazamiento y desenfoque.
    * La pestaña elegida de un control segmentado, y lo que flota (el menú de cuenta). */
   --sombra-elegida: 0 1px 3px rgba(0, 0, 0, 0.5);
+  /* Lo que oscurece la pantalla detrás de una pregunta (Pregunta.vue). */
+  --velo: rgba(0, 0, 0, 0.6);
   --sombra-flotante: 0 12px 32px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
 
   /*

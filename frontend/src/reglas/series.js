@@ -205,3 +205,23 @@ function conDecima(decimas) {
   const decima = decimas % 10
   return decima ? `${enteros},${decima}` : String(enteros)
 }
+
+/**
+ * Un valor escrito en pantalla, para comparar: "53,0" es 53, "1:30" es 90 y vacío es
+ * null. Lo que no se entiende queda como se escribió. No valida.
+ */
+export function valorEscrito(campo, escrito) {
+  const texto = String(escrito ?? '').trim()
+  if (texto === '') {
+    return null
+  }
+  if (campo === 'tiempo' && texto.includes(':')) {
+    try {
+      return leerTiempo(texto) / 10
+    } catch {
+      return texto
+    }
+  }
+  const numero = Number(texto.replace(',', '.'))
+  return Number.isNaN(numero) ? texto : numero
+}

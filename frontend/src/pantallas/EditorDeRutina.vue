@@ -1,17 +1,22 @@
 <script setup>
 // Editor de rutina (T-002-15 · RF-002-03, 04, 08, 09, 20 · RNF-002-01).
-import { computed, reactive, ref } from 'vue'
+import { computed, onUnmounted, reactive, ref } from 'vue'
 
 import Encabezado from '../componentes/Encabezado.vue'
 import BuscadorDeEjercicio from '../componentes/BuscadorDeEjercicio.vue'
 import PasoNumerico from '../componentes/PasoNumerico.vue'
+import Pregunta from '../componentes/Pregunta.vue'
+import { usarPausaDeToques } from '../componentes/pausaDeToques.js'
 import { guardarEjercicio, guardarRutina } from '../estado/rutinas.js'
 import { estado } from '../estado/sesion.js'
+import { descartarYSalir, salida, seguirEditando, vigilarSalida } from '../navegacion/salida.js'
 import { claveDeEjercicio, nombreDeCualidad } from '../reglas/ejercicios.js'
+import { ErrorDeValidacion } from '../reglas/errores.js'
 import { nuevoPrevisto, validarPrevisto } from '../reglas/previsto.js'
 import { recordDe as recordDeLaDistancia, referencia } from '../reglas/progreso.js'
 import {
   DIAS_DE_LA_SEMANA,
+  huellaDeRutina,
   NOMBRES_DE_LOS_DIAS,
   validarDias,
   validarEjerciciosDeRutina,
@@ -49,6 +54,10 @@ const formulario = reactive({
   ejercicios: (original?.ejercicios ?? []).map(conReferencia),
 })
 
+// RF-012-11: se compara con lo que se vio al abrir, con la subida por récord ya puesta (RN-012-13).
+const alAbrir = huellaDeRutina(formulario)
+onUnmounted(vigilarSalida(() => huellaDeRutina(formulario) !== alAbrir))
+
 const error = ref('')
 const guardando = ref(false)
 
@@ -71,8 +80,53 @@ const delCatalogo = computed(() =>
   estado.catalogo.ejercicios.find((ejercicio) => claveDeEjercicio(ejercicio.nombre) === claveDeEjercicio(nombreNuevo.value)),
 )
 
+const yaEsta = (ejercicio) => formulario.ejercicios.some((previsto) => previsto.ejercicio === ejercicio.id)
+
+// RN-012-10: confirma qué entró, porque el buscador se vacía de una vez.
+const agregado = ref('')
+
+/** RF-012-08: entra al final con sus valores de siempre; repetido, solo avisa. En los dos casos se vacía el buscador. */
+function agregarDelCatalogo(ejercicio) {
+  error.value = ''
+  agregado.value = ''
+  nombreNuevo.value = ''
+  grupoNuevo.value = ''
+  if (yaEsta(ejercicio)) {
+    error.value = 'Ese ejercicio ya está en la rutina.'
+    return
+  }
+  // RF-008-01: con récord, se proponen su peso y sus reps (o su tiempo).
+  const record = recordDe({ nombre: ejercicio.nombre, gana: ejercicio.gana, distancia: null })
+  if (quitado.value?.previsto.ejercicio === ejercicio.id) {
+    olvidarQuitado() // Ya volvió: deshacer lo repetiría.
+  }
+  formulario.ejercicios.push(nuevoPrevisto(ejercicio, nombreDeGrupo(ejercicio.grupo), record))
+  agregado.value = `${ejercicio.nombre}, agregado`
+}
+
+function elegirSugerencia(ejercicio) {
+  agregarDelCatalogo(ejercicio)
+  // Cierra el teclado para ver lo agregado; al volver a tocar el buscador, salen las sugerencias.
+  document.activeElement?.blur()
+}
+
+// RN-012-09: Intro en el buscador agrega solo si es el nombre exacto de un ejercicio del catálogo.
+function alPresionarIntroEnElBuscador(evento) {
+  if (!evento.isComposing && delCatalogo.value) {
+    agregarDelCatalogo(delCatalogo.value)
+  }
+}
+
+// RF-012-07: en cualquier campo, Intro cierra el teclado y nada más. En un botón lo activa, como siempre.
+function alPresionarIntro(evento) {
+  if (evento.target.tagName !== 'INPUT' || evento.isComposing) return
+  evento.preventDefault()
+  evento.target.blur()
+}
+
 async function agregarEjercicio() {
   error.value = ''
+  agregado.value = ''
   try {
     let ejercicio = delCatalogo.value
     if (!ejercicio) {
@@ -83,15 +137,7 @@ async function agregarEjercicio() {
       }
       ejercicio = await guardarEjercicio({ nombre: nombreNuevo.value, grupo: grupoNuevo.value })
     }
-    if (formulario.ejercicios.some((previsto) => previsto.ejercicio === ejercicio.id)) {
-      error.value = 'Ese ejercicio ya está en la rutina.'
-      return
-    }
-    // RF-008-01: con récord, se proponen su peso y sus reps (o su tiempo).
-    const record = recordDe({ nombre: ejercicio.nombre, gana: ejercicio.gana, distancia: null })
-    formulario.ejercicios.push(nuevoPrevisto(ejercicio, nombreDeGrupo(ejercicio.grupo), record))
-    nombreNuevo.value = ''
-    grupoNuevo.value = ''
+    agregarDelCatalogo(ejercicio)
   } catch (fallo) {
     error.value = fallo.sinConexion ? 'Para crear un ejercicio necesitas conexión.' : fallo.mensaje
   }
@@ -106,13 +152,47 @@ function mover(indice, desplazamiento) {
   ;[lista[indice], lista[destino]] = [lista[destino], lista[indice]]
 }
 
-function quitar(indice) {
-  formulario.ejercicios.splice(indice, 1)
+// RF-012-10: como en la sesión, un doble toque quita uno solo y se puede deshacer 5 segundos (RN-008-09).
+const DURACION_DE_DESHACER = 5_000
+const { enPausa, cuentaElToque } = usarPausaDeToques()
+const quitado = ref(null) // { previsto, indice }
+let temporizador = null
+
+function olvidarQuitado() {
+  clearTimeout(temporizador)
+  quitado.value = null
 }
+
+function quitar(indice) {
+  if (!cuentaElToque()) return
+  olvidarQuitado()
+  agregado.value = ''
+  const [previsto] = formulario.ejercicios.splice(indice, 1)
+  quitado.value = { previsto, indice }
+  temporizador = setTimeout(olvidarQuitado, DURACION_DE_DESHACER)
+}
+
+/** RN-012-12: vuelve a su lugar tal como estaba. No guarda la rutina. */
+function deshacer() {
+  const { previsto, indice } = quitado.value
+  olvidarQuitado()
+  formulario.ejercicios.splice(indice, 0, previsto)
+}
+
+onUnmounted(olvidarQuitado)
 
 // --- Guardar ----------------------------------------------------------------
 
+/** RN-012-11 y 15: algo escrito en el buscador que no está en la rutina se perdería al guardar. */
+function exigirBuscadorResuelto() {
+  const escrito = nombreNuevo.value.trim()
+  if (escrito && !(delCatalogo.value && yaEsta(delCatalogo.value))) {
+    throw new ErrorDeValidacion('ejercicios', `“${escrito}” no está en la rutina. Agrégalo o borra el texto.`)
+  }
+}
+
 function validar() {
+  exigirBuscadorResuelto()
   // Las mismas reglas que el servidor, para avisar sin esperar a la red.
   validarNombreDeRutina(formulario.nombre)
   validarDias(formulario.dias)
@@ -122,6 +202,7 @@ function validar() {
 
 async function guardar() {
   error.value = ''
+  agregado.value = ''
   let ejercicios
   try {
     ejercicios = validar()
@@ -144,10 +225,11 @@ async function guardar() {
 
 <template>
   <main class="pantalla">
-    <!-- "Atrás" descarta lo no guardado, como el antiguo "Cancelar". -->
+    <!-- "Atrás" descarta lo no guardado, como el antiguo "Cancelar"; si hay cambios, antes pregunta. -->
     <Encabezado :titulo="props.rutinaId ? 'Editar rutina' : 'Nueva rutina'" atras="Rutinas" @atras="emit('cancelar')" />
 
-    <form class="tarjeta" @submit.prevent="guardar">
+    <!-- RF-012-07: el formulario no se envía; guarda solo el botón "Guardar rutina". -->
+    <form class="tarjeta" @submit.prevent @keydown.enter="alPresionarIntro">
       <label class="campo">
         <span>Nombre</span>
         <input v-model="formulario.nombre" type="text" maxlength="50" placeholder="Ej.: Pecho" />
@@ -169,47 +251,61 @@ async function guardar() {
         </button>
       </fieldset>
 
-      <section v-for="(previsto, indice) in formulario.ejercicios" :key="previsto.ejercicio" class="previsto">
-        <div class="fila fila--separada">
-          <div>
-            <strong>{{ indice + 1 }}. {{ previsto.nombre }}</strong>
-            <span v-if="cualidadDe(previsto)" class="previsto__cualidad">{{ cualidadDe(previsto) }}</span>
-            <p class="suave">
-              {{ previsto.grupo }}<template v-if="previsto.control === 'tiempo'"> · {{ DE_TIEMPO[previsto.gana] }}</template>
-            </p>
-            <!-- RF-008-01, 02: el récord a la vista, y si la referencia ya subió con él. -->
-            <p v-if="recordDe(previsto)" class="previsto__record">
-              {{ textoDeRecord(recordDe(previsto)) }}<span v-if="previsto.subioConRecord"> · subió con tu récord</span>
-            </p>
+      <div v-if="formulario.ejercicios.length > 0" class="editor__ejercicios" :class="{ 'sin-toques': enPausa }">
+        <section v-for="(previsto, indice) in formulario.ejercicios" :key="previsto.ejercicio" class="previsto">
+          <div class="fila fila--separada">
+            <div>
+              <strong>{{ indice + 1 }}. {{ previsto.nombre }}</strong>
+              <span v-if="cualidadDe(previsto)" class="previsto__cualidad">{{ cualidadDe(previsto) }}</span>
+              <p class="suave">
+                {{ previsto.grupo }}<template v-if="previsto.control === 'tiempo'"> · {{ DE_TIEMPO[previsto.gana] }}</template>
+              </p>
+              <!-- RF-008-01, 02: el récord a la vista, y si la referencia ya subió con él. -->
+              <p v-if="recordDe(previsto)" class="previsto__record">
+                {{ textoDeRecord(recordDe(previsto)) }}<span v-if="previsto.subioConRecord"> · subió con tu récord</span>
+              </p>
+            </div>
+            <div class="fila">
+              <button class="boton boton--texto" type="button" :aria-label="`Subir ${previsto.nombre}`" :disabled="indice === 0" @click="mover(indice, -1)">↑</button>
+              <button
+                class="boton boton--texto"
+                type="button"
+                :aria-label="`Bajar ${previsto.nombre}`"
+                :disabled="indice === formulario.ejercicios.length - 1"
+                @click="mover(indice, 1)"
+              >
+                ↓
+              </button>
+              <button class="boton boton--texto" type="button" :aria-label="`Quitar ${previsto.nombre}`" @click="quitar(indice)">✕</button>
+            </div>
           </div>
-          <div class="fila">
-            <button class="boton boton--texto" type="button" :aria-label="`Subir ${previsto.nombre}`" :disabled="indice === 0" @click="mover(indice, -1)">↑</button>
-            <button
-              class="boton boton--texto"
-              type="button"
-              :aria-label="`Bajar ${previsto.nombre}`"
-              :disabled="indice === formulario.ejercicios.length - 1"
-              @click="mover(indice, 1)"
-            >
-              ↓
-            </button>
-            <button class="boton boton--texto" type="button" :aria-label="`Quitar ${previsto.nombre}`" @click="quitar(indice)">✕</button>
+          <div class="previsto__valores">
+            <PasoNumerico v-model="previsto.series" etiqueta="series" :paso="1" :minimo="1" :maximo="10" />
+            <!-- RF-011-04: por tiempo, tiempo con −5 s / +5 s y distancia opcional en lugar de reps. -->
+            <template v-if="previsto.control === 'tiempo'">
+              <PasoNumerico v-model="previsto.tiempo" etiqueta="s" nombre="segundos" :paso="5" :minimo="1" :maximo="3600" decimales />
+              <PasoNumerico v-model="previsto.distancia" etiqueta="m" nombre="metros" :paso="50" :minimo="50" :maximo="50000" />
+            </template>
+            <PasoNumerico v-else v-model="previsto.reps" etiqueta="reps" :paso="1" :minimo="1" :maximo="100" />
+            <PasoNumerico v-model="previsto.peso" etiqueta="kg" :paso="0.5" :minimo="0" :maximo="500" decimales />
           </div>
-        </div>
-        <div class="previsto__valores">
-          <PasoNumerico v-model="previsto.series" etiqueta="series" :paso="1" :minimo="1" :maximo="10" />
-          <!-- RF-011-04: por tiempo, tiempo con −5 s / +5 s y distancia opcional en lugar de reps. -->
-          <template v-if="previsto.control === 'tiempo'">
-            <PasoNumerico v-model="previsto.tiempo" etiqueta="s" nombre="segundos" :paso="5" :minimo="1" :maximo="3600" decimales />
-            <PasoNumerico v-model="previsto.distancia" etiqueta="m" nombre="metros" :paso="50" :minimo="50" :maximo="50000" />
-          </template>
-          <PasoNumerico v-else v-model="previsto.reps" etiqueta="reps" :paso="1" :minimo="1" :maximo="100" />
-          <PasoNumerico v-model="previsto.peso" etiqueta="kg" :paso="0.5" :minimo="0" :maximo="500" decimales />
-        </div>
-      </section>
+        </section>
+      </div>
+
+      <div v-if="quitado" class="deshacer editor__deshacer" role="status">
+        <span>{{ quitado.previsto.nombre }}, quitado</span>
+        <button class="boton boton--texto" type="button" @click="deshacer">Deshacer</button>
+      </div>
 
       <div class="tarjeta">
-        <BuscadorDeEjercicio v-model="nombreNuevo" :opciones="opcionesDelCatalogo" etiqueta="Agregar ejercicio" placeholder="Busca en tu catálogo" />
+        <BuscadorDeEjercicio
+          v-model="nombreNuevo"
+          :opciones="opcionesDelCatalogo"
+          etiqueta="Agregar ejercicio"
+          placeholder="Busca en tu catálogo"
+          @elegir="elegirSugerencia"
+          @keydown.enter="alPresionarIntroEnElBuscador"
+        />
         <label v-if="nombreNuevo.trim() && !delCatalogo" class="campo">
           <span>Es nuevo: elige su grupo muscular</span>
           <select v-model="grupoNuevo">
@@ -218,18 +314,51 @@ async function guardar() {
           </select>
         </label>
         <button class="boton" type="button" :disabled="!nombreNuevo.trim()" @click="agregarEjercicio">Agregar</button>
+        <p class="suave editor__agregado" role="status">{{ agregado }}</p>
       </div>
 
       <p v-if="error" class="mensaje mensaje--error" role="alert">{{ error }}</p>
 
-      <button class="boton boton--principal boton--ancho" type="submit" :disabled="guardando">
+      <button class="boton boton--principal boton--ancho" type="button" :disabled="guardando" @click="guardar">
         {{ guardando ? 'Guardando…' : 'Guardar rutina' }}
       </button>
     </form>
+
+    <Pregunta
+      v-if="salida.preguntando"
+      titulo="¿Descartar los cambios de esta rutina?"
+      quedarse="Seguir editando"
+      perder="Descartar"
+      @quedarse="seguirEditando"
+      @perder="descartarYSalir"
+    />
   </main>
 </template>
 
 <style scoped>
+/* Siempre presente, para que el lector de pantalla anuncie el cambio; vacío no ocupa espacio. */
+.editor__agregado:empty {
+  margin-top: calc(-1 * var(--espacio-3));
+}
+
+.editor__ejercicios {
+  display: grid;
+  gap: var(--espacio-3);
+}
+
+/* La rutina puede ser más alta que la pantalla: flota sobre la barra, siempre a la
+   vista. Al final de la página cabe debajo de "Guardar rutina", sin taparlo. */
+.editor__deshacer {
+  position: fixed;
+  left: var(--espacio-4);
+  right: var(--espacio-4);
+  bottom: var(--sobre-la-barra);
+  z-index: 5;
+  max-width: 32rem;
+  margin: 0 auto;
+  box-shadow: var(--sombra-flotante);
+}
+
 .dias {
   border: 0;
   margin: 0;

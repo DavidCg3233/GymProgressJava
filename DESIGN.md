@@ -81,7 +81,7 @@ Todos los números llevan **`font-variant-numeric: tabular-nums`** (RN-007-03), 
 - **Rejilla de 4 pt:** 4, 8, 12, 16, 20, 24, 32. El margen lateral es de 16 (12 en la sesión en curso, ver Fila de serie); entre grupos van 24.
 - **Radios:** 10 para controles y 14 para grupos. Nada es una píldora, salvo la franja de sesión.
 - **Profundidad sin sombras:** la superficie se separa del fondo solo por el color. La barra y la franja llevan un velo de fondo al 85 % con desenfoque, como en iOS, y una línea de 1 px arriba.
-  - *(pulido)* **Dos excepciones**, ambas con desplazamiento y desenfoque (nunca un halo): `--sombra-elegida` en la pestaña elegida del control segmentado y `--sombra-flotante` en lo que flota sobre la pantalla (el menú de cuenta).
+  - *(pulido)* **Dos excepciones**, ambas con desplazamiento y desenfoque (nunca un halo): `--sombra-elegida` en la pestaña elegida del control segmentado y `--sombra-flotante` en lo que flota sobre la pantalla (el menú de cuenta y el "Deshacer" del editor de rutinas).
   - *(pulido, T-007-26)* **Reemplazado por "Luz de una sola fuente"**: la luz viene de arriba y al centro, como un foco sobre la barra.
     - El fondo lleva un velo cálido arriba (`--luz-ambiente`) que se desplaza con la página.
     - Cada superficie (`.tarjeta`, `.grupo`) tiene un borde completo en degradado, más claro arriba que abajo, y una sombra baja (`--sombra-superficie`). En oscuro la sombra casi no se ve: la luz se lee en el borde de arriba.
