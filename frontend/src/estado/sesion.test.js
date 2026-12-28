@@ -542,6 +542,21 @@ describe('T-008-10: quitar y deshacer viajan en un orden que el servidor acepta 
     ])
   })
 
+  it('T-012-02: "Deshacer" se puede ofrecer al instante, sin esperar al servidor (RF-012-05)', async () => {
+    const { app, ejercicio, ids } = await tresConfirmadas()
+    const { pedir } = await import('../datos/api.js')
+    let responder
+    pedir.mockImplementationOnce(() => new Promise((resolver) => (responder = resolver)))
+    let quitada = null
+
+    const enviando = app.quitarSerie(ejercicio, ejercicio.series[0], (resultado) => (quitada = resultado))
+
+    expect(quitada.serie.id).toBe(ids[0])
+    await vi.waitFor(() => expect(responder).toBeTypeOf('function'))
+    responder({})
+    await enviando
+  })
+
   it('quitar una serie sin confirmar no envía nada', async () => {
     const app = await abrirApp()
     app.empezarSesionLibre()

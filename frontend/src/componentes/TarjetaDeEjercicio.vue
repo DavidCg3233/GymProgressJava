@@ -4,6 +4,7 @@ import { onUnmounted, ref } from 'vue'
 
 import { agregarSerie, anotarEjercicio, deshacerQuitarSerie, quitarSerie } from '../estado/sesion.js'
 import { LARGO_MAXIMO_NOTA } from '../reglas/textos.js'
+import { crearGuardaDeToques } from '../reglas/toques.js'
 import FilaDeSerie from './FilaDeSerie.vue'
 
 const props = defineProps({ ejercicio: { type: Object, required: true } })
@@ -32,15 +33,20 @@ function olvidarQuitada() {
   quitada.value = null
 }
 
-async function quitar(serie) {
+// RF-012-05: al quitar una serie, la siguiente queda bajo el dedo; un doble toque no se la lleva.
+const cuentaElToque = crearGuardaDeToques()
+
+function quitar(serie) {
+  if (!cuentaElToque()) {
+    return
+  }
   error.value = ''
   olvidarQuitada()
   const numero = serie.numero
-  const resultado = await quitarSerie(props.ejercicio, serie)
-  if (resultado) {
+  quitarSerie(props.ejercicio, serie, (resultado) => {
     quitada.value = { quitada: resultado, numero }
     temporizador = setTimeout(olvidarQuitada, DURACION_DE_DESHACER)
-  }
+  })
 }
 
 async function deshacer() {

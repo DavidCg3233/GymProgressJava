@@ -284,17 +284,19 @@ function subirRecordDeTiempo(ejercicio, serie) {
 
 /**
  * RF-008-08: quita la serie y numera las demás seguidas. Devuelve lo necesario
- * para deshacer (RF-008-09).
+ * para deshacer (RF-008-09); `alQuitar` lo recibe al instante, sin esperar al
+ * servidor: con mala señal, "Deshacer" también sale enseguida (RF-012-05).
  *
  * El servidor no admite dos series con el mismo número, así que el orden importa:
  * primero se borra la quitada y luego bajan las de atrás, de la primera a la última.
  * Solo viajan las confirmadas: las pendientes viven solo en el celular.
  */
-export async function quitarSerie(ejercicio, serie) {
+export async function quitarSerie(ejercicio, serie, alQuitar = () => {}) {
   const quitada = modelo.quitarSerie(ejercicio, serie.id)
   if (!quitada) {
     return null
   }
+  alQuitar(quitada)
   const momento = new Date()
   const envios = []
   if (quitada.serie.confirmada) {
