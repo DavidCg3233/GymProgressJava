@@ -165,11 +165,13 @@ const conFranja = computed(() => conBarra.value && muestraFranja(vistaVisible.va
 </template>
 
 <style>
+/* --libre-abajo: desde dónde se ve el contenido, sobre la barra y la franja. */
 .app--con-barra {
-  padding-bottom: calc(var(--alto-barra) + env(safe-area-inset-bottom) + var(--espacio-4));
+  --libre-abajo: calc(var(--alto-barra) + env(safe-area-inset-bottom) + var(--espacio-4));
+  padding-bottom: var(--libre-abajo);
 }
 
 .app--con-franja {
-  padding-bottom: calc(var(--alto-barra) + var(--alto-franja) + env(safe-area-inset-bottom) + var(--espacio-6));
+  --libre-abajo: calc(var(--alto-barra) + var(--alto-franja) + env(safe-area-inset-bottom) + var(--espacio-6));
 }
 </style>

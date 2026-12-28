@@ -444,6 +444,17 @@ button.grupo__fila:active {
   color: var(--error);
 }
 
+/* Lo que se acaba de quitar, con su "Deshacer": en la sesión y en el editor de rutinas. */
+.deshacer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-left: var(--espacio-3);
+  border-radius: var(--radio);
+  background: var(--superficie-2);
+  font-size: 15px;
+}
+
 /* RN-012-07: lo que se ignora un momento después de quitar algo (pausaDeToques.js). */
 .sin-toques {
   pointer-events: none;
