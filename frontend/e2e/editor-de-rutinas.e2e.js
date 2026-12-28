@@ -68,8 +68,7 @@ async function nueva(pagina, nombre) {
 }
 
 async function agregar(pagina, nombre) {
-  // Sin la última letra: el nombre completo no se sugiere a sí mismo (RN-008-10).
-  await buscador(pagina).fill(nombre.slice(0, -1))
+  await buscador(pagina).fill(nombre)
   await pagina.getByRole('option', { name: nombre }).first().click()
 }
 
@@ -106,6 +105,35 @@ test('CA-012-07a, 07b y 07c: Intro nunca guarda; en el buscador agrega solo si e
   await buscador(page).press('Enter')
   expect(await nombres(page)).toEqual(['Sentadilla', 'Remo con barra'])
   await expect(buscador(page)).toHaveValue('')
+})
+
+test('B-07 y B-08: el nombre exacto se sugiere, y cada aviso dice qué corregir y se quita al corregirlo', async ({ context, page }) => {
+  await nueva(page, '')
+  await guardar(page).click()
+  await expect(page.getByRole('alert')).toHaveText('Escribe el nombre de la rutina.')
+  await page.getByRole('textbox', { name: 'Nombre' }).fill('Pierna')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+
+  await agregar(page, 'Sentadilla')
+  await agregar(page, 'Prensa')
+  const peso = page.locator('.previsto', { hasText: 'Prensa' }).getByRole('textbox', { name: 'kg' })
+  await peso.fill('20 kilos')
+  await guardar(page).click()
+  await expect(page.getByRole('alert')).toHaveText('Prensa: el peso debe ser un número.')
+  await peso.fill('20')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+
+  // Un nombre que no está en el catálogo pide su grupo; al elegirlo, el aviso se va.
+  await buscador(page).fill('Zancada inventada')
+  await page.getByRole('button', { name: 'Agregar', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('Elige el grupo muscular del ejercicio nuevo.')
+  await page.getByLabel('Es nuevo: elige su grupo muscular').selectOption({ label: 'Pierna' })
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await buscador(page).fill('')
+
+  await guardar(page).click()
+  await expect(page.getByRole('heading', { name: 'Mis rutinas' })).toBeVisible()
+  expect((await rutinas(context))[0].ejercicios.map(({ nombre, peso: kilos }) => [nombre, kilos])).toEqual([['Sentadilla', 0], ['Prensa', 20]])
 })
 
 test('CA-012-08a y 08b: tocar una sugerencia agrega el ejercicio, una sola vez', async ({ context, page }) => {

@@ -2,6 +2,7 @@
 // Por reps: series, reps y peso. Por tiempo (RF-011-04): series, tiempo,
 // distancia opcional y peso. El tiempo viaja en segundos, como en la API.
 
+import { ErrorDeValidacion } from './errores.js'
 import { validarSeriesPrevistas } from './rutinas.js'
 import { leerTiempo, validarDistancia, validarPeso, validarRepeticiones, validarTiempo } from './series.js'
 
@@ -13,6 +14,19 @@ export function validarPrevisto(previsto) {
   }
   const decimas = typeof previsto.tiempo === 'string' ? leerTiempo(previsto.tiempo) : validarTiempo(previsto.tiempo)
   return { ...base, tiempo: decimas / 10, distancia: validarDistancia(previsto.distancia), peso: validarPeso(previsto.peso) }
+}
+
+/** Todos los de la rutina, en orden. RNF-USA-02: el error dice en cuál ejercicio. */
+export function validarPrevistos(previstos) {
+  return previstos.map((previsto) => {
+    try {
+      return validarPrevisto(previsto)
+    } catch (fallo) {
+      if (!(fallo instanceof ErrorDeValidacion)) throw fallo
+      const [primera, ...resto] = fallo.mensaje
+      throw new ErrorDeValidacion(fallo.campo, `${previsto.nombre}: ${primera.toLowerCase()}${resto.join('')}`)
+    }
+  })
 }
 
 /**
