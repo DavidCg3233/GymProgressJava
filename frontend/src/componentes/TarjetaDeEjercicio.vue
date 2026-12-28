@@ -4,8 +4,8 @@ import { onUnmounted, ref } from 'vue'
 
 import { agregarSerie, anotarEjercicio, deshacerQuitarSerie, quitarSerie } from '../estado/sesion.js'
 import { LARGO_MAXIMO_NOTA } from '../reglas/textos.js'
-import { crearGuardaDeToques } from '../reglas/toques.js'
 import FilaDeSerie from './FilaDeSerie.vue'
+import { usarPausaDeToques } from './pausaDeToques.js'
 
 const props = defineProps({ ejercicio: { type: Object, required: true } })
 
@@ -33,8 +33,8 @@ function olvidarQuitada() {
   quitada.value = null
 }
 
-// RF-012-05: al quitar una serie, la siguiente queda bajo el dedo; un doble toque no se la lleva.
-const cuentaElToque = crearGuardaDeToques()
+// RF-012-05: al quitar una serie, otra queda bajo el dedo; un doble toque no se la lleva ni la cambia.
+const { enPausa, cuentaElToque } = usarPausaDeToques()
 
 function quitar(serie) {
   if (!cuentaElToque()) {
@@ -80,7 +80,7 @@ function guardarNota() {
       La última vez: “{{ props.ejercicio.notaAnterior }}”
     </p>
 
-    <div class="ejercicio__series">
+    <div class="ejercicio__series" :class="{ 'sin-toques': enPausa }">
       <FilaDeSerie
         v-for="serie in props.ejercicio.series"
         :key="serie.id"

@@ -6,7 +6,7 @@
 
 import { expect, test } from '@playwright/test'
 
-import { entrar, saludo, TEMPORAL } from './ayudas.js'
+import { borrarSesiones, entrar, saludo, TEMPORAL } from './ayudas.js'
 
 test.skip(!TEMPORAL && !process.env.E2E_CONTRASENA, 'Falta E2E_CONTRASENA_TEMPORAL o E2E_CONTRASENA.')
 
@@ -50,18 +50,10 @@ test.beforeEach(async ({ page }) => {
   await entrar(page)
 })
 
-test.afterEach(async ({ page }) => {
+test.afterEach(async ({ context, page }) => {
   await page.unrouteAll({ behavior: 'wait' })
-  await page.evaluate(async () => {
-    const token = document.cookie.match(/csrftoken=([^;]+)/)?.[1] ?? ''
-    const { sesiones } = await (await fetch('/api/sesiones/?pagina=1')).json()
-    // Si la prueba falló a la mitad, su sesión sigue en curso y haría fallar a la siguiente.
-    const { sesion_en_curso: enCurso } = await (await fetch('/api/arranque/')).json()
-    for (const { id } of [...sesiones, ...(enCurso ? [enCurso] : [])]) {
-      await fetch(`/api/sesiones/${id}/`, { method: 'DELETE', headers: { 'X-CSRFToken': token } })
-    }
-  })
-  expect(await totalDeSesiones(page)).toBe(0)
+  await page.close() // Que la app no siga enviando mientras se borra.
+  await borrarSesiones(context)
 })
 
 test('CA-012-01a, 02a y 03a: una corrección sin confirmar se ve, sobrevive a recargar y al terminar se pregunta', async ({ page }) => {
@@ -162,6 +154,26 @@ test('CA-012-05a y 05b: un doble toque en "Quitar" quita una serie; un segundo d
 test.describe('con la conexión lenta', () => {
   // El service worker atendería las peticiones y la demora no se aplicaría.
   test.use({ serviceWorkers: 'block' })
+
+  test('CA-012-05a: si "Enviando…" corre la pantalla, el doble toque no cae en otro control', async ({ page }) => {
+    await sesionCon(page, ['40', '15'], ['41', '14'], ['42', '13'])
+    const valores = () =>
+      page.locator('.serie').evaluateAll((filas) => filas.map((f) => [...f.querySelectorAll('input')].map((c) => c.value)))
+    await expect(page.getByText(/^Enviando/)).toBeHidden()
+    await page.route('**/api/**', async (ruta) => {
+      await new Promise((resolver) => setTimeout(resolver, 1000))
+      await ruta.continue()
+    })
+
+    // El aviso sale arriba entre un toque y el otro: "−" queda donde estaba "Quitar".
+    await page.getByRole('button', { name: 'Quitar serie 1' }).dblclick({ delay: 80 })
+
+    await expect(page.getByText(/^Enviando/)).toBeVisible()
+    expect(await valores()).toEqual([['41', '14'], ['42', '13']])
+    // "Deshacer" sí responde de una vez: no hace parte de lo que se ignora.
+    await page.getByRole('button', { name: 'Deshacer' }).click()
+    expect(await valores()).toEqual([['40', '15'], ['41', '14'], ['42', '13']])
+  })
 
   test('CA-012-06a: con la conexión lenta, "Tu progreso" cuenta la sesión recién terminada', async ({ page }) => {
     await sesionCon(page, ['60', '8'])

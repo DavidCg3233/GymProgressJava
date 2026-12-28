@@ -42,3 +42,27 @@ export async function entrar(pagina) {
   await pagina.locator('form button[type="submit"]').click()
   await expect(saludo(pagina)).toBeVisible()
 }
+
+/**
+ * Deja la cuenta de la prueba sin sesiones, también si la prueba falló a la mitad.
+ * Una sesión en curso no se puede eliminar (RF-006-15): primero se termina.
+ */
+export async function borrarSesiones(contexto) {
+  const token = (await contexto.cookies()).find((galleta) => galleta.name === 'csrftoken')?.value ?? ''
+  const headers = { 'X-CSRFToken': token }
+  const leer = async (url) => (await contexto.request.get(url)).json()
+
+  const { sesion_en_curso: enCurso } = await leer('/api/arranque/')
+  if (enCurso) {
+    const { nombre, inicio, nota } = enCurso
+    await contexto.request.put(`/api/sesiones/${enCurso.id}/`, {
+      headers,
+      data: { nombre, inicio, nota, fin: new Date().toISOString() },
+    })
+  }
+  for (const { id } of (await leer('/api/sesiones/')).sesiones) {
+    await contexto.request.delete(`/api/sesiones/${id}/`, { headers })
+  }
+  expect((await leer('/api/sesiones/')).sesiones).toEqual([])
+  expect((await leer('/api/arranque/')).sesion_en_curso).toBeNull()
+}

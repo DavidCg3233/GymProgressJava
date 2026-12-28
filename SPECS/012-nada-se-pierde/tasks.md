@@ -63,6 +63,7 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-28 | T-012-02 | CA-012-05a falló en Linux y con razón: entre los dos toques aparecía «Enviando…», la pantalla bajaba y el segundo toque caía en el «−» del peso (41 pasó a 40,5). Ahora la lista completa no responde durante 0,5 s; «Deshacer» sí. RN-012-07 ampliada. La limpieza de las pruebas termina primero la sesión en curso, porque el servidor no deja borrarla. | IA |
 | 2026-12-27 | T-012-08 | Las pruebas de antes y las 5 nuevas pasan en WebKit contra la imagen de producción. Dos hallazgos: CA-011-05b mostró una serie confirmada que nunca llegaba al servidor (B-03, ver T-012-05), y el recorrido a 375 px mostró el Inicio desplazado 150 px, con el encabezado tapando el aviso. Al terminar, el Inicio ahora se ve desde arriba. | IA |
 | 2026-12-27 | T-012-07 | CA-012-04a y 04b pasan. El aviso va aparte de `estado.aviso`, que se borra al sincronizar, y sobrevive a cerrar la app. | IA |
 | 2026-12-27 | T-012-06 | CA-012-03a, 03b y 03c pasan. Las series y el cierre llevan la misma hora, porque el servidor rechaza una serie posterior al cierre. | IA |
