@@ -50,11 +50,12 @@ Como el stack cambia (de escritorio a web), todo el código de la v1.0 entra aqu
 
 ## Bugs
 
-Ninguno todavía: un bug aparece cuando se prueba algo construido contra una spec y no cumple un criterio de aceptación. Se anotan aquí con el ID del criterio que falló (por ejemplo, `CA-006-04a`).
+Un bug aparece cuando se prueba algo construido contra una spec y no cumple un criterio de aceptación. Se anotan aquí con el ID del criterio que falló (por ejemplo, `CA-006-04a`).
 
 | ID | Criterio que falló | Qué pasó | Estado |
 |---|---|---|---|
-| | | | |
+| B-01 | CA-008-09a (RF-008-08, 09) | Doble toque en "Quitar" borra dos series y "Deshacer" devuelve una. Con toques casi simultáneos, el historial guarda una serie que ya se había borrado | Abierto · lo cierran CA-012-05a y 05c |
+| B-02 | RF-009-04 (sin criterio propio) | En 2 de 5 cierres, "Tu progreso" no contó la sesión recién terminada | Abierto · lo cierran CA-012-06a y 06b |
 
 ## Acción pendiente fuera del código
 
