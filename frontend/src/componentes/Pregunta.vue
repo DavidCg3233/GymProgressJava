@@ -18,19 +18,23 @@ onMounted(() => ventana.value.showModal())
 
 <template>
   <dialog ref="ventana" class="pregunta" :aria-label="props.titulo" @cancel.prevent="emit('quedarse')">
-    <h2>{{ props.titulo }}</h2>
-    <button class="boton boton--principal boton--ancho" type="button" @click="emit('quedarse')">{{ props.quedarse }}</button>
-    <button class="boton boton--peligro boton--ancho" type="button" @click="emit('perder')">{{ props.perder }}</button>
+    <div class="pregunta__cuerpo">
+      <h2>{{ props.titulo }}</h2>
+      <button class="boton boton--principal boton--ancho" type="button" @click="emit('quedarse')">{{ props.quedarse }}</button>
+      <button class="boton boton--peligro boton--ancho" type="button" @click="emit('perder')">{{ props.perder }}</button>
+    </div>
   </dialog>
 </template>
 
 <style scoped>
-.pregunta[open] {
+/* La rejilla va adentro: puesta en el <dialog>, Safari lo estira a toda la pantalla. */
+.pregunta__cuerpo {
   display: grid;
   gap: var(--espacio-3);
 }
 
 .pregunta {
+  height: fit-content;
   width: min(calc(100% - 2 * var(--espacio-4)), 360px);
   margin: auto;
   padding: var(--espacio-4);
