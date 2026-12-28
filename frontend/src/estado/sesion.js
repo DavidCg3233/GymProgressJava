@@ -41,6 +41,8 @@ export const estado = reactive({
   pendientes: 0,
   sinConexion: false,
   aviso: '',
+  // RF-012-04: lo que corregí y no entró porque la sesión llegó a sus 2 horas.
+  correccionesPerdidas: [],
 })
 
 const almacen = crearAlmacen()
@@ -71,6 +73,7 @@ function guardarLocal() {
     recientes: estado.recientes,
     hechasHoy: estado.hechasHoy,
     records: estado.records,
+    correccionesPerdidas: estado.correccionesPerdidas,
   })
 }
 
@@ -125,6 +128,7 @@ export async function cargarArranque() {
     estado.recientes = guardado?.recientes ?? []
     estado.hechasHoy = guardado?.hechasHoy ?? null
     estado.records = guardado?.records ?? {}
+    estado.correccionesPerdidas = guardado?.correccionesPerdidas ?? []
     estado.pendientes = await cola.pendientes()
 
     await cerrarSiVencio()
@@ -180,8 +184,9 @@ async function cerrarSiVencio() {
   if (!sesion || !debeCerrarse(new Date(sesion.inicio), new Date())) {
     return
   }
-  const { descartada } = modelo.terminarSesion(sesion, { ahora: new Date(), nombre: sesion.nombre, nota: sesion.nota })
-  await cerrar(sesion, descartada)
+  const ahora = new Date()
+  const { descartada } = modelo.terminarSesion(sesion, { ahora, nombre: sesion.nombre, nota: sesion.nota })
+  await cerrar(sesion, { descartada, ahora })
 }
 
 // --- Acciones del usuario ---------------------------------------------------
@@ -344,24 +349,75 @@ export function anotarEjercicio(ejercicio, nota) {
 }
 
 /** Termina la sesión. Devuelve la sesión terminada, o null si se descartó por estar vacía. */
-export async function terminarSesion(nombre, nota) {
+export function terminarSesion(nombre, nota) {
+  return terminar({ ahora: new Date(), nombre, nota })
+}
+
+/**
+ * RF-012-03: confirma las series cambiadas con lo escrito y termina. Es todo o nada
+ * (RN-012-05): si algo no es válido, lanza el error sin haber cambiado nada.
+ */
+export async function confirmarCambiosYTerminar(nombre, nota) {
   const sesion = estado.sesion
-  const { descartada } = modelo.terminarSesion(sesion, { ahora: new Date(), nombre, nota })
-  await cerrar(sesion, descartada)
+  // La misma hora para las series y el cierre: el servidor rechaza lo posterior al cierre (RN-006-17).
+  const ahora = new Date()
+  if (debeCerrarse(new Date(sesion.inicio), ahora)) {
+    return terminar({ ahora, nombre, nota }) // RN-012-14: a las 2 horas ya no se confirma nada.
+  }
+  const cambios = borradores.seriesCambiadas(sesion)
+  cambios.forEach(exigirCambioValido)
+  modelo.validarCierre(sesion, { nombre, nota })
+
+  const envios = cambios.map(({ ejercicio, serie }) => {
+    modelo.confirmarSerie(serie, serie.borrador, ejercicio.control)
+    subirRecordSiSupera(ejercicio, serie)
+    return operaciones.guardarSerie(ejercicio, serie, ahora)
+  })
+  return terminar({ ahora, nombre, nota }, envios)
+}
+
+function exigirCambioValido({ ejercicio, serie, nombre, numero }) {
+  try {
+    modelo.validarSerie(serie.borrador, ejercicio.control)
+  } catch (fallo) {
+    throw new ErrorDeValidacion(fallo.campo, `${nombre}, serie ${numero}: ${fallo.mensaje}`)
+  }
+}
+
+async function terminar({ ahora, nombre, nota }, envios = []) {
+  const sesion = estado.sesion
+  const { descartada } = modelo.terminarSesion(sesion, { ahora, nombre, nota })
+  await cerrar(sesion, { descartada, ahora, envios })
   // El resumen se guarda en el estado y no se pasa como evento: al quitar la sesión,
   // la pantalla que la mostraba desaparece y un evento suyo ya no llegaría.
   estado.resumen = descartada ? null : sesion
   return estado.resumen
 }
 
-async function cerrar(sesion, descartada) {
+async function cerrar(sesion, { descartada, ahora, envios = [] }) {
+  const cambiadas = borradores.seriesCambiadas(sesion)
+  if (cambiadas.length > 0 && debeCerrarse(new Date(sesion.inicio), ahora)) {
+    // RN-012-06: quedan los valores confirmados, y el Inicio dice qué corrección no entró.
+    estado.correccionesPerdidas = cambiadas.map(({ nombre, numero, antes, ahora: escrito }) => ({
+      nombre,
+      numero,
+      antes,
+      ahora: escrito,
+    }))
+  }
   if (!descartada) {
     // Lo de hoy pasa a ser "la última vez" ya mismo, aunque no haya señal.
     estado.ultimaVez = modelo.incorporarAUltimaVez(estado.ultimaVez, sesion)
     incorporarAlInicio(sesion)
   }
   estado.sesion = null
-  await registrar(operaciones.guardarSesion(sesion))
+  await registrar(...envios, operaciones.guardarSesion(sesion))
+}
+
+/** RN-012-06: el aviso se queda hasta que el usuario lo cierra. */
+export function cerrarAvisoDeCorrecciones() {
+  estado.correccionesPerdidas = []
+  return guardarLocal()
 }
 
 const SESIONES_RECIENTES = 3
@@ -398,6 +454,7 @@ export async function olvidarDatosLocales() {
     pendientes: 0,
     sinConexion: false,
     aviso: '',
+    correccionesPerdidas: [],
   })
 }
 

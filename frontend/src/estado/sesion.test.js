@@ -791,3 +791,136 @@ describe('T-012-05: lo escrito sin confirmar se conserva (RF-012-02, RNF-012-02)
     expect(despues.estado.pendientes).toBe(0)
   })
 })
+
+describe('terminar con series cambiadas (RF-012-03, 04)', () => {
+  const HORA = 60 * 60 * 1000
+
+  /** Press de banca con 53 × 9 y 50 × 8 confirmadas, y lo que se escriba encima. */
+  async function conCambios(...cambios) {
+    const app = await abrirApp()
+    app.empezarSesionLibre()
+    await app.agregarEjercicio('Press de banca', 'Pecho')
+    const ejercicio = app.estado.sesion.ejercicios[0]
+    await app.confirmarSerie(ejercicio, ejercicio.series[0], { peso: 53, reps: 9 })
+    await app.agregarSerie(ejercicio)
+    await app.confirmarSerie(ejercicio, ejercicio.series[1], { peso: 50, reps: 8 })
+    for (const [indice, valores] of cambios) {
+      await app.escribirSerie(ejercicio.series[indice], { tiempo: null, distancia: null, ...valores })
+    }
+    return { app, ejercicio, inicio: new Date(app.estado.sesion.inicio) }
+  }
+
+  /** Lo que quedó en el servidor de cada serie, por número. */
+  function guardadas() {
+    const series = new Map()
+    for (const { url, cuerpo } of servidor.recibidas.filter((o) => o.url.startsWith('/api/series/'))) {
+      series.set(url, [cuerpo.numero, cuerpo.peso, cuerpo.reps])
+    }
+    return [...series.values()].sort((a, b) => a[0] - b[0])
+  }
+
+  it('CA-012-03a: confirmar cambios y terminar guarda el valor nuevo, antes del cierre y con su misma hora', async () => {
+    const { app } = await conCambios([0, { peso: '53,5', reps: 5 }])
+
+    await app.confirmarCambiosYTerminar('', '')
+
+    expect(guardadas()).toEqual([[1, 53.5, 5], [2, 50, 8]])
+    const [serie, cierre] = servidor.recibidas.slice(-2)
+    expect(cierre.cuerpo.fin).toBe(serie.cuerpo.momento)
+    expect(app.estado.sesion).toBeNull()
+    expect(app.estado.resumen.ejercicios[0].series[0]).toMatchObject({ peso: 53.5, reps: 5 })
+    expect(app.estado.correccionesPerdidas).toEqual([])
+  })
+
+  it('el récord sube con el valor nuevo, también sin señal (RNF-012-02)', async () => {
+    const { app } = await conCambios([0, { peso: 80, reps: 5 }])
+    servidor.conectado = false
+
+    await app.confirmarCambiosYTerminar('', '')
+
+    expect(app.estado.records['press de banca']).toEqual({ peso: 80, reps: 5 })
+    servidor.conectado = true
+    await app.sincronizar()
+    expect(guardadas()).toEqual([[1, 80, 5], [2, 50, 8]])
+  })
+
+  it('CA-012-03b: terminar sin los cambios deja el valor confirmado, sin aviso', async () => {
+    const { app } = await conCambios([0, { peso: '53,5', reps: 5 }])
+
+    await app.terminarSesion('', '')
+
+    expect(guardadas()).toEqual([[1, 53, 9], [2, 50, 8]])
+    expect(app.estado.correccionesPerdidas).toEqual([])
+  })
+
+  it('CA-012-03c: si un valor no es válido no se confirma ninguno y dice qué serie es', async () => {
+    const { app, ejercicio } = await conCambios([0, { peso: 52, reps: 9 }], [1, { peso: '600', reps: 5 }])
+    const antes = servidor.recibidas.length
+
+    await expect(app.confirmarCambiosYTerminar('', '')).rejects.toMatchObject({
+      mensaje: expect.stringMatching(/^Press de banca, serie 2: .*0 y 500/),
+    })
+
+    expect(servidor.recibidas.length).toBe(antes)
+    expect(app.estado.sesion).not.toBeNull()
+    expect(ejercicio.series.map((serie) => [serie.peso, Boolean(serie.borrador)])).toEqual([[53, true], [50, true]])
+  })
+
+  it('una nota demasiado larga tampoco confirma nada', async () => {
+    const { app, ejercicio } = await conCambios([0, { peso: 52, reps: 9 }])
+
+    await expect(app.confirmarCambiosYTerminar('', 'x'.repeat(281))).rejects.toMatchObject({ campo: 'nota' })
+
+    expect(ejercicio.series[0].peso).toBe(53)
+  })
+
+  it('CA-012-04a: cerrada sola a las 2 horas, queda lo confirmado y el aviso se queda hasta cerrarlo', async () => {
+    const { inicio } = await conCambios([0, { peso: '53,5', reps: 5 }])
+    vi.useFakeTimers({ now: inicio.getTime() + 2 * HORA + 60_000, toFake: ['Date'] })
+    try {
+      let app = await abrirApp()
+      const perdidas = [{ nombre: 'Press de banca', numero: 1, antes: '53 kg × 9', ahora: '53,5 kg × 5' }]
+      expect(app.estado.sesion).toBeNull()
+      expect(guardadas()).toEqual([[1, 53, 9], [2, 50, 8]])
+      expect(app.estado.correccionesPerdidas).toEqual(perdidas)
+
+      app = await abrirApp()
+      expect(app.estado.correccionesPerdidas).toEqual(perdidas)
+
+      await app.cerrarAvisoDeCorrecciones()
+      app = await abrirApp()
+      expect(app.estado.correccionesPerdidas).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it.each(['terminarSesion', 'confirmarCambiosYTerminar'])(
+    'CA-012-04b: con la app abierta y pasadas las 2 horas, %s deja lo confirmado, fin a las 2 horas y el aviso',
+    async (accion) => {
+      const { app, inicio } = await conCambios([0, { peso: '53,5', reps: 5 }])
+      vi.useFakeTimers({ now: inicio.getTime() + 2 * HORA + 10 * 60_000, toFake: ['Date'] })
+      try {
+        await app[accion]('', '')
+
+        expect(guardadas()).toEqual([[1, 53, 9], [2, 50, 8]])
+        expect(servidor.recibidas.at(-1).cuerpo.fin).toBe(new Date(inicio.getTime() + 2 * HORA).toISOString())
+        expect(app.estado.correccionesPerdidas).toHaveLength(1)
+      } finally {
+        vi.useRealTimers()
+      }
+    },
+  )
+
+  it('al salir de la cuenta el aviso también se olvida (RNF-ACC-04)', async () => {
+    const { app, inicio } = await conCambios([0, { peso: '53,5', reps: 5 }])
+    vi.useFakeTimers({ now: inicio.getTime() + 3 * HORA, toFake: ['Date'] })
+    try {
+      await app.terminarSesion('', '')
+      await app.olvidarDatosLocales()
+      expect(app.estado.correccionesPerdidas).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

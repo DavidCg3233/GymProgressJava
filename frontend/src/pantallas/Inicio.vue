@@ -5,6 +5,7 @@
 // espera al tablero (RNF-004-01, RNF-009-01).
 import { computed, ref } from 'vue'
 
+import Correcciones from '../componentes/Correcciones.vue'
 import Encabezado from '../componentes/Encabezado.vue'
 import EstadoDeSincronizacion from '../componentes/EstadoDeSincronizacion.vue'
 import GuardarComoRutina from '../componentes/GuardarComoRutina.vue'
@@ -12,7 +13,7 @@ import Icono from '../componentes/Icono.vue'
 import MenuDeCuenta from '../componentes/MenuDeCuenta.vue'
 import Tablero from '../componentes/Tablero.vue'
 import { acceso } from '../estado/acceso.js'
-import { empezarSesionDesdeRutina, empezarSesionLibre, estado } from '../estado/sesion.js'
+import { cerrarAvisoDeCorrecciones, empezarSesionDesdeRutina, empezarSesionLibre, estado } from '../estado/sesion.js'
 import { fechaLocal, rutinasHechasHoy } from '../reglas/progreso.js'
 import { textoDeMedida } from '../reglas/series.js'
 
@@ -68,6 +69,15 @@ function empezar() {
         <MenuDeCuenta @contrasena="emit('contrasena')" />
       </template>
     </Encabezado>
+
+    <!-- RF-012-04: se queda hasta que lo cierras; lo confirmado antes no cambió. -->
+    <section v-if="estado.correccionesPerdidas.length > 0" class="tarjeta" role="status">
+      <Correcciones
+        titulo="Tu sesión se cerró a las 2 horas. Estas correcciones no entraron:"
+        :lista="estado.correccionesPerdidas"
+      />
+      <button class="boton boton--secundario boton--ancho" type="button" @click="cerrarAvisoDeCorrecciones">Entendido</button>
+    </section>
 
     <!-- RF-006-07: resumen de la sesión que se acaba de terminar. -->
     <section v-if="estado.resumen" class="seccion" role="status">

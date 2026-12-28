@@ -242,18 +242,22 @@ export function anotar(destino, nota) {
   return destino
 }
 
+/** El nombre y la nota con que se termina, ya válidos, o el error que dice qué corregir. */
+export function validarCierre(sesion, { nombre, nota }) {
+  // Sin nombre escrito, una sesión de rutina conserva el de la rutina; una libre se llama "Sesión libre".
+  return { nombre: nombreDeSesionLibre(nombre?.trim() ? nombre : sesion.nombre), nota: validarNota(nota) }
+}
+
 /** RF-006-07, 19 y 21: termina la sesión. Devuelve si debe descartarse por no tener nada. */
 export function terminarSesion(sesion, { ahora, nombre, nota }) {
-  // Sin nombre escrito, una sesión de rutina conserva el de la rutina; una libre se llama "Sesión libre".
-  const nombreValido = nombreDeSesionLibre(nombre?.trim() ? nombre : sesion.nombre)
-  const notaValida = validarNota(nota)
+  const valido = validarCierre(sesion, { nombre, nota })
 
   // RN-006-12: aunque se termine tarde, ninguna sesión dura más de 2 horas.
   const cierreMaximo = horaDeCierreAutomatico(new Date(sesion.inicio))
   const fin = ahora.getTime() > cierreMaximo.getTime() ? cierreMaximo : ahora
 
-  sesion.nombre = nombreValido
-  sesion.nota = notaValida
+  sesion.nombre = valido.nombre
+  sesion.nota = valido.nota
   sesion.fin = fin.toISOString()
   return { sesion, descartada: debeDescartarse(seriesConfirmadas(sesion)) }
 }

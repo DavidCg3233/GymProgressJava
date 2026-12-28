@@ -4,10 +4,12 @@ import { computed, ref, watch } from 'vue'
 
 import BuscadorDeEjercicio from '../componentes/BuscadorDeEjercicio.vue'
 import Encabezado from '../componentes/Encabezado.vue'
+import Correcciones from '../componentes/Correcciones.vue'
 import EstadoDeSincronizacion from '../componentes/EstadoDeSincronizacion.vue'
 import TarjetaDeEjercicio from '../componentes/TarjetaDeEjercicio.vue'
-import { agregarEjercicio, estado, terminarSesion } from '../estado/sesion.js'
+import { agregarEjercicio, confirmarCambiosYTerminar, estado, terminarSesion } from '../estado/sesion.js'
 import { claveDeEjercicio } from '../reglas/ejercicios.js'
+import { debeCerrarse } from '../reglas/sesiones.js'
 import { LARGO_MAXIMO_NOMBRE, LARGO_MAXIMO_NOTA } from '../reglas/textos.js'
 import { seriesCambiadas } from '../sesion/borradores.js'
 import { seriesConfirmadas } from '../sesion/modelo.js'
@@ -73,11 +75,20 @@ const nota = ref('')
 const errorAlTerminar = ref('')
 const enviando = ref(false)
 
-async function terminar() {
+// RN-012-14: pasadas las 2 horas ya no se ofrece confirmar; el Inicio dice qué no entró.
+const vencida = ref(false)
+const conCambios = computed(() => cambiadas.value.length > 0 && !vencida.value)
+
+function abrirCierre() {
+  vencida.value = debeCerrarse(new Date(sesion.value.inicio), new Date())
+  terminando.value = true
+}
+
+async function terminar(accion) {
   errorAlTerminar.value = ''
   enviando.value = true
   try {
-    await terminarSesion(nombreDeSesion.value, nota.value)
+    await accion(nombreDeSesion.value, nota.value)
   } catch (fallo) {
     errorAlTerminar.value = fallo.mensaje
   } finally {
@@ -123,8 +134,18 @@ async function terminar() {
     </form>
     <button v-else class="boton boton--ancho" type="button" @click="agregando = true">+ Ejercicio</button>
 
-    <form v-if="terminando" class="tarjeta" @submit.prevent="terminar">
+    <form
+      v-if="terminando"
+      class="tarjeta"
+      @submit.prevent="terminar(conCambios ? confirmarCambiosYTerminar : terminarSesion)"
+    >
       <h2>Terminar sesión</h2>
+      <!-- RF-012-03: nada de lo corregido se pierde sin que lo decidas. -->
+      <Correcciones
+        v-if="conCambios"
+        :titulo="cambiadas.length === 1 ? 'Corregiste 1 serie y no la confirmaste:' : `Corregiste ${cambiadas.length} series y no las confirmaste:`"
+        :lista="cambiadas"
+      />
       <p v-if="confirmadas === 0" class="mensaje mensaje--aviso">
         No confirmaste ninguna serie: esta sesión se descartará y no quedará en tu historial.
       </p>
@@ -139,14 +160,23 @@ async function terminar() {
         </label>
       </template>
       <p v-if="errorAlTerminar" class="mensaje mensaje--error" role="alert">{{ errorAlTerminar }}</p>
-      <div class="fila">
+      <template v-if="conCambios">
+        <button class="boton boton--principal boton--ancho" type="submit" :disabled="enviando">
+          Confirmar cambios y terminar
+        </button>
+        <button class="boton boton--secundario boton--ancho" type="button" :disabled="enviando" @click="terminar(terminarSesion)">
+          Terminar sin los cambios
+        </button>
+        <button class="boton boton--texto" type="button" @click="terminando = false">Seguir entrenando</button>
+      </template>
+      <div v-else class="fila">
         <button class="boton boton--principal" type="submit" :disabled="enviando">
           {{ confirmadas === 0 ? 'Descartar sesión' : 'Terminar' }}
         </button>
         <button class="boton boton--texto" type="button" @click="terminando = false">Seguir entrenando</button>
       </div>
     </form>
-    <button v-else class="boton boton--principal boton--ancho" type="button" @click="terminando = true">
+    <button v-else class="boton boton--principal boton--ancho" type="button" @click="abrirCierre">
       Terminar sesión
     </button>
   </main>
