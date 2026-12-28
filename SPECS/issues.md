@@ -54,8 +54,9 @@ Un bug aparece cuando se prueba algo construido contra una spec y no cumple un c
 
 | ID | Criterio que falló | Qué pasó | Estado |
 |---|---|---|---|
-| B-01 | CA-008-09a (RF-008-08, 09) | Doble toque en "Quitar" borra dos series y "Deshacer" devuelve una. Con toques casi simultáneos, el historial guarda una serie que ya se había borrado | Abierto · lo cierran CA-012-05a y 05c |
-| B-02 | RF-009-04 (sin criterio propio) | En 2 de 5 cierres, "Tu progreso" no contó la sesión recién terminada | Abierto · lo cierran CA-012-06a y 06b |
+| B-01 | CA-008-09a (RF-008-08, 09) | Doble toque en "Quitar" borra dos series y "Deshacer" devuelve una. Con toques casi simultáneos, el historial guarda una serie que ya se había borrado | Corregido en código (T-012-01, 02), sin desplegar · CA-012-05a y 05c |
+| B-02 | RF-009-04 (sin criterio propio) | En 2 de 5 cierres, "Tu progreso" no contó la sesión recién terminada | Corregido en código (T-012-03), sin desplegar · CA-012-06a y 06b |
+| B-03 | CA-011-05b (RNF-006-06) | Si la app se cierra justo después de confirmar una serie, a veces la serie se ve confirmada y nunca llega al servidor: la pantalla y la cola se guardaban por separado | Corregido en código (T-012-05), sin desplegar |
 
 ## Acción pendiente fuera del código
 

@@ -1,5 +1,5 @@
 // Nada se pierde sin aviso, en la sesión y en el Inicio (T-012-08 · spec 012).
-// CA-012-01a, 02a, 03a, 03d, 05a, 05b y 06a, en WebKit, contra la app de verdad.
+// CA-012-01a, 01b, 02a, 03a a 03d, 04b, 05a a 05c y 06a, en WebKit, contra la app de verdad.
 //
 // Al final se borran las sesiones creadas: la prueba de modo avión
 // (sin-conexion.e2e.js) espera una base sin sesiones.
@@ -111,6 +111,24 @@ test('CA-012-03b y 03c: un valor que no vale no termina la sesión; sin los camb
   await expect(saludo(page)).toBeVisible()
   await expect.poll(() => totalDeSesiones(page)).toBe(1)
   expect(await guardadas(page)).toEqual([[1, 53, 9]])
+})
+
+test('CA-012-04b: pasadas las 2 horas no se ofrece confirmar, y el Inicio dice arriba qué no entró', async ({ page }) => {
+  await sesionCon(page, ['50', '10'], ['53', '9'])
+  await escribir(page, 2, '53,5', '5')
+  await page.clock.setFixedTime(new Date(Date.now() + 2.1 * 60 * 60 * 1000))
+
+  await page.getByRole('button', { name: 'Terminar sesión' }).click()
+  await expect(page.getByRole('button', { name: 'Confirmar cambios y terminar' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Terminar', exact: true }).click()
+
+  const aviso = page.getByText('Tu sesión se cerró a las 2 horas. Estas correcciones no entraron:')
+  await expect(aviso).toBeVisible()
+  // Que el encabezado fijo no lo tape: el Inicio empieza desde arriba.
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  await expect(page.getByText(/53 kg × 9 →\s+53,5 kg × 5/)).toBeInViewport()
+  await page.getByRole('button', { name: 'Entendido' }).click()
+  await expect(aviso).toHaveCount(0)
 })
 
 test('CA-012-05a y 05b: un doble toque en "Quitar" quita una serie; un segundo después, otra', async ({ page }) => {

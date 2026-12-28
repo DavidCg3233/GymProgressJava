@@ -13,7 +13,7 @@ const props = defineProps({
     <p>{{ props.titulo }}</p>
     <ul class="correcciones__lista">
       <li v-for="cambio in props.lista" :key="`${cambio.nombre}-${cambio.numero}`">
-        <span class="suave">{{ cambio.nombre }}, serie {{ cambio.numero }}</span>
+        <span class="suave">{{ cambio.nombre }}, serie&nbsp;{{ cambio.numero }}</span>
         <span class="numeros">
           {{ cambio.antes }} →
           <strong>{{ cambio.ahora }}</strong>

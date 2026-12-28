@@ -4,7 +4,7 @@
 |---|---|
 | **Plan** | [plan.md](plan.md) (Aprobado el 2026-12-27) |
 | **Creado** | 2026-12-27 |
-| **Avance** | 0 de 15 con código. Ninguna cerrada hasta que David escriba su línea en la bitácora |
+| **Avance** | 8 de 15 con código (PR 1). Ninguna cerrada hasta que David escriba su línea en la bitácora |
 
 > Mismas reglas que en las demás specs:
 > - **Una tarea = un commit**, en orden, con TDD: primero la prueba, verla fallar, después el código.
@@ -15,28 +15,28 @@
 
 ## PR 1 — Que no se pierda lo entrenado (hallazgos 1, 2 y 17)
 
-- [ ] **T-012-01** La cola recibe varios envíos juntos y avisa cuál aceptó el servidor.
+- [x] **T-012-01** La cola recibe varios envíos juntos y avisa cuál aceptó el servidor.
   - `agregarVarios` y `alAceptar` en `datos/cola.js`. Las acciones de `estado/sesion.js` se guardan de a una, en orden.
   - Cumple: RNF-012-01. Hecho cuando: CA-012-05c pasa con señal y sin ella, y las pruebas de la 006 y la 008 siguen en verde sin tocarlas.
-- [ ] **T-012-02** "Quitar" responde al instante y no cuenta el doble toque.
+- [x] **T-012-02** "Quitar" responde al instante y no cuenta el doble toque.
   - `reglas/toques.js`; `quitarSerie` no espera al servidor para ofrecer "Deshacer"; la guarda en `TarjetaDeEjercicio.vue`.
   - Cumple: RF-012-05, RN-012-07. Hecho cuando: la guarda pasa sus casos (0,2 s y 1 s) y "Deshacer" aparece aunque el servidor no haya respondido.
-- [ ] **T-012-03** El tablero cuenta la sesión recién terminada.
+- [x] **T-012-03** El tablero cuenta la sesión recién terminada.
   - Primero, la prueba que reproduce la falla. Después, pedir el tablero cuando el servidor acepta el cierre; una respuesta vieja no pisa a una nueva.
   - Cumple: RF-012-06, RN-012-08. Hecho cuando: CA-012-06a y 06b pasan en las pruebas del estado.
-- [ ] **T-012-04** Reglas del borrador.
+- [x] **T-012-04** Reglas del borrador.
   - `sesion/borradores.js`: `escribir`, `esCambiada`, `seriesCambiadas`. Validar una serie queda aparte de confirmarla en `sesion/modelo.js`.
   - Cumple: RN-012-01, 03, 04. Hecho cuando: CA-012-01b y 03e pasan como reglas puras.
-- [ ] **T-012-05** Lo escrito se conserva.
+- [x] **T-012-05** Lo escrito se conserva.
   - `escribirSerie` en `estado/sesion.js`; `FilaDeSerie.vue` lee y escribe el borrador; el contador dice cuántas cambiadas hay.
   - Cumple: RF-012-01, 02, RN-012-02, 03, RNF-012-02, 04. Hecho cuando: CA-012-02a, 02b y RNF pasan en las pruebas del estado, y el borrador nunca viaja al servidor.
-- [ ] **T-012-06** Terminar con series cambiadas.
+- [x] **T-012-06** Terminar con series cambiadas.
   - `confirmarCambiosYTerminar` (todo o nada) y el aviso con sus dos botones en `SesionEnCurso.vue`.
   - Cumple: RF-012-03, RN-012-04, 05, RNF-012-03. Hecho cuando: CA-012-03a, 03b y 03c pasan en las pruebas del estado.
-- [ ] **T-012-07** Cierre a las 2 horas con aviso.
+- [x] **T-012-07** Cierre a las 2 horas con aviso.
   - `cerrarSiVencio` y "Terminar" después de las 2 horas (RN-012-14) guardan qué corrección no entró; el Inicio la muestra hasta cerrarla.
   - Cumple: RF-012-04, RN-012-06, 14. Hecho cuando: CA-012-04a y 04b pasan en las pruebas del estado.
-- [ ] **T-012-08** Flujo completo en WebKit y recorrido a 375 px.
+- [x] **T-012-08** Flujo completo en WebKit y recorrido a 375 px.
   - `e2e/nada-se-pierde.e2e.js` contra la imagen de producción.
   - Hecho cuando: CA-012-01a, 03a, 03d, 05a, 05b y 06a pasan, las pruebas de antes siguen en verde y las pantallas respetan DESIGN.md.
 
@@ -63,3 +63,11 @@
 
 | Fecha | Tarea | Qué entendí / qué cambió | Quién |
 |---|---|---|---|
+| 2026-12-27 | T-012-08 | Las pruebas de antes y las 5 nuevas pasan en WebKit contra la imagen de producción. Dos hallazgos: CA-011-05b mostró una serie confirmada que nunca llegaba al servidor (B-03, ver T-012-05), y el recorrido a 375 px mostró el Inicio desplazado 150 px, con el encabezado tapando el aviso. Al terminar, el Inicio ahora se ve desde arriba. | IA |
+| 2026-12-27 | T-012-07 | CA-012-04a y 04b pasan. El aviso va aparte de `estado.aviso`, que se borra al sincronizar, y sobrevive a cerrar la app. | IA |
+| 2026-12-27 | T-012-06 | CA-012-03a, 03b y 03c pasan. Las series y el cierre llevan la misma hora, porque el servidor rechaza una serie posterior al cierre. | IA |
+| 2026-12-27 | T-012-05 | CA-012-02a y 02b pasan. Aprendido al construir: la pantalla y la cola se guardaban en dos escrituras; si la app se cerraba en medio, la serie se veía confirmada y no se enviaba. Ahora es una sola, y la prueba corta el guardado en cada punto. | IA |
+| 2026-12-27 | T-012-04 | CA-012-01b y 03e pasan como reglas puras. «53,0» y «1:30» cuentan como el mismo valor que 53 y 90 s. | IA |
+| 2026-12-27 | T-012-03 | CA-012-06a y 06b pasan. Causa de B-02: el Inicio pedía el tablero antes de que el cierre llegara al servidor. También se descarta una respuesta que llega después de salir de la cuenta. | IA |
+| 2026-12-27 | T-012-02 | La guarda pasa sus casos (0,2 s y 1 s). «Deshacer» solo aparecía cuando respondía el servidor; ahora sale al instante. | IA |
+| 2026-12-27 | T-012-01 | CA-012-05c pasa con señal y sin ella. Los envíos de una acción entran seguidos a la cola: nada de otra acción queda en medio. | IA |
