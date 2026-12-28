@@ -66,7 +66,7 @@
 | RF-008-07 | Desde los mismos lugares, el usuario debe poder **actualizar una rutina existente** con la sesión: se agregan los ejercicios que no tenía y mejoran los que la sesión superó, sin quitar nada. Antes de guardar, el sistema muestra la lista de cambios. | NUEVO | HU-008-03 |
 | RF-008-08 | Cuando el usuario quita una serie, el sistema debe volver a numerar las restantes de forma seguida, y la siguiente que se agregue debe llevar el número que sigue. | CAMBIA (RF-006-12) | HU-008-04 |
 | RF-008-09 | Cuando el usuario quita una serie, el sistema debe ofrecer deshacerlo durante 5 segundos. | NUEVO | HU-008-04 |
-| RF-008-10 | Mientras el usuario escribe el nombre de un ejercicio, el sistema debe sugerir los del catálogo que coinciden, y tocar uno lo elige con su grupo. | CAMBIA (RF-002-08) | HU-008-05 |
+| RF-008-10 | Mientras el usuario escribe el nombre de un ejercicio, el sistema debe sugerir los del catálogo que coinciden, y tocar uno lo elige con su grupo. **Cambiado por la [spec 012](../012-nada-se-pierde/spec.md): en el editor de rutinas, tocarlo lo agrega de una vez (RF-012-08).** | CAMBIA (RF-002-08) | HU-008-05 |
 
 ## 5. Reglas de negocio y datos — *Complementos*
 

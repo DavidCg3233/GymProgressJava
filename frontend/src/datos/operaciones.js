@@ -12,6 +12,11 @@ export function guardarSesion(sesion) {
   }
 }
 
+/** Si la operación es el cierre de una sesión: la que lleva su hora de fin (RF-012-06). */
+export function esCierreDeSesion(operacion) {
+  return operacion.metodo === 'PUT' && operacion.url.startsWith('/api/sesiones/') && Boolean(operacion.cuerpo?.fin)
+}
+
 export function guardarEjercicio(sesion, ejercicio, momento) {
   return {
     metodo: 'PUT',

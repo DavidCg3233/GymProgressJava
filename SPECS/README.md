@@ -6,7 +6,7 @@ Proceso de la clase: requisitos → RF / RNF → épicas → historias → espec
 
 | Archivo | Qué es | Estado |
 |---|---|---|
-| [requirements.md](requirements.md) | Requisitos textuales del usuario, clasificados | 33 requisitos · R-31 a R-33 del 2026-12-05 |
+| [requirements.md](requirements.md) | Requisitos textuales del usuario, clasificados | 34 requisitos · R-34 del 2026-12-27 |
 | [rnf.md](rnf.md) | Requisitos no funcionales, medibles | **Aprobado** (2026-11-09) |
 | [issues.md](issues.md) | Features, bugs y errores | Borrador |
 
@@ -21,6 +21,7 @@ Proceso de la clase: requisitos → RF / RNF → épicas → historias → espec
 | 009 | [Inicio como tablero](009-inicio-dashboard/spec.md) | Progreso | **Aprobada** (2026-12-02) | [**Aprobado**](009-inicio-dashboard/plan.md) (2026-12-02) | [Escritas](009-inicio-dashboard/tasks.md) · 27 de 28 con código |
 | 010 | [Rutinas en texto: importar y exportar](010-rutinas-en-texto/spec.md) | Rutinas | **Aprobada** (2026-12-05) | [**Aprobado**](010-rutinas-en-texto/plan.md) (2026-12-05) | [Escritas](010-rutinas-en-texto/tasks.md) · 11 de 12 con código |
 | 011 | [Ejercicios por tiempo y cualidades](011-ejercicios-por-tiempo/spec.md) | Rutinas, Sesiones | **Aprobada** (2026-12-05) | [Aprobado](011-ejercicios-por-tiempo/plan.md) (2026-12-12) | [Escritas](011-ejercicios-por-tiempo/tasks.md) · 24 de 26 con código |
+| 012 | [Nada se pierde sin aviso](012-nada-se-pierde/spec.md) | Sesiones, Rutinas, Progreso | **Aprobada** (2026-12-27) | [**Aprobado**](012-nada-se-pierde/plan.md) (2026-12-27) | [Escritas](012-nada-se-pierde/tasks.md) · 8 de 15 con código |
 | ~~001~~ | ~~Cuentas y acceso~~ | — | Retirada: es RNF → `rnf.md` | | |
 | ~~005~~ | ~~Perfil~~ | — | Retirada: es RNF → `rnf.md` | | |
 
@@ -28,7 +29,7 @@ Estados de un documento: `Borrador` → `En revisión` → `Aprobada` → `Imple
 
 ## Reglas
 
-1. **Una spec nueva** = copiar `_plantilla/` a `NNN-nombre-corto/` con el siguiente número (el próximo es 012).
+1. **Una spec nueva** = copiar `_plantilla/` a `NNN-nombre-corto/` con el siguiente número (el próximo es 013).
 2. `plan.md` no se crea hasta que `spec.md` esté `Aprobada`. `tasks.md` no se crea hasta que `plan.md` esté `Aprobado`.
 3. Los IDs nunca se reutilizan. Lo que se elimina se tacha y se deja con el motivo.
 4. Solo los RF tienen spec. Un RNF va a `rnf.md`.

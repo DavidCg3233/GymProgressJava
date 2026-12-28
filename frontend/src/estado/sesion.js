@@ -17,8 +17,9 @@ import { claveDeEjercicio } from '../reglas/ejercicios.js'
 import { ErrorDeValidacion } from '../reglas/errores.js'
 import { claveDeDistancia, fechaLocal, mejorSerie, recordDe, recordsDe, supera } from '../reglas/progreso.js'
 import { debeCerrarse } from '../reglas/sesiones.js'
+import * as borradores from '../sesion/borradores.js'
 import * as modelo from '../sesion/modelo.js'
-import { olvidarTablero } from './tablero.js'
+import { olvidarTablero, refrescarTablero } from './tablero.js'
 
 const CLAVE_DEL_ESTADO = 'estado'
 
@@ -40,6 +41,8 @@ export const estado = reactive({
   pendientes: 0,
   sinConexion: false,
   aviso: '',
+  // RF-012-04: lo que corregí y no entró porque la sesión llegó a sus 2 horas.
+  correccionesPerdidas: [],
 })
 
 const almacen = crearAlmacen()
@@ -49,14 +52,20 @@ const cola = crearCola({
   alCambiar: (cantidad) => {
     estado.pendientes = cantidad
   },
+  // RF-012-06: la sesión ya está en el servidor, así que el tablero ya la puede contar.
+  alAceptar: (operacion) => {
+    if (operaciones.esCierreDeSesion(operacion)) {
+      refrescarTablero()
+    }
+  },
 })
 
 const nuevoId = () => crypto.randomUUID()
 
 // --- Guardar y enviar -------------------------------------------------------
 
-function guardarLocal() {
-  return almacen.guardar(CLAVE_DEL_ESTADO, {
+const loDelCelular = () => ({
+  [CLAVE_DEL_ESTADO]: {
     sesion: estado.sesion,
     ultimaVez: estado.ultimaVez,
     catalogo: estado.catalogo,
@@ -64,16 +73,31 @@ function guardarLocal() {
     recientes: estado.recientes,
     hechasHoy: estado.hechasHoy,
     records: estado.records,
-  })
-}
+    correccionesPerdidas: estado.correccionesPerdidas,
+  },
+})
+
+const guardarLocal = () => almacen.guardarJuntos(loDelCelular())
 
 /** Lo usan las acciones de rutinas y catálogo para dejar sus cambios guardados en el celular. */
 export const guardarEstadoLocal = guardarLocal
 
-async function registrar(operacion) {
-  await guardarLocal()
-  await cola.agregar(operacion)
-  await sincronizar()
+// Las acciones se guardan de a una, en el orden en que se hicieron: dos toques
+// casi simultáneos no mezclan sus envíos (RNF-012-01).
+let turno = Promise.resolve()
+
+function enTurno(accion) {
+  const resultado = turno.then(accion)
+  turno = resultado.catch(() => {})
+  return resultado
+}
+
+/** Guarda en el celular la acción y sus envíos, en una sola escritura, y los manda. */
+async function registrar(...envios) {
+  await enTurno(() => cola.agregarVarios(envios, loDelCelular))
+  if (envios.length > 0) {
+    await sincronizar()
+  }
 }
 
 /** Envía lo pendiente. Se llama tras cada cambio, al abrir la app y al volver la señal. */
@@ -103,6 +127,7 @@ export async function cargarArranque() {
     estado.recientes = guardado?.recientes ?? []
     estado.hechasHoy = guardado?.hechasHoy ?? null
     estado.records = guardado?.records ?? {}
+    estado.correccionesPerdidas = guardado?.correccionesPerdidas ?? []
     estado.pendientes = await cola.pendientes()
 
     await cerrarSiVencio()
@@ -158,8 +183,9 @@ async function cerrarSiVencio() {
   if (!sesion || !debeCerrarse(new Date(sesion.inicio), new Date())) {
     return
   }
-  const { descartada } = modelo.terminarSesion(sesion, { ahora: new Date(), nombre: sesion.nombre, nota: sesion.nota })
-  await cerrar(sesion, descartada)
+  const ahora = new Date()
+  const { descartada } = modelo.terminarSesion(sesion, { ahora, nombre: sesion.nombre, nota: sesion.nota })
+  await cerrar(sesion, { descartada, ahora })
 }
 
 // --- Acciones del usuario ---------------------------------------------------
@@ -198,15 +224,13 @@ export function empezarSesionDesdeRutina(rutina) {
   return registrarInicioDeRutina(sesion)
 }
 
-async function registrarInicioDeRutina(sesion) {
+function registrarInicioDeRutina(sesion) {
   // La sesión primero, luego sus ejercicios en orden. Las series viajan al confirmarse.
   const momento = new Date()
-  await guardarLocal()
-  await cola.agregar(operaciones.guardarSesion(sesion))
-  for (const ejercicio of sesion.ejercicios) {
-    await cola.agregar(operaciones.guardarEjercicio(sesion, ejercicio, momento))
-  }
-  await sincronizar()
+  return registrar(
+    operaciones.guardarSesion(sesion),
+    ...sesion.ejercicios.map((ejercicio) => operaciones.guardarEjercicio(sesion, ejercicio, momento)),
+  )
 }
 
 export function agregarEjercicio(nombre, grupo) {
@@ -227,6 +251,11 @@ export function agregarSerie(ejercicio) {
   // Una serie solo viaja al servidor cuando se confirma; aquí basta con recordarla.
   modelo.agregarSerie(ejercicio, { id: nuevoId(), ultimaVez: estado.ultimaVez })
   return guardarLocal()
+}
+
+/** RF-012-02: conserva en el celular lo escrito en una serie sin confirmar. No se envía. */
+export function escribirSerie(serie, valores) {
+  return borradores.escribir(serie, valores) ? guardarLocal() : Promise.resolve()
 }
 
 export function confirmarSerie(ejercicio, serie, valores) {
@@ -271,17 +300,19 @@ function subirRecordDeTiempo(ejercicio, serie) {
 
 /**
  * RF-008-08: quita la serie y numera las demás seguidas. Devuelve lo necesario
- * para deshacer (RF-008-09).
+ * para deshacer (RF-008-09); `alQuitar` lo recibe al instante, sin esperar al
+ * servidor: con mala señal, "Deshacer" también sale enseguida (RF-012-05).
  *
  * El servidor no admite dos series con el mismo número, así que el orden importa:
  * primero se borra la quitada y luego bajan las de atrás, de la primera a la última.
  * Solo viajan las confirmadas: las pendientes viven solo en el celular.
  */
-export async function quitarSerie(ejercicio, serie) {
+export async function quitarSerie(ejercicio, serie, alQuitar = () => {}) {
   const quitada = modelo.quitarSerie(ejercicio, serie.id)
   if (!quitada) {
     return null
   }
+  alQuitar(quitada)
   const momento = new Date()
   const envios = []
   if (quitada.serie.confirmada) {
@@ -290,7 +321,7 @@ export async function quitarSerie(ejercicio, serie) {
   for (const renumerada of quitada.renumeradas.filter((otra) => otra.confirmada)) {
     envios.push(operaciones.guardarSerie(ejercicio, renumerada, momento))
   }
-  await registrarEnOrden(envios)
+  await registrar(...envios)
   return quitada
 }
 
@@ -308,17 +339,7 @@ export async function deshacerQuitarSerie(ejercicio, quitada) {
   if (quitada.serie.confirmada) {
     envios.push(operaciones.guardarSerie(ejercicio, quitada.serie, momento))
   }
-  await registrarEnOrden(envios)
-}
-
-async function registrarEnOrden(envios) {
-  await guardarLocal()
-  for (const envio of envios) {
-    await cola.agregar(envio)
-  }
-  if (envios.length > 0) {
-    await sincronizar()
-  }
+  await registrar(...envios)
 }
 
 export function anotarEjercicio(ejercicio, nota) {
@@ -327,24 +348,75 @@ export function anotarEjercicio(ejercicio, nota) {
 }
 
 /** Termina la sesión. Devuelve la sesión terminada, o null si se descartó por estar vacía. */
-export async function terminarSesion(nombre, nota) {
+export function terminarSesion(nombre, nota) {
+  return terminar({ ahora: new Date(), nombre, nota })
+}
+
+/**
+ * RF-012-03: confirma las series cambiadas con lo escrito y termina. Es todo o nada
+ * (RN-012-05): si algo no es válido, lanza el error sin haber cambiado nada.
+ */
+export async function confirmarCambiosYTerminar(nombre, nota) {
   const sesion = estado.sesion
-  const { descartada } = modelo.terminarSesion(sesion, { ahora: new Date(), nombre, nota })
-  await cerrar(sesion, descartada)
+  // La misma hora para las series y el cierre: el servidor rechaza lo posterior al cierre (RN-006-17).
+  const ahora = new Date()
+  if (debeCerrarse(new Date(sesion.inicio), ahora)) {
+    return terminar({ ahora, nombre, nota }) // RN-012-14: a las 2 horas ya no se confirma nada.
+  }
+  const cambios = borradores.seriesCambiadas(sesion)
+  cambios.forEach(exigirCambioValido)
+  modelo.validarCierre(sesion, { nombre, nota })
+
+  const envios = cambios.map(({ ejercicio, serie }) => {
+    modelo.confirmarSerie(serie, serie.borrador, ejercicio.control)
+    subirRecordSiSupera(ejercicio, serie)
+    return operaciones.guardarSerie(ejercicio, serie, ahora)
+  })
+  return terminar({ ahora, nombre, nota }, envios)
+}
+
+function exigirCambioValido({ ejercicio, serie, nombre, numero }) {
+  try {
+    modelo.validarSerie(serie.borrador, ejercicio.control)
+  } catch (fallo) {
+    throw new ErrorDeValidacion(fallo.campo, `${nombre}, serie ${numero}: ${fallo.mensaje}`)
+  }
+}
+
+async function terminar({ ahora, nombre, nota }, envios = []) {
+  const sesion = estado.sesion
+  const { descartada } = modelo.terminarSesion(sesion, { ahora, nombre, nota })
+  await cerrar(sesion, { descartada, ahora, envios })
   // El resumen se guarda en el estado y no se pasa como evento: al quitar la sesión,
   // la pantalla que la mostraba desaparece y un evento suyo ya no llegaría.
   estado.resumen = descartada ? null : sesion
   return estado.resumen
 }
 
-async function cerrar(sesion, descartada) {
+async function cerrar(sesion, { descartada, ahora, envios = [] }) {
+  const cambiadas = borradores.seriesCambiadas(sesion)
+  if (cambiadas.length > 0 && debeCerrarse(new Date(sesion.inicio), ahora)) {
+    // RN-012-06: quedan los valores confirmados, y el Inicio dice qué corrección no entró.
+    estado.correccionesPerdidas = cambiadas.map(({ nombre, numero, antes, ahora: escrito }) => ({
+      nombre,
+      numero,
+      antes,
+      ahora: escrito,
+    }))
+  }
   if (!descartada) {
     // Lo de hoy pasa a ser "la última vez" ya mismo, aunque no haya señal.
     estado.ultimaVez = modelo.incorporarAUltimaVez(estado.ultimaVez, sesion)
     incorporarAlInicio(sesion)
   }
   estado.sesion = null
-  await registrar(operaciones.guardarSesion(sesion))
+  await registrar(...envios, operaciones.guardarSesion(sesion))
+}
+
+/** RN-012-06: el aviso se queda hasta que el usuario lo cierra. */
+export function cerrarAvisoDeCorrecciones() {
+  estado.correccionesPerdidas = []
+  return guardarLocal()
 }
 
 const SESIONES_RECIENTES = 3
@@ -364,10 +436,11 @@ function incorporarAlInicio(sesion) {
 
 /** Al salir de la cuenta: nada de esta persona queda en el celular (RNF-ACC-04). */
 export async function olvidarDatosLocales() {
+  // Lo primero: así una respuesta del tablero en camino ya no se guarda (T-012-03).
+  olvidarTablero()
   await cola.vaciar()
   // Borra todas las claves del celular, también el tablero y el ejercicio elegido (spec 009).
   await almacen.borrarTodo()
-  olvidarTablero()
   Object.assign(estado, {
     sesion: null,
     ultimaVez: {},
@@ -380,6 +453,7 @@ export async function olvidarDatosLocales() {
     pendientes: 0,
     sinConexion: false,
     aviso: '',
+    correccionesPerdidas: [],
   })
 }
 

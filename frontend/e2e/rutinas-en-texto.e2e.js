@@ -10,7 +10,8 @@ import { entrar, TEMPORAL } from './ayudas.js'
 
 test.skip(!TEMPORAL && !process.env.E2E_CONTRASENA, 'Falta E2E_CONTRASENA_TEMPORAL o E2E_CONTRASENA.')
 
-const marca = Date.now().toString(36)
+// Solo letras: con números, la hora a veces trae un "6x4" y la app lo lee como series y reps.
+const marca = [...String(Date.now())].map((cifra) => 'abcdefghij'[cifra]).join('')
 const RUTINA = `Pecho ${marca}`
 const NUEVO = `Remo e2e ${marca}`
 const HTML = `<img src=x onerror=alert(1)> ${marca}`

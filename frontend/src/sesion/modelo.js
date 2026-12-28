@@ -215,24 +215,24 @@ export function restaurarSerie(ejercicio, { serie, indice }) {
 }
 
 /**
- * RF-006-03, 14 y 24: confirma (o corrige) una serie con valores válidos.
+ * RF-006-24: los valores de una serie, ya válidos, o el error que dice qué corregir.
  * Spec 011 (RF-011-05): por tiempo, el tiempo (número, "13,8" o "1:30") y la
  * distancia opcional en lugar de reps. En el celular el tiempo va en segundos,
  * como en la API.
  */
-export function confirmarSerie(serie, { peso, reps, tiempo, distancia }, control = 'reps') {
+export function validarSerie({ peso, reps, tiempo, distancia }, control = 'reps') {
   const pesoValido = validarPeso(peso)
   if (control === 'tiempo') {
     const decimas = typeof tiempo === 'string' ? leerTiempo(tiempo) : validarTiempo(tiempo)
-    const metros = validarDistancia(distancia)
-    Object.assign(serie, { peso: pesoValido, reps: null, tiempo: decimas / 10, distancia: metros, confirmada: true })
-    return serie
+    return { peso: pesoValido, reps: null, tiempo: decimas / 10, distancia: validarDistancia(distancia) }
   }
-  const repsValidas = validarRepeticiones(reps)
+  return { peso: pesoValido, reps: validarRepeticiones(reps) }
+}
 
-  serie.peso = pesoValido
-  serie.reps = repsValidas
-  serie.confirmada = true
+/** RF-006-03 y 14: confirma (o corrige) una serie con valores válidos. Ya no queda nada por confirmar. */
+export function confirmarSerie(serie, valores, control = 'reps') {
+  Object.assign(serie, validarSerie(valores, control), { confirmada: true })
+  delete serie.borrador
   return serie
 }
 
@@ -242,18 +242,22 @@ export function anotar(destino, nota) {
   return destino
 }
 
+/** El nombre y la nota con que se termina, ya válidos, o el error que dice qué corregir. */
+export function validarCierre(sesion, { nombre, nota }) {
+  // Sin nombre escrito, una sesión de rutina conserva el de la rutina; una libre se llama "Sesión libre".
+  return { nombre: nombreDeSesionLibre(nombre?.trim() ? nombre : sesion.nombre), nota: validarNota(nota) }
+}
+
 /** RF-006-07, 19 y 21: termina la sesión. Devuelve si debe descartarse por no tener nada. */
 export function terminarSesion(sesion, { ahora, nombre, nota }) {
-  // Sin nombre escrito, una sesión de rutina conserva el de la rutina; una libre se llama "Sesión libre".
-  const nombreValido = nombreDeSesionLibre(nombre?.trim() ? nombre : sesion.nombre)
-  const notaValida = validarNota(nota)
+  const valido = validarCierre(sesion, { nombre, nota })
 
   // RN-006-12: aunque se termine tarde, ninguna sesión dura más de 2 horas.
   const cierreMaximo = horaDeCierreAutomatico(new Date(sesion.inicio))
   const fin = ahora.getTime() > cierreMaximo.getTime() ? cierreMaximo : ahora
 
-  sesion.nombre = nombreValido
-  sesion.nota = notaValida
+  sesion.nombre = valido.nombre
+  sesion.nota = valido.nota
   sesion.fin = fin.toISOString()
   return { sesion, descartada: debeDescartarse(seriesConfirmadas(sesion)) }
 }

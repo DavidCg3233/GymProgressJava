@@ -444,6 +444,11 @@ button.grupo__fila:active {
   color: var(--error);
 }
 
+/* RN-012-07: lo que se ignora un momento después de quitar algo (pausaDeToques.js). */
+.sin-toques {
+  pointer-events: none;
+}
+
 .mensaje--aviso {
   color: var(--tinta-suave);
 }

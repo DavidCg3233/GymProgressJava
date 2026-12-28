@@ -5,8 +5,9 @@
 // "1:30") en lugar de reps, y la distancia si la tiene o si gana menos tiempo.
 import { computed, ref, watch } from 'vue'
 
-import { confirmarSerie } from '../estado/sesion.js'
+import { confirmarSerie, escribirSerie } from '../estado/sesion.js'
 import { textoDeMedida } from '../reglas/series.js'
+import { esCambiada } from '../sesion/borradores.js'
 import Icono from './Icono.vue'
 import PasoNumerico from './PasoNumerico.vue'
 
@@ -17,40 +18,23 @@ const props = defineProps({
 // Quitar lo maneja la tarjeta del ejercicio, que ofrece "Deshacer" (RF-008-09).
 const emit = defineEmits(['quitar'])
 
-// Lo que se ve en pantalla mientras se edita. Solo pasa a la serie al confirmar.
-const peso = ref(props.serie.peso)
-const reps = ref(props.serie.reps)
-const tiempo = ref(props.serie.tiempo ?? null)
-const distancia = ref(props.serie.distancia ?? null)
+// Lo que se ve en pantalla mientras se edita. Solo pasa a la serie al confirmar; mientras
+// tanto queda como borrador, y así vuelve al minimizar o al abrir la app (RF-012-02).
+const escrito = props.serie.borrador ?? props.serie
+const peso = ref(escrito.peso)
+const reps = ref(escrito.reps)
+const tiempo = ref(escrito.tiempo ?? null)
+const distancia = ref(escrito.distancia ?? null)
 const error = ref('')
+
+const valores = () => ({ peso: peso.value, reps: reps.value, tiempo: tiempo.value, distancia: distancia.value })
+watch([peso, reps, tiempo, distancia], () => escribirSerie(props.serie, valores()))
 
 const porTiempo = computed(() => props.ejercicio.control === 'tiempo')
 const conDistancia = computed(() => props.ejercicio.gana === 'menos' || props.serie.distancia !== null && props.serie.distancia !== undefined)
 
-watch(
-  () => [props.serie.peso, props.serie.reps, props.serie.tiempo, props.serie.distancia],
-  ([nuevoPeso, nuevasReps, nuevoTiempo, nuevaDistancia]) => {
-    peso.value = nuevoPeso
-    reps.value = nuevasReps
-    tiempo.value = nuevoTiempo ?? null
-    distancia.value = nuevaDistancia ?? null
-  },
-)
-
-const aNumero = (valor) => Number(String(valor ?? '').replace(',', '.'))
-const mismo = (escrito, guardado) => (escrito === null || escrito === '' ? guardado === null || guardado === undefined : aNumero(escrito) === guardado)
-
-// RF-006-06: una serie confirmada cuyos valores se tocaron vuelve a verse como pendiente.
-const cambiada = computed(() => {
-  if (aNumero(peso.value) !== props.serie.peso) {
-    return true
-  }
-  if (porTiempo.value) {
-    return !mismo(tiempo.value, props.serie.tiempo) || !mismo(distancia.value, props.serie.distancia)
-  }
-  return aNumero(reps.value) !== props.serie.reps
-})
-const hecha = computed(() => props.serie.confirmada && !cambiada.value)
+// RF-012-01: una serie confirmada cuyos valores se tocaron vuelve a verse como pendiente.
+const hecha = computed(() => props.serie.confirmada && !esCambiada(props.serie))
 
 const ORIGENES = {
   record: 'tu récord',
@@ -73,12 +57,12 @@ const origen = computed(() => {
 function confirmar() {
   error.value = ''
   try {
-    confirmarSerie(props.ejercicio, props.serie, {
-      peso: peso.value,
-      reps: reps.value,
-      tiempo: tiempo.value,
-      distancia: distancia.value,
-    })
+    confirmarSerie(props.ejercicio, props.serie, valores())
+    // Se ve lo que quedó guardado: "53,0" pasa a "53" y "1:30", a "90".
+    peso.value = props.serie.peso
+    reps.value = props.serie.reps
+    tiempo.value = props.serie.tiempo ?? null
+    distancia.value = props.serie.distancia ?? null
   } catch (fallo) {
     // RF-006-24: se conserva lo escrito y se muestra el rango permitido.
     error.value = fallo.mensaje

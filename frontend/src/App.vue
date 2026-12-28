@@ -84,6 +84,13 @@ function ir(destino) {
   vista.value = destino
 }
 
+// RF-012-04: al terminar, el Inicio se ve desde arriba; si no, el encabezado tapa el resumen o el aviso.
+watch(
+  () => Boolean(estado.sesion),
+  (haySesion) => haySesion || window.scrollTo(0, 0),
+  { flush: 'post' },
+)
+
 function minimizar() {
   ir(vistaAnterior.value === 'sesion' ? 'inicio' : vistaAnterior.value)
 }
