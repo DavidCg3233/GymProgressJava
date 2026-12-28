@@ -26,10 +26,17 @@ function elegir(opcion) {
 }
 
 // Al salir del campo la lista se cierra, pero después del toque en una sugerencia.
+let cierre = null
 function alSalir() {
-  setTimeout(() => {
+  cierre = setTimeout(() => {
     enfocado.value = false
   }, 150)
+}
+
+// Si vuelve antes de que se cierre, ese cierre ya no aplica.
+function alEntrar() {
+  clearTimeout(cierre)
+  enfocado.value = true
 }
 </script>
 
@@ -51,7 +58,7 @@ function alSalir() {
         :aria-expanded="lista.length > 0"
         aria-autocomplete="list"
         @input="emit('update:modelValue', $event.target.value)"
-        @focus="enfocado = true"
+        @focus="alEntrar"
         @blur="alSalir"
       />
     </label>

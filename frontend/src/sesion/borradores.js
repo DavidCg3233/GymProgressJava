@@ -5,28 +5,11 @@
 // quitarla y deshacer. Nunca viaja al servidor: hasta que se confirme, lo que
 // vale es lo último confirmado (RN-012-02).
 
-import { leerTiempo, textoDeMedida } from '../reglas/series.js'
+import { textoDeMedida, valorEscrito } from '../reglas/series.js'
 
 const CAMPOS = ['peso', 'reps', 'tiempo', 'distancia']
 
-/** El valor escrito, para comparar: "53,0" es 53, "1:30" es 90 y vacío es null. */
-function normalizar(campo, escrito) {
-  const texto = String(escrito ?? '').trim()
-  if (texto === '') {
-    return null
-  }
-  if (campo === 'tiempo' && texto.includes(':')) {
-    try {
-      return leerTiempo(texto) / 10
-    } catch {
-      return texto
-    }
-  }
-  const numero = Number(texto.replace(',', '.'))
-  return Number.isNaN(numero) ? texto : numero
-}
-
-const iguales = (unos, otros) => CAMPOS.every((campo) => normalizar(campo, unos[campo]) === normalizar(campo, otros[campo]))
+const iguales = (unos, otros) => CAMPOS.every((campo) => valorEscrito(campo, unos[campo]) === valorEscrito(campo, otros[campo]))
 
 /**
  * RN-012-03: guarda lo escrito tal cual, también si no es válido. Si es igual a lo
@@ -67,7 +50,7 @@ export function seriesCambiadas(sesion) {
 
 /** Como `textoDeMedida`; lo que no es un número se muestra como se escribió, y lo vacío con "—". */
 function textoDeBorrador(borrador, control) {
-  const { peso, reps, tiempo, distancia } = Object.fromEntries(CAMPOS.map((campo) => [campo, normalizar(campo, borrador[campo])]))
+  const { peso, reps, tiempo, distancia } = Object.fromEntries(CAMPOS.map((campo) => [campo, valorEscrito(campo, borrador[campo])]))
   if (control !== 'tiempo') {
     return textoDeMedida({ peso: peso ?? '—', reps: reps ?? '—' })
   }

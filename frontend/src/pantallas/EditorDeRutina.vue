@@ -5,15 +5,18 @@ import { computed, onUnmounted, reactive, ref } from 'vue'
 import Encabezado from '../componentes/Encabezado.vue'
 import BuscadorDeEjercicio from '../componentes/BuscadorDeEjercicio.vue'
 import PasoNumerico from '../componentes/PasoNumerico.vue'
+import Pregunta from '../componentes/Pregunta.vue'
 import { usarPausaDeToques } from '../componentes/pausaDeToques.js'
 import { guardarEjercicio, guardarRutina } from '../estado/rutinas.js'
 import { estado } from '../estado/sesion.js'
+import { descartarYSalir, salida, seguirEditando, vigilarSalida } from '../navegacion/salida.js'
 import { claveDeEjercicio, nombreDeCualidad } from '../reglas/ejercicios.js'
 import { ErrorDeValidacion } from '../reglas/errores.js'
 import { nuevoPrevisto, validarPrevisto } from '../reglas/previsto.js'
 import { recordDe as recordDeLaDistancia, referencia } from '../reglas/progreso.js'
 import {
   DIAS_DE_LA_SEMANA,
+  huellaDeRutina,
   NOMBRES_DE_LOS_DIAS,
   validarDias,
   validarEjerciciosDeRutina,
@@ -50,6 +53,10 @@ const formulario = reactive({
   dias: [...(original?.dias ?? [])],
   ejercicios: (original?.ejercicios ?? []).map(conReferencia),
 })
+
+// RF-012-11: se compara con lo que se vio al abrir, con la subida por récord ya puesta (RN-012-13).
+const alAbrir = huellaDeRutina(formulario)
+onUnmounted(vigilarSalida(() => huellaDeRutina(formulario) !== alAbrir))
 
 const error = ref('')
 const guardando = ref(false)
@@ -218,7 +225,7 @@ async function guardar() {
 
 <template>
   <main class="pantalla">
-    <!-- "Atrás" descarta lo no guardado, como el antiguo "Cancelar". -->
+    <!-- "Atrás" descarta lo no guardado, como el antiguo "Cancelar"; si hay cambios, antes pregunta. -->
     <Encabezado :titulo="props.rutinaId ? 'Editar rutina' : 'Nueva rutina'" atras="Rutinas" @atras="emit('cancelar')" />
 
     <!-- RF-012-07: el formulario no se envía; guarda solo el botón "Guardar rutina". -->
@@ -316,6 +323,15 @@ async function guardar() {
         {{ guardando ? 'Guardando…' : 'Guardar rutina' }}
       </button>
     </form>
+
+    <Pregunta
+      v-if="salida.preguntando"
+      titulo="¿Descartar los cambios de esta rutina?"
+      quedarse="Seguir editando"
+      perder="Descartar"
+      @quedarse="seguirEditando"
+      @perder="descartarYSalir"
+    />
   </main>
 </template>
 
@@ -330,12 +346,17 @@ async function guardar() {
   gap: var(--espacio-3);
 }
 
-/* La rutina puede ser más alta que la pantalla: se queda a la vista, sobre la barra. */
+/* La rutina puede ser más alta que la pantalla: flota sobre la barra, siempre a la
+   vista. Al final de la página cabe debajo de "Guardar rutina", sin taparlo. */
 .editor__deshacer {
-  position: sticky;
-  bottom: var(--libre-abajo, var(--espacio-4));
+  position: fixed;
+  left: var(--espacio-4);
+  right: var(--espacio-4);
+  bottom: var(--sobre-la-barra);
   z-index: 5;
-  box-shadow: var(--sombra-boton);
+  max-width: 32rem;
+  margin: 0 auto;
+  box-shadow: var(--sombra-flotante);
 }
 
 .dias {

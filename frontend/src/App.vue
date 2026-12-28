@@ -8,6 +8,7 @@ import FranjaDeSesion from './componentes/FranjaDeSesion.vue'
 import { acceso, cargarAcceso } from './estado/acceso.js'
 import { cargarArranque, estado } from './estado/sesion.js'
 import { destinoDe, muestraBarra, muestraFranja } from './navegacion/destinos.js'
+import { intentarSalir } from './navegacion/salida.js'
 import Acceso from './pantallas/Acceso.vue'
 import CambiarContrasena from './pantallas/CambiarContrasena.vue'
 import Catalogo from './pantallas/Catalogo.vue'
@@ -75,7 +76,12 @@ function abrirDetalle(pedido) {
   detalle.value = pedido
 }
 
+// RF-012-11: toda salida pasa por aquí; con cambios sin guardar, antes pregunta.
 function ir(destino) {
+  intentarSalir(() => mostrar(destino))
+}
+
+function mostrar(destino) {
   detalle.value = null
   estado.resumen = null
   if (destino === 'sesion' && vista.value !== 'sesion') {
@@ -141,7 +147,7 @@ const conFranja = computed(() => conBarra.value && muestraFranja(vistaVisible.va
     v-else-if="vista === 'editor'"
     :key="rutinaEnEdicion ?? 'nueva'"
     :rutina-id="rutinaEnEdicion"
-    @listo="ir('rutinas')"
+    @listo="mostrar('rutinas')"
     @cancelar="ir('rutinas')"
   />
 
@@ -165,13 +171,14 @@ const conFranja = computed(() => conBarra.value && muestraFranja(vistaVisible.va
 </template>
 
 <style>
-/* --libre-abajo: desde dónde se ve el contenido, sobre la barra y la franja. */
+/* --sobre-la-barra: dónde se apoya lo que flota (el "Deshacer" del editor), sobre la barra y la franja. */
 .app--con-barra {
-  --libre-abajo: calc(var(--alto-barra) + env(safe-area-inset-bottom) + var(--espacio-4));
-  padding-bottom: var(--libre-abajo);
+  --sobre-la-barra: calc(var(--alto-barra) + env(safe-area-inset-bottom) + var(--espacio-2));
+  padding-bottom: calc(var(--alto-barra) + env(safe-area-inset-bottom) + var(--espacio-4));
 }
 
 .app--con-franja {
-  --libre-abajo: calc(var(--alto-barra) + var(--alto-franja) + env(safe-area-inset-bottom) + var(--espacio-6));
+  --sobre-la-barra: calc(var(--alto-barra) + var(--alto-franja) + env(safe-area-inset-bottom) + 2 * var(--espacio-2));
+  padding-bottom: calc(var(--alto-barra) + var(--alto-franja) + env(safe-area-inset-bottom) + var(--espacio-6));
 }
 </style>
