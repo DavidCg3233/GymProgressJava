@@ -54,9 +54,17 @@ Un bug aparece cuando se prueba algo construido contra una spec y no cumple un c
 
 | ID | Criterio que falló | Qué pasó | Estado |
 |---|---|---|---|
-| B-01 | CA-008-09a (RF-008-08, 09) | Doble toque en "Quitar" borra dos series y "Deshacer" devuelve una. Con toques casi simultáneos, el historial guarda una serie que ya se había borrado | Corregido en código (T-012-01, 02), sin desplegar · CA-012-05a y 05c |
-| B-02 | RF-009-04 (sin criterio propio) | En 2 de 5 cierres, "Tu progreso" no contó la sesión recién terminada | Corregido en código (T-012-03), sin desplegar · CA-012-06a y 06b |
-| B-03 | CA-011-05b (RNF-006-06) | Si la app se cierra justo después de confirmar una serie, a veces la serie se ve confirmada y nunca llega al servidor: la pantalla y la cola se guardaban por separado | Corregido en código (T-012-05), sin desplegar |
+| B-01 | CA-008-09a (RF-008-08, 09) | Doble toque en "Quitar" borra dos series y "Deshacer" devuelve una. Con toques casi simultáneos, el historial guarda una serie que ya se había borrado | Corregido (T-012-01, 02), desplegado el 2026-12-28 · CA-012-05a y 05c |
+| B-02 | RF-009-04 (sin criterio propio) | En 2 de 5 cierres, "Tu progreso" no contó la sesión recién terminada | Corregido (T-012-03), desplegado el 2026-12-28 · CA-012-06a y 06b |
+| B-03 | CA-011-05b (RNF-006-06) | Si la app se cierra justo después de confirmar una serie, a veces la serie se ve confirmada y nunca llega al servidor: la pantalla y la cola se guardaban por separado | Corregido (T-012-05), desplegado el 2026-12-28 |
+| B-04 | RF-008-03, RN-011-10 | Al empezar otra sesión sin recargar, un ejercicio por tiempo decía "última vez: peso corporal × null" y el sprint llegaba sin tiempo ni metros: el celular guardaba solo peso y reps | Corregido en código, sin desplegar |
+| B-05 | RN-009-08 | IMC 24,98: el texto decía "25,0 Normal" y la barra marcaba Sobrepeso, porque usaba el valor redondeado | Corregido en código, sin desplegar |
+| B-06 | HU-003-03 | La gráfica del peso separaba igual 2 días que 10 | Corregido en código, sin desplegar |
+| B-07 | RN-008-10 | Al escribir el nombre completo de un ejercicio, su sugerencia desaparecía | Corregido en código, sin desplegar |
+| B-08 | RNF-USA-02 | En el editor, "El peso debe ser un número." no decía en cuál ejercicio, y los avisos seguían después de corregir | Corregido en código, sin desplegar |
+| B-09 | RF-006-07, RN-006-09 | El resumen y el Historial contaban ejercicios sin series confirmadas, y el resumen no separaba las series por tiempo ("12,3 s · 100 m · 11,8 s · 100 m") | Corregido en código, sin desplegar |
+
+De B-04 a B-09 salieron de los usuarios simulados del 2026-12-28 (T-012-15). Lo que cambia un comportamiento ya definido no entra aquí: pide spec nueva.
 
 ## Acción pendiente fuera del código
 
